@@ -1,7 +1,7 @@
 {
   "schema_version": "mantra.run-bundle/v1alpha1",
-  "bundle_id": "run-20261223130416-21fd",
-  "created_at": "2026-12-23T13:04:16Z",
+  "bundle_id": "run-20261223131325-4d59",
+  "created_at": "2026-12-23T13:13:25Z",
   "engine_version": "0.1.0",
   "command": "fit",
   "status": "success",
@@ -10,7 +10,7 @@
     "arch": "aarch64",
     "rustc_version": "rustc 1.98.0",
     "cli_args": [
-      "/Users/jprybylski/mantra/target/release/mantra",
+      "mantra",
       "fit",
       "simple.model.json",
       "simple.events.json",

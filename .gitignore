@@ -4,4 +4,4 @@
 .Rhistory
 .DS_Store
 inst/doc
-build/
+_check/

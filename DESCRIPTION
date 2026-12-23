@@ -1,7 +1,11 @@
 Package: mantralite
 Title: Run 'MANTRA' Population Pharmacokinetic Analyses from R
 Version: 0.1.0
-Authors@R: person("John", "Prybylski", , "jprybylski@gmail.com", role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("John", "Prybylski", , "jprybylski@gmail.com", role = c("aut", "cre", "cph")),
+    person("Plotly, Inc.", role = "cph",
+           comment = "bundled plotly.js library, see inst/COPYRIGHTS")
+    )
 Description: An interface to the separately installed 'MANTRA' command line, a
     geometry-first runtime for population pharmacokinetic and nonlinear
     mixed-effects (NLME) models. Each subcommand of the command line has an R
@@ -13,6 +17,7 @@ Description: An interface to the separately installed 'MANTRA' command line, a
     optional browser application for reading results. The package contains no
     compiled code and does not install 'MANTRA'.
 License: Apache License (== 2.0)
+Copyright: See file inst/COPYRIGHTS.
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)

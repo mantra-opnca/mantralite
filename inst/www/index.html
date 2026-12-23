@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>mantralite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-name">mantralite</span>
+      <span class="brand-what" id="subject"></span>
+    </div>
+    <button class="cli" id="cli" type="button" aria-expanded="false" aria-controls="cli-detail">
+      <span class="dot" aria-hidden="true"></span><span id="cli-text">Checking the command line</span>
+    </button>
+  </header>
+  <section class="cli-detail" id="cli-detail" hidden></section>
+
+  <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
+
+  <main id="main">
+    <section class="view" id="view-overview" role="tabpanel"></section>
+    <section class="view" id="view-parameters" role="tabpanel" hidden></section>
+    <section class="view" id="view-trace" role="tabpanel" hidden></section>
+    <section class="view" id="view-diagnostics" role="tabpanel" hidden></section>
+    <section class="view" id="view-bundle" role="tabpanel" hidden></section>
+    <section class="view" id="view-code" role="tabpanel" hidden></section>
+  </main>
+
+  <script src="vendor/plotly-cartesian.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

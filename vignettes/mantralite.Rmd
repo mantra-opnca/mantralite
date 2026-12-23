@@ -1,0 +1,107 @@
+---
+title: "Getting started with mantralite"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with mantralite}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(mantralite)
+has_cli <- mantra_cli_available()
+```
+
+mantralite runs the MANTRA command line from R. MANTRA is installed separately; this package
+finds the `mantra` executable, builds each command's arguments from R values, and returns the
+report the command writes.
+
+## The executable
+
+```{r}
+mantra_cli_info()
+```
+
+The executable is looked for when a command first runs: in
+`options(mantralite.executable = )`, then the environment variable `MANTRA_CLI`, then as
+`mantra` on the `PATH`. The chunks below that run a command are evaluated only when one was
+found (`r if (has_cli) "it was, when this vignette was built" else "none was, when this vignette was built"`).
+
+## One function per command
+
+Each `mantra` subcommand has a function named `mantra_<command>`, with the command's flags as
+arguments. An argument left `NULL` keeps the command line's default.
+
+```{r, eval = has_cli}
+model <- mantra_model(system.file("extdata", "simple.model.json", package = "mantralite"))
+events <- system.file("extdata", "simple.events.json", package = "mantralite")
+model
+```
+
+```{r, eval = has_cli}
+bundle <- file.path(tempdir(), "mantralite-vignette-fit")
+unlink(bundle, recursive = TRUE)
+fit <- mantra_fit(model, events, bundle = bundle)
+fit
+```
+
+A result is a list read from the report's JSON. Its attributes keep the report's exact text
+(`json`) and the equivalent command-line arguments (`argv`), so a result passed to another
+command is passed as the bytes it was read from.
+
+```{r, eval = has_cli}
+attr(fit, "argv")
+uncertainty <- mantra_uncertainty(model, events, fit_result = fit, draws = 100)
+mantra_verify_bundle(bundle)$valid
+```
+
+`mantra_cli_help("fit")` prints the command line's own help, and `mantra_command_spec()` is the
+catalog every function was generated from.
+
+## Reading results without the executable
+
+A report written earlier is read with `mantra_read_result()`. Nothing below runs MANTRA.
+
+```{r}
+fit <- mantra_read_result(
+  system.file("extdata", "simple.fit.json", package = "mantralite"), "fit"
+)
+fit$converged
+mantra_parameters(fit)
+```
+
+## A formatted table
+
+`mantra_table()` formats the same table with flextable, for a report or a slide.
+
+```{r, eval = requireNamespace("flextable", quietly = TRUE)}
+mantra_table(fit, labels = c(CL = "Clearance", V = "Volume", Ka = "Absorption rate"))
+```
+
+## The application
+
+`mantra_app(fit)` opens a result in a local browser application: the parameter table, the fit's
+trace, residual diagnostics, a run bundle's manifest with its verification, and the R calls
+that read them. It is served from this computer to this computer only.
+
+```{r, eval = FALSE}
+session <- mantra_app(fit)
+session$stop()
+```
+
+## Errors, warnings and status
+
+The command line's warnings are R warnings. A command that fails is a `mantra_error` condition
+whose message is the command line's. A command that runs and reports that its subject failed
+(a bundle that does not verify) returns its report with a warning.
+
+```{r, eval = has_cli}
+tryCatch(
+  mantra_fit(file.path(tempdir(), "absent.model.json"), events),
+  mantra_error = function(error) conditionMessage(error)
+)
+```
+
+Live status of a long command is drawn in an interactive session; `mantra_progress()` sets
+how much.

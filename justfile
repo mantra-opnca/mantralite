@@ -39,16 +39,24 @@ parity-live: install
     MANTRALITE_PARITY=1 Rscript -e 'testthat::test_local(filter = "parity", stop_on_failure = TRUE)'
 
 build:
-    rm -rf build && mkdir -p build
-    cd build && R CMD build ..
+    rm -rf _check && mkdir -p _check
+    cd _check && R CMD build ..
 
-# R CMD check --as-cran, with the executable and then with none to be found.
+# R CMD check --as-cran, with the executable and then with none to be found. The PDF manual
+# is checked where pdflatex is installed.
 check: build
-    cd build && R CMD check --as-cran mantralite_*.tar.gz
-    cd build && env -u MANTRA_CLI -u MANTRA_ROOT PATH="/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin" R CMD check --as-cran -o nocli mantralite_*.tar.gz
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd _check
+    manual=""
+    command -v pdflatex > /dev/null || { manual="--no-manual"; echo "check: no pdflatex, the PDF manual is not built"; }
+    R CMD check --as-cran $manual mantralite_*.tar.gz
+    mkdir -p nocli
+    env -u MANTRA_CLI -u MANTRA_ROOT PATH="/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin" \
+      R CMD check --as-cran $manual -o nocli mantralite_*.tar.gz
 
 # The source tarball: under 5 MB and no executable in it.
 size: build
-    Rscript tools/check-tarball.R build
+    Rscript tools/check-tarball.R _check
 
 gate: parity-static test parity-live check size

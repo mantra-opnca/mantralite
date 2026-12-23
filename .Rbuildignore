@@ -11,4 +11,5 @@
 ^.*\.tar\.gz$
 ^tests/e2e$
 ^CLAUDE\.md$
-^build$
+^_check$
+^tests/testthat/test-both-packages\.R$

@@ -32,5 +32,10 @@ Authors:
   \item John Prybylski \email{jprybylski@gmail.com} [copyright holder]
 }
 
+Other contributors:
+\itemize{
+  \item Plotly, Inc. (bundled plotly.js library, see inst/COPYRIGHTS) [copyright holder]
+}
+
 }
 \keyword{internal}

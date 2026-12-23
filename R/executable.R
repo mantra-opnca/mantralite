@@ -90,7 +90,7 @@ probe_executable <- function(path) {
   on.exit(unlink(output), add = TRUE)
   run <- tryCatch(
     processx::run(path, "commands", stdout = output, stderr = "|", error_on_status = FALSE,
-      timeout = 60),
+      timeout = 60, env = child_environment()),
     error = function(error) error
   )
   if (inherits(run, "error")) {

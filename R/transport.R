@@ -7,6 +7,17 @@
 # is compared with it when the executable is probed (R/executable.R).
 rust_command_spec <- function() snapshot_text()
 
+# The environment of a `mantra` process. A language binding keeps no status snapshot unless
+# asked (the binary alone keeps one by default, in a directory under the temporary folder), as
+# the native package does not.
+child_environment <- function() {
+  environment <- "current"
+  if (!nzchar(Sys.getenv("MANTRA_STATUS_SNAPSHOT"))) {
+    environment <- c(environment, MANTRA_STATUS_SNAPSHOT = "off")
+  }
+  environment
+}
+
 # How long R waits between looks at a running command, in milliseconds.
 poll_interval <- 100L
 
@@ -104,16 +115,10 @@ rust_run <- function(args, version, call, progress = NULL) {
     progress_path <- file.path(scratch, "progress.jsonl")
     argv <- c("--progress-format", "jsonl", "--progress-file", progress_path, argv)
   }
-  # A language binding keeps no status snapshot unless asked, as the native package.
-  environment <- "current"
-  if (!nzchar(Sys.getenv("MANTRA_STATUS_SNAPSHOT"))) {
-    environment <- c(environment, MANTRA_STATUS_SNAPSHOT = "off")
-  }
-
   process <- tryCatch(
     processx::process$new(
       executable, argv,
-      stdout = stdout_path, stderr = stderr_path, env = environment,
+      stdout = stdout_path, stderr = stderr_path, env = child_environment(),
       cleanup = TRUE, cleanup_tree = FALSE, windows_hide_window = TRUE
     ),
     error = function(error) {
