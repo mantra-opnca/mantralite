@@ -1,8 +1,8 @@
 Copyright of mantralite and of the third-party code it bundles
 
 mantralite is Copyright 2026 John Prybylski and is licensed under the Apache License,
-Version 2.0. The package also contains the following third-party component under its own
-license.
+Version 2.0. The package also contains the following third-party components under their own
+licenses.
 
 
 plotly.js, cartesian bundle, version 2.35.2 (www/vendor/plotly-cartesian.min.js)
@@ -43,3 +43,11 @@ Simpson, MIT), ieee754 (Feross Aboukhadijeh, BSD-3-Clause) and safe-buffer
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
   THE SOFTWARE.
+
+
+Inter font, version 5.1.0, latin subset (www/vendor/fonts/inter-latin-wght-normal.woff2)
+
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
+Licensed under the SIL Open Font License, Version 1.1; the full license text is
+in www/vendor/fonts/OFL-Inter.txt. The file is the unmodified latin subset
+published as the npm package @fontsource-variable/inter, version 5.1.0.

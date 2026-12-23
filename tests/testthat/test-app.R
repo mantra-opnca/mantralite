@@ -1,15 +1,5 @@
 # The application's API, built on the files shipped with the package. The routes are called as
 # functions; one test starts the server itself.
-demo_state <- function() {
-  inputs <- mantralite:::app_inputs(NULL, NULL, NULL, NULL, tempdir())
-  mantralite:::app_state(inputs)
-}
-fake_response <- function() {
-  response <- new.env()
-  response$status <- 200L
-  response
-}
-
 test_that("with nothing given, the session opens the fit shipped with the package", {
   inputs <- mantralite:::app_inputs(NULL, NULL, NULL, NULL, tempdir())
   expect_true(inputs$demo)

@@ -113,6 +113,37 @@ app_path <- function(value, name, directory = FALSE) {
   normalizePath(value)
 }
 
+# What `path` names: a directory holding projects is the workspace, a run bundle's directory is
+# a bundle, a file is a report. With nothing given at all, the working directory is the
+# workspace when it holds a project.
+app_open <- function(path, result = NULL, model = NULL, events = NULL, bundle = NULL) {
+  opened <- list(workspace = NULL, result = result, bundle = bundle)
+  if (is.null(path)) {
+    nothing <- is.null(result) && is.null(model) && is.null(events) && is.null(bundle)
+    if (nothing && length(app_find_projects(getwd(), max_depth = 2L, limit = 500L))) {
+      opened$workspace <- normalizePath(getwd())
+    }
+    return(opened)
+  }
+  if (inherits(path, "mantra_result") || inherits(path, "mantra_bundle_manifest")) {
+    # The first argument was the result before it was the path.
+    if (inherits(path, "mantra_result")) opened$result <- path else opened$bundle <- path
+    return(opened)
+  }
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !file.exists(path)) {
+    stop("`path` must be a directory of MANTRA projects, a run bundle's directory or a report's file",
+      call. = FALSE)
+  }
+  if (!dir.exists(path)) {
+    opened$result <- path
+  } else if (file.exists(file.path(path, "manifest.json")) && !file.exists(file.path(path, "project.json"))) {
+    opened$bundle <- path
+  } else {
+    opened$workspace <- normalizePath(path)
+  }
+  opened
+}
+
 # What the server opens, as files: a result object is written as the JSON it was read from.
 app_inputs <- function(result, model, events, bundle, scratch) {
   inputs <- list()
@@ -150,26 +181,39 @@ app_inputs <- function(result, model, events, bundle, scratch) {
   inputs
 }
 
-#' Open a MANTRA result in a browser application
+#' Open MANTRA projects and results in a browser application
 #'
-#' Starts a local web application for reading what a MANTRA analysis produced: the model, the
-#' parameter estimates with their uncertainty, the fit's trace, residual diagnostics, and a run
-#' bundle's manifest with its verification. It shows what the reports hold and the
-#' `mantralite` calls that read them; it computes nothing itself. With no argument it opens the
-#' small fit shipped with the package.
+#' Starts a local web application for a directory of MANTRA projects: each project's models
+#' with their lineage, its runs, comparisons and decisions, its figures, and a shelf of plotsets
+#' that can be drawn on any run. A single report or run bundle opens too, with the model, the
+#' parameter estimates and their uncertainty, the fit's trace, residual diagnostics and the
+#' bundle's manifest. The application shows what MANTRA's reports hold and the `mantralite`
+#' calls that read them; it computes nothing itself.
+#'
+#' With no argument it opens the working directory when that holds a MANTRA project (a
+#' directory with a `project.json`), and otherwise the small fit shipped with the package.
 #'
 #' The application is served from this computer to this computer: the server binds to the
-#' loopback interface only, answers only requests addressed to that loopback address (so a page
-#' open in another browser tab cannot reach it under another name), and refuses a
-#' state-changing request a browser marks as coming from another site. It is a personal viewer,
-#' not a service for several users.
+#' loopback interface only, answers only requests addressed to that loopback address or to a
+#' host named in `allowed_hosts` (so a page open in another browser tab cannot reach it under
+#' another name), and refuses a state-changing request a browser marks as coming from another
+#' site. There is no access token: the Viewer pane and a page behind a proxy could not hold one,
+#' and the two checks cover what it would. It is a personal viewer, not a service for several
+#' users. The page names a project by an id the server issued, never by a path.
 #'
-#' Reading reports needs no MANTRA command line. Inspecting the model and verifying a bundle run
-#' `mantra`; the application says when the command line is not available (see
-#' [mantra_cli_info()]).
+#' Behind a reverse proxy (Posit Workbench, code-server) the host the proxy forwards is accepted
+#' when `RS_SERVER_URL` or `VSCODE_PROXY_URI` names it; otherwise give `allowed_hosts`, or set
+#' `MANTRALITE_APP_ALLOWED_HOSTS` (comma separated). `base_path` is the path the proxy exposes
+#' the application under, when it forwards that path instead of stripping it.
+#'
+#' Reading a report needs no MANTRA command line. Reading a project, drawing figures,
+#' inspecting a model and verifying a bundle run `mantra`; the application says when the
+#' command line is not available (see [mantra_cli_info()]).
 #'
 #' The packages plumber2, httpuv and reqres must be installed.
 #'
+#' @param path A directory holding MANTRA projects (the workspace), a run bundle's directory,
+#'   or a report's file. A `mantra_result` is taken as `result`.
 #' @param result A fit, uncertainty, SIR or diagnostics result: a `mantra_result` or the path
 #'   of its JSON report.
 #' @param model A model package: a path or a `mantra_model`.
@@ -178,6 +222,10 @@ app_inputs <- function(result, model, events, bundle, scratch) {
 #' @param host The loopback host to bind: `"127.0.0.1"` or `"localhost"`.
 #' @param port The port, or `0` for a free one.
 #' @param browse Whether to open the application once it is ready.
+#' @param base_path The path a reverse proxy serves the application under, such as
+#'   `"/p/4c2a/"`; `NULL` for none.
+#' @param allowed_hosts Hosts to answer beside the loopback address: `"host"`, `"host:port"`,
+#'   or `"*"` for any.
 #' @return A [MantraAppSession].
 #' @examplesIf interactive()
 #' session <- mantra_app()
@@ -190,8 +238,9 @@ app_inputs <- function(result, model, events, bundle, scratch) {
 #' session <- mantra_app(fit)
 #' session$stop()
 #' @export
-mantra_app <- function(result = NULL, model = NULL, events = NULL, bundle = NULL,
-                       host = "127.0.0.1", port = 0L, browse = interactive()) {
+mantra_app <- function(path = NULL, result = NULL, model = NULL, events = NULL, bundle = NULL,
+                       host = "127.0.0.1", port = 0L, browse = interactive(),
+                       base_path = NULL, allowed_hosts = NULL) {
   check_app_packages()
   if (!identical(host, "127.0.0.1") && !identical(host, "localhost")) {
     stop("`host` must be \"127.0.0.1\" or \"localhost\": the application is local", call. = FALSE)
@@ -203,7 +252,16 @@ mantra_app <- function(result = NULL, model = NULL, events = NULL, bundle = NULL
   }
   scratch <- tempfile("mantralite-app-")
   dir.create(scratch)
-  inputs <- app_inputs(result, model, events, bundle, scratch)
+  opened <- app_open(path, result, model, events, bundle)
+  inputs <- if (is.null(opened$workspace) || !is.null(opened$result) || !is.null(opened$bundle) ||
+    !is.null(model) || !is.null(events)) {
+    app_inputs(opened$result, model, events, opened$bundle, scratch)
+  } else {
+    list()
+  }
+  inputs$workspace <- opened$workspace
+  inputs$base_path <- app_base_path(base_path)
+  inputs$allowed_hosts <- as.list(app_allowed_hosts(allowed_hosts))
   config <- file.path(scratch, "config.json")
   writeLines(jsonlite::toJSON(inputs, auto_unbox = TRUE, null = "null"), config)
 
@@ -279,6 +337,9 @@ app_serve <- function() {
   host <- Sys.getenv("MANTRALITE_APP_HOST", "127.0.0.1")
   port <- as.integer(Sys.getenv("MANTRALITE_APP_PORT"))
   inputs <- jsonlite::fromJSON(read_text(Sys.getenv("MANTRALITE_APP_CONFIG")), simplifyVector = FALSE)
-  api <- app_build_api(app_state(inputs), port)
+  workspace <- app_workspace(inputs$workspace)
+  config <- list(base_path = inputs$base_path, allowed_hosts = unlist(inputs$allowed_hosts))
+  inputs$workspace <- inputs$base_path <- inputs$allowed_hosts <- NULL
+  api <- app_build_api(app_state(inputs), port, workspace = workspace, config = config)
   plumber2::api_run(api, host = host, port = port, block = TRUE, showcase = FALSE)
 }

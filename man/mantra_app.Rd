@@ -2,19 +2,25 @@
 % Please edit documentation in R/app.R
 \name{mantra_app}
 \alias{mantra_app}
-\title{Open a MANTRA result in a browser application}
+\title{Open MANTRA projects and results in a browser application}
 \usage{
 mantra_app(
+  path = NULL,
   result = NULL,
   model = NULL,
   events = NULL,
   bundle = NULL,
   host = "127.0.0.1",
   port = 0L,
-  browse = interactive()
+  browse = interactive(),
+  base_path = NULL,
+  allowed_hosts = NULL
 )
 }
 \arguments{
+\item{path}{A directory holding MANTRA projects (the workspace), a run bundle's directory,
+or a report's file. A \code{mantra_result} is taken as \code{result}.}
+
 \item{result}{A fit, uncertainty, SIR or diagnostics result: a \code{mantra_result} or the path
 of its JSON report.}
 
@@ -29,27 +35,44 @@ of its JSON report.}
 \item{port}{The port, or \code{0} for a free one.}
 
 \item{browse}{Whether to open the application once it is ready.}
+
+\item{base_path}{The path a reverse proxy serves the application under, such as
+\code{"/p/4c2a/"}; \code{NULL} for none.}
+
+\item{allowed_hosts}{Hosts to answer beside the loopback address: \code{"host"}, \code{"host:port"},
+or \code{"*"} for any.}
 }
 \value{
 A \link{MantraAppSession}.
 }
 \description{
-Starts a local web application for reading what a MANTRA analysis produced: the model, the
-parameter estimates with their uncertainty, the fit's trace, residual diagnostics, and a run
-bundle's manifest with its verification. It shows what the reports hold and the
-\code{mantralite} calls that read them; it computes nothing itself. With no argument it opens the
-small fit shipped with the package.
+Starts a local web application for a directory of MANTRA projects: each project's models
+with their lineage, its runs, comparisons and decisions, its figures, and a shelf of plotsets
+that can be drawn on any run. A single report or run bundle opens too, with the model, the
+parameter estimates and their uncertainty, the fit's trace, residual diagnostics and the
+bundle's manifest. The application shows what MANTRA's reports hold and the \code{mantralite}
+calls that read them; it computes nothing itself.
 }
 \details{
-The application is served from this computer to this computer: the server binds to the
-loopback interface only, answers only requests addressed to that loopback address (so a page
-open in another browser tab cannot reach it under another name), and refuses a
-state-changing request a browser marks as coming from another site. It is a personal viewer,
-not a service for several users.
+With no argument it opens the working directory when that holds a MANTRA project (a
+directory with a \code{project.json}), and otherwise the small fit shipped with the package.
 
-Reading reports needs no MANTRA command line. Inspecting the model and verifying a bundle run
-\code{mantra}; the application says when the command line is not available (see
-\code{\link[=mantra_cli_info]{mantra_cli_info()}}).
+The application is served from this computer to this computer: the server binds to the
+loopback interface only, answers only requests addressed to that loopback address or to a
+host named in \code{allowed_hosts} (so a page open in another browser tab cannot reach it under
+another name), and refuses a state-changing request a browser marks as coming from another
+site. There is no access token: the Viewer pane and a page behind a proxy could not hold one,
+and the two checks cover what it would. It is a personal viewer, not a service for several
+users. The page names a project by an id the server issued, never by a path.
+
+Behind a reverse proxy (Posit Workbench, code-server) the host the proxy forwards is accepted
+when \code{RS_SERVER_URL} or \code{VSCODE_PROXY_URI} names it; otherwise give \code{allowed_hosts}, or set
+\code{MANTRALITE_APP_ALLOWED_HOSTS} (comma separated). \code{base_path} is the path the proxy exposes
+the application under, when it forwards that path instead of stripping it.
+
+Reading a report needs no MANTRA command line. Reading a project, drawing figures,
+inspecting a model and verifying a bundle run \code{mantra}; the application says when the
+command line is not available (see \code{\link[=mantra_cli_info]{mantra_cli_info()}}).
 
 The packages plumber2, httpuv and reqres must be installed.
 }

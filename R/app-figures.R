@@ -1,0 +1,768 @@
+# The plotset shelf of mantra_app(). In MANTRA a plotset is recorded in one project and its
+# `sources` name that project's runs (jprybylski/mantra#466), so a plotset kept for other runs
+# is kept here as a template: the plotset document with its sources as named slots. Drawing a
+# template binds each slot to a run, gives the plotset a name of its own for that run, and has
+# MANTRA check, record and draw it. Two shelves: the workspace's, in `.mantralite/plotsets`
+# beside its projects, and the user's, in the R user data directory. Either is written only
+# when the user collects a plotset.
+
+template_schema <- "mantralite.plotset-template/v1"
+
+app_shelf_dirs <- function(workspace) {
+  dirs <- list(user = file.path(tools::R_user_dir("mantralite", "data"), "plotsets"))
+  if (!is.null(workspace$root)) dirs$workspace <- file.path(workspace$root, ".mantralite", "plotsets")
+  dirs <- dirs[c("workspace", "user")[c("workspace", "user") %in% names(dirs)]]
+  # The plotsets that come with the package: read like the others, never written to.
+  bundled <- system.file("plotsets", package = "mantralite")
+  if (nzchar(bundled)) dirs$mantralite <- bundled
+  dirs
+}
+
+app_slug <- function(text) {
+  slug <- gsub("^-+|-+$", "", gsub("[^a-z0-9]+", "-", tolower(text)))
+  if (nzchar(slug)) slug else "plotset"
+}
+
+# The inputs of `mantra project starter-plotset`, read from the command catalog: every argument
+# that names a run is a slot (`vpc_request` names a document).
+app_starter_kinds <- function() {
+  arguments <- tryCatch(command_arguments("project starter-plotset"), error = function(error) list())
+  ids <- vapply(arguments, function(argument) or_default(argument$id, ""), "")
+  kind <- arguments[ids == "kind"]
+  kinds <- unlist(or_default(kind[[1]]$possible_values, kind[[1]]$values))
+  if (is.list(kinds)) kinds <- vapply(kinds, function(value) or_default(value$name, ""), "")
+  list(
+    kinds = or_default(as.character(kinds), "fit-diagnostics"),
+    slots = setdiff(ids, c("project", "kind", "plotset_name", "output", "vpc_request", "")),
+    # A starter that takes a simulation draws a visual predictive check from a request.
+    vpc_request = if ("vpc_request" %in% ids) app_vpc_request_default
+  )
+}
+
+# A visual predictive check request to start from: the observed records against the simulated
+# ones over time, at the 5th, 50th and 95th percentiles. The page shows it to be changed.
+app_vpc_request_default <- paste(
+  "{",
+  '  "schema_version": "mantra.vpc-request/v1alpha1",',
+  '  "x": {"kind": "time"},',
+  '  "binning": {"kind": "distinct_x", "maximum": 20},',
+  '  "quantiles": [0.05, 0.5, 0.95],',
+  '  "quantile_type": "type7",',
+  '  "interval": 0.9,',
+  '  "correction": {"kind": "none"},',
+  '  "minimum_records": 5,',
+  '  "design_assumptions": "dosing and sampling as recorded; no dropout",',
+  '  "failure_policy": "keep_in_denominator"',
+  "}",
+  sep = "\n"
+)
+
+app_shelf <- function(workspace) {
+  starters <- app_starter_kinds()
+  items <- lapply(starters$kinds, function(kind) {
+    list(id = paste0("starter:", kind), shelf = "mantra", name = kind, starter = TRUE,
+      description = "A starter plotset MANTRA writes for the runs it is given.",
+      slots = as.list(starters$slots), required = list("fit"), plots = list(),
+      vpc_request = starters$vpc_request)
+  })
+  dirs <- app_shelf_dirs(workspace)
+  for (shelf in names(dirs)) {
+    for (path in sort(list.files(dirs[[shelf]], pattern = "[.]json$", full.names = TRUE))) {
+      template <- tryCatch(read_json_file(path), error = function(error) NULL)
+      if (!identical(template$schema_version, template_schema)) next
+      items[[length(items) + 1L]] <- list(
+        id = paste0(shelf, ":", sub("[.]json$", "", basename(path))), shelf = shelf,
+        name = template$name, starter = FALSE, description = template$description,
+        origin = template$origin, slots = as.list(names(template$slots)),
+        required = list(),
+        plots = lapply(template$plotset$plots, function(plot) {
+          list(name = plot$name, builder = plot$builder)
+        })
+      )
+    }
+  }
+  list(items = items, shelves = lapply(names(dirs), function(shelf) {
+    list(id = shelf, path = dirs[[shelf]])
+  }))
+}
+
+app_shelf_path <- function(workspace, id) {
+  parts <- strsplit(or_default(id, ""), ":", fixed = TRUE)[[1]]
+  dirs <- app_shelf_dirs(workspace)
+  if (length(parts) != 2L || !parts[[1]] %in% names(dirs) || !grepl("^[a-z0-9-]+$", parts[[2]])) {
+    app_stop(404L, "NO_TEMPLATE", "The shelf has no such plotset.")
+  }
+  file.path(dirs[[parts[[1]]]], paste0(parts[[2]], ".json"))
+}
+
+# A recorded plotset as a template: what it draws, without the runs it was bound to and
+# without what the project stamped on it.
+app_collect <- function(workspace, pid, plotset, shelf = "workspace") {
+  project <- app_project(workspace, pid)
+  listing <- app_listing(workspace, project)
+  recorded <- Filter(function(entry) identical(entry$plotset_id, plotset), listing$plotsets)
+  if (!length(recorded)) app_stop(404L, "UNKNOWN_ID", "This project has no such plotset.")
+  dirs <- app_shelf_dirs(workspace)
+  if (!shelf %in% intersect(names(dirs), c("workspace", "user"))) app_stop(400L, "NO_SHELF", "`shelf` is workspace or user.")
+  document <- recorded[[1]]
+  slots <- lapply(document$sources, function(rule) list(was = rule))
+  for (field in c("plotset_id", "recorded_at", "agent", "sources", "supersedes", "destination")) {
+    document[[field]] <- NULL
+  }
+  template <- list(
+    schema_version = template_schema, name = document$name, description = document$description,
+    origin = list(project = project$name, project_id = project$project_id, plotset = plotset),
+    slots = slots, plotset = document
+  )
+  dir.create(dirs[[shelf]], recursive = TRUE, showWarnings = FALSE)
+  slug <- app_slug(document$name)
+  writeLines(jsonlite::toJSON(template, auto_unbox = TRUE, null = "null", digits = NA, pretty = TRUE),
+    file.path(dirs[[shelf]], paste0(slug, ".json")), useBytes = TRUE)
+  list(id = paste0(shelf, ":", slug), shelf = shelf, name = document$name)
+}
+
+# Draws a shelf plotset on runs of a project. `bindings` names an attempt for each slot.
+# The sources a plot names, in its arguments and in the checks it summarises.
+app_plot_sources <- function(plot) app_plot_names(plot, "source")
+
+app_plot_names <- function(plot, key) {
+  found <- character()
+  walk <- function(value) {
+    if (!is.list(value)) return(invisible())
+    if (is.character(value[[key]]) && length(value[[key]]) == 1L) found <<- c(found, value[[key]])
+    for (entry in value) walk(entry)
+  }
+  walk(plot)
+  unique(found)
+}
+
+app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_request = NULL, theme = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Drawing a plotset")
+  attempts <- vapply(app_run_table(workspace, project), function(row) row$attempt_id, "")
+  if (!is.list(bindings) || !length(bindings) || is.null(names(bindings))) {
+    app_stop(400L, "NO_BINDINGS", "Name a run for each of the plotset's sources.")
+  }
+  for (slot in names(bindings)) app_known(bindings[[slot]], attempts, "run")
+  # The plotset is named for the run it is drawn on: the run's own name, or its model's with
+  # the end of the run's id.
+  label <- function() {
+    listing <- app_listing(workspace, project)
+    names_of <- app_ref_names(listing)
+    first <- bindings[[1]]
+    if (length(names_of[[first]])) return(app_slug(names_of[[first]][1]))
+    row <- Filter(function(row) identical(row$attempt_id, first), app_run_table(workspace, project))
+    model <- if (length(row)) names_of[[row[[1]]$revision_id]][1]
+    app_slug(paste(c(model, sub("^.*-", "", first)), collapse = "-"))
+  }
+  scratch <- tempfile("mantralite-plotset-")
+  dir.create(scratch)
+  on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+  path <- file.path(scratch, "plotset.json")
+  code <- character()
+  left_out <- list()
+  if (startsWith(or_default(template, ""), "starter:")) {
+    kind <- sub("^starter:", "", template)
+    starters <- app_starter_kinds()
+    if (!kind %in% starters$kinds) app_stop(404L, "NO_TEMPLATE", "MANTRA has no such starter plotset.")
+    unknown <- setdiff(names(bindings), starters$slots)
+    if (length(unknown)) app_stop(400L, "BAD_SLOT", paste("Not a source of this plotset:", unknown[1]))
+    name <- app_slug(or_default(name, paste(kind, label(), sep = "-")))
+    arguments <- c(list(project = project$path, kind = kind, plotset_name = name, output = path,
+      progress = FALSE), bindings)
+    if (is.character(vpc_request) && length(vpc_request) == 1L && nzchar(trimws(vpc_request))) {
+      tryCatch(jsonlite::fromJSON(vpc_request, simplifyVector = FALSE), error = function(error) {
+        app_stop(400L, "BAD_JSON", paste("The VPC request is not JSON:", conditionMessage(error)))
+      })
+      arguments$vpc_request <- file.path(scratch, "vpc-request.json")
+      writeLines(vpc_request, arguments$vpc_request, useBytes = TRUE)
+    }
+    app_quiet(do.call(mantra_project_starter_plotset, arguments))
+    code <- sprintf("mantra_project_starter_plotset(%s, kind = %s, %s, plotset_name = %s, output = \"plotset.json\")",
+      quote_r(project$path), quote_r(kind),
+      paste(c(sprintf("%s = %s", names(bindings), vapply(bindings, quote_r, "")),
+        if (!is.null(arguments$vpc_request)) "vpc_request = \"vpc-request.json\""), collapse = ", "),
+      quote_r(name))
+  } else {
+    held <- read_json_file(app_shelf_path(workspace, template))
+    if (!identical(held$schema_version, template_schema)) {
+      app_stop(404L, "NO_TEMPLATE", "The shelf has no such plotset.")
+    }
+    unknown <- setdiff(names(bindings), names(held$slots))
+    if (length(unknown)) app_stop(400L, "BAD_SLOT", paste("Not a source of this plotset:", unknown[1]))
+    document <- held$plotset
+    # A plot is drawn when every source it names has a run; the others are left out, and said.
+    unbound <- setdiff(names(held$slots), names(bindings))
+    needs <- lapply(document$plots, function(plot) intersect(app_plot_sources(plot), unbound))
+    left_out <- lapply(which(lengths(needs) > 0L), function(index) {
+      list(name = document$plots[[index]]$name, builder = document$plots[[index]]$builder,
+        reason = paste("no run was given for", paste(gsub("_", " ", needs[[index]]), collapse = ", ")))
+    })
+    document$plots <- document$plots[lengths(needs) == 0L]
+    if (!length(document$plots)) {
+      app_stop(400L, "MISSING_SLOT", paste("Every plot of this plotset needs a run for one of:",
+        paste(gsub("_", " ", unbound), collapse = ", ")))
+    }
+    # MANTRA refuses a document no plot reads, so those of the plots left out go with them.
+    read <- unique(unlist(lapply(document$plots, app_plot_names, key = "document")))
+    document$documents <- document$documents[intersect(names(document$documents), read)]
+    if (!length(document$documents)) document$documents <- NULL
+    document$sources <- lapply(bindings, function(attempt) list(kind = "attempt", attempt = attempt))
+    name <- app_slug(or_default(name, paste(held$name, label(), sep = "-")))
+    document$name <- name
+    writeLines(jsonlite::toJSON(document, auto_unbox = TRUE, null = "null", digits = NA), path, useBytes = TRUE)
+    code <- sprintf("# plotset.json: the shelf plotset `%s` with its sources bound to %s", held$name,
+      paste(sprintf("%s = %s", names(bindings), unlist(bindings)), collapse = ", "))
+  }
+  # The theme chosen for new figures, where it is not the plotset's own already.
+  if (is.character(theme) && length(theme) == 1L && nzchar(theme)) {
+    if (!theme %in% vapply(app_themes(workspace, pid)$themes, function(entry) entry$id, "")) {
+      app_stop(404L, "NO_THEME", "This project has no such theme.")
+    }
+    document <- read_json_file(path)
+    if (!identical(or_default(document$theme$base, "light"), theme)) {
+      document$theme$base <- theme
+      writeLines(jsonlite::toJSON(document, auto_unbox = TRUE, null = "null", digits = NA), path, useBytes = TRUE)
+      code <- c(code, sprintf("# plotset.json: its theme's base set to %s", quote_r(theme)))
+    }
+  }
+  check <- unclass(app_quiet(mantra_project_validate_plotset(path, project$path, progress = FALSE)))
+  if (!isTRUE(check$valid)) {
+    problems <- vapply(check$problems, function(problem) {
+      if (is.character(problem)) problem else paste(unlist(problem), collapse = ": ")
+    }, "")
+    app_stop(422L, "INVALID_PLOTSET", paste(c("MANTRA does not accept this plotset for these runs.", problems),
+      collapse = " "))
+  }
+  recorded <- unclass(app_quiet(mantra_project_add_plotset(path, project$path, name = name, progress = FALSE)))
+  drawn <- unclass(app_quiet(mantra_project_render_plotset(name, project$path, progress = FALSE)))
+  list(
+    plotset = recorded$plotset_id, name = name, omitted = c(recorded$omitted, left_out), report = drawn,
+    code = paste(c(code,
+      sprintf("mantra_project_validate_plotset(\"plotset.json\", %s)", quote_r(project$path)),
+      sprintf("mantra_project_add_plotset(\"plotset.json\", %s, name = %s)", quote_r(project$path), quote_r(name)),
+      sprintf("mantra_project_render_plotset(%s, %s)", quote_r(name), quote_r(project$path))),
+      collapse = "\n")
+  )
+}
+
+# ---- A figure's settings ----
+#
+# A recorded figure is one plot of a plotset: a builder with its arguments, a page and theme
+# patches. Changing them records the plotset again under its name with that plot changed, and
+# MANTRA draws only what changed; the new figure supersedes the earlier one, which stays.
+
+# The options of a `mantra plot` builder a person sets: its flags, as the command catalog has
+# them. Files (a model, an event document) are not chosen from a page, and the output is
+# MANTRA's own.
+app_builder_options <- function(builder) {
+  arguments <- tryCatch(command_arguments(paste("plot", builder)), error = function(error) list())
+  flags <- Filter(function(argument) {
+    !is.null(argument$long) && !identical(argument$value_type, "path") && !identical(argument$id, "output")
+  }, arguments)
+  lapply(flags, function(argument) {
+    list(id = argument$id, flag = paste0("--", argument$long),
+      type = if (identical(argument$action, "set_true")) "flag" else or_default(argument$value_type, "string"),
+      multiple = identical(argument$action, "append"),
+      default = if (length(argument$default_values)) paste(unlist(argument$default_values), collapse = ", "),
+      choices = as.list(vapply(argument$possible_values, function(value) {
+        if (is.list(value)) or_default(value$name, "") else as.character(value)
+      }, "")),
+      help = argument$help)
+  })
+}
+
+# A plot's arguments read against its builder's options: what each option is set to, and the
+# rest (the inputs, and whatever the catalog does not describe), kept as they are.
+app_plot_settings <- function(arguments, options) {
+  flags <- vapply(options, function(option) option$flag, "")
+  values <- list()
+  kept <- list()
+  index <- 1L
+  while (index <= length(arguments)) {
+    item <- arguments[[index]]
+    name <- if (is.character(item)) sub("=.*$", "", item) else ""
+    at <- match(name, flags)
+    if (is.na(at)) {
+      kept[[length(kept) + 1L]] <- item
+      index <- index + 1L
+      next
+    }
+    option <- options[[at]]
+    if (identical(option$type, "flag")) {
+      values[[option$id]] <- TRUE
+      index <- index + 1L
+      next
+    }
+    inline <- grepl("=", item, fixed = TRUE)
+    value <- if (inline) sub("^[^=]*=", "", item) else if (index < length(arguments)) arguments[[index + 1L]]
+    if (!is.character(value)) {
+      # An input (a source, a check's summary) given to a flag is not a setting.
+      kept <- c(kept, arguments[index:min(index + 1L, length(arguments))])
+    } else {
+      values[[option$id]] <- c(values[[option$id]], value)
+    }
+    index <- index + if (inline) 1L else 2L
+  }
+  list(values = values, kept = kept)
+}
+
+app_figure_plot <- function(workspace, project, figure) {
+  listing <- app_listing(workspace, project)
+  app_known(figure, vapply(listing$figures, function(entry) entry$figure_id, ""), "figure")
+  entry <- Filter(function(entry) identical(entry$figure_id, figure), listing$figures)[[1]]
+  # The plotset as it is recorded now under the figure's plotset name.
+  named <- Filter(function(plotset) identical(plotset$name, entry$plotset$plotset_name), listing$plotsets)
+  if (!length(named)) app_stop(404L, "NO_PLOTSET", "The plotset this figure was drawn from is no longer recorded.")
+  recorded <- vapply(named, function(plotset) or_default(plotset$recorded_at, ""), "")
+  plotset <- named[[which.max(rank(recorded, ties.method = "first"))]]
+  at <- match(entry$plotset$plot, vapply(plotset$plots, function(plot) plot$name, ""))
+  if (is.na(at)) app_stop(404L, "NO_PLOT", "The plotset no longer has this plot.")
+  list(entry = entry, plotset = plotset, at = at)
+}
+
+# The patches of a plot or a plotset as one, a `null` kept as the removal it asks for.
+app_patch_compose <- function(patches) {
+  named <- function(value) is.list(value) && !is.null(names(value))
+  merge <- function(target, patch) {
+    if (!named(patch)) return(patch)
+    if (!named(target)) target <- structure(list(), names = character())
+    for (name in names(patch)) {
+      target[name] <- list(if (is.null(patch[[name]])) NULL else merge(target[[name]], patch[[name]]))
+    }
+    target
+  }
+  Reduce(merge, patches, structure(list(), names = character()))
+}
+
+# One member of a patch, by its path: set (a NULL is written as `null`) or taken out.
+app_patch_put <- function(patch, parts, value, remove = FALSE) {
+  if (!is.list(patch) || is.null(names(patch))) patch <- structure(list(), names = character())
+  name <- parts[1]
+  if (length(parts) == 1L) {
+    if (remove) patch[[name]] <- NULL else patch[name] <- list(value)
+    return(patch)
+  }
+  patch[[name]] <- app_patch_put(patch[[name]], parts[-1], value, remove)
+  patch
+}
+
+# A patch with no member left empty.
+app_patch_prune <- function(value) {
+  if (!is.list(value) || is.null(names(value))) return(value)
+  value <- lapply(value, app_patch_prune)
+  value[!vapply(value, function(inner) is.list(inner) && !is.null(names(inner)) && !length(inner), TRUE)]
+}
+
+# The merge patch that turns the theme `from` into the theme `to`.
+app_theme_diff <- function(from, to) {
+  named <- function(value) is.list(value) && !is.null(names(value))
+  out <- structure(list(), names = character())
+  for (name in union(names(from), names(to))) {
+    if (is.null(to[[name]])) {
+      if (!is.null(from[[name]])) out[name] <- list(NULL)
+    } else if (named(from[[name]]) && named(to[[name]])) {
+      inner <- app_theme_diff(from[[name]], to[[name]])
+      if (length(inner)) out[[name]] <- inner
+    } else if (!isTRUE(all.equal(from[[name]], to[[name]], check.attributes = FALSE))) {
+      out[[name]] <- to[[name]]
+    }
+  }
+  out
+}
+
+# The watermark's settings a person changes on a figure.
+app_watermark_fields <- function() {
+  list(
+    list(name = "text", kind = "text", description = "The mark's text, in every state of the figure. Left empty, the figure's status gives it: DRAFT, REVIEWED, and none once it is final."),
+    list(name = "opacity", kind = "number", description = "From 0 (invisible) to 1 (solid)."),
+    list(name = "angle", kind = "number", description = "Degrees, counter-clockwise."),
+    list(name = "size", kind = "number", description = "The text's size, in CSS pixels.")
+  )
+}
+
+# The themes a plot is drawn under, layer by layer: the plotset's base with its patches
+# (`under`), the theme the plot has of its own where it has one (`own`, a theme recorded in
+# the plot's patch whole, by its name), and what is drawn (`drawn`).
+app_plot_themes <- function(workspace, project, plotset, plot) {
+  base <- or_default(plotset$theme$base, "light")
+  under <- app_theme_document(workspace, project, base)
+  for (patch in plotset$theme$patches) under <- app_merge_patch(under, patch)
+  patch <- app_patch_compose(plot$theme_patches)
+  drawn <- app_merge_patch(under, patch)
+  own <- NULL
+  if (is.character(patch$name) && !identical(patch$name, under$name)) {
+    whole <- tryCatch(app_theme_document(workspace, project, patch$name), error = function(error) NULL)
+    if (!is.null(whole)) {
+      for (one in plotset$theme$patches) whole <- app_merge_patch(whole, one)
+      own <- whole
+    }
+  }
+  list(base = base, under = under, own = own, drawn = drawn, patch = patch)
+}
+
+app_figure_settings <- function(workspace, pid, figure) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Reading a figure's settings")
+  found <- app_figure_plot(workspace, project, figure)
+  plot <- found$plotset$plots[[found$at]]
+  options <- app_builder_options(plot$builder)
+  set <- app_plot_settings(plot$arguments, options)$values
+  shape <- app_theme_shape(workspace)
+  themes <- app_plot_themes(workspace, project, found$plotset, plot)
+  theme <- themes$drawn
+  known <- app_themes(workspace, pid)$themes
+  # What the figure has beyond its theme: the plot's theme of its own, or the plotset's.
+  beside <- app_theme_diff(or_default(themes$own, themes$under), theme)
+  empty <- structure(list(), names = character())
+  mine <- if (!is.null(themes$own)) Filter(function(entry) identical(entry$name, themes$own$name), known)
+  builders <- vapply(found$plotset$plots, function(other) other$builder, "")
+  list(
+    figure = figure, plot = plot$name, builder = plot$builder, plotset = found$plotset$name,
+    current = is.null(found$entry$superseded_by),
+    checked = length(plot$check) > 0L || length(plot$checks) > 0L,
+    options = lapply(options, function(option) {
+      c(option, list(value = if (isTRUE(set[[option$id]])) TRUE else as.list(set[[option$id]])))
+    }),
+    size = or_default(plot$size, found$plotset$size), own_size = !is.null(plot$size),
+    plots = length(found$plotset$plots), same_builder = sum(builders == plot$builder),
+    theme = list(
+      base = if (length(mine)) mine[[length(mine)]]$id else themes$base,
+      plotset_base = themes$base, own_base = length(mine) > 0L, bases = known,
+      plots = length(found$plotset$plots),
+      controls = lapply(shape$controls, function(control) c(control, list(value = app_theme_at(theme, control$path)))),
+      footer_fields = shape$footer_fields, footer = or_default(theme$footer$fields, list()),
+      fields = shape[c("typography", "colors")],
+      watermark_fields = lapply(app_watermark_fields(), function(entry) {
+        c(entry, list(value = theme$watermark[[entry$name]]))
+      }),
+      effective = list(typography = theme$typography, colors = theme$colors),
+      typography = or_default(beside$typography, empty), colors = or_default(beside$colors, empty))
+  )
+}
+
+# The plotset a change to a figure asks for, not yet recorded. `scope` says how far the
+# page and the theme's settings reach: `figure` writes them into this plot alone; `plotset`
+# writes them into the plotset and takes them out of every plot's own patch, so every figure
+# of the plotset is drawn with them. A builder's options are this plot's own, or with
+# `options_scope = "builder"` every plot's of the plotset that runs the same builder.
+# Only what is given is changed: a setting left out of `size` and `theme` stays as it is.
+app_figure_target <- function(workspace, pid, project, found, values = NULL, size = NULL, theme = NULL,
+                              scope = "figure", options_scope = "figure") {
+  if (!scope %in% c("figure", "plotset")) app_stop(400L, "BAD_OPTION", "A change is this figure's or the plotset's.")
+  if (!options_scope %in% c("figure", "builder")) app_stop(400L, "BAD_OPTION", "A builder's options are this figure's or every figure's of the same builder.")
+  all <- identical(scope, "plotset")
+  empty <- structure(list(), names = character())
+  document <- found$plotset
+  for (field in c("plotset_id", "recorded_at", "agent", "supersedes")) document[[field]] <- NULL
+  at <- found$at
+  builder <- document$plots[[at]]$builder
+  if (!is.null(values)) {
+    options <- app_builder_options(builder)
+    unknown <- setdiff(names(values), vapply(options, function(option) option$id, ""))
+    if (length(unknown)) app_stop(400L, "BAD_OPTION", sprintf("`mantra plot %s` has no option `%s`.", builder, unknown[1]))
+    set <- list()
+    for (option in options) {
+      value <- values[[option$id]]
+      if (identical(option$type, "flag")) {
+        if (isTRUE(value)) set <- c(set, list(option$flag))
+        next
+      }
+      value <- trimws(as.character(unlist(value)))
+      value <- value[nzchar(value)]
+      if (!length(value)) next
+      if (option$type %in% c("number", "integer") && anyNA(suppressWarnings(as.numeric(value)))) {
+        app_stop(400L, "BAD_VALUE", sprintf("`%s` takes a number.", option$flag))
+      }
+      if (length(option$choices) && !all(value %in% unlist(option$choices))) {
+        app_stop(400L, "BAD_VALUE", sprintf("`%s` is one of: %s.", option$flag, paste(unlist(option$choices), collapse = ", ")))
+      }
+      if (!isTRUE(option$multiple)) value <- value[1]
+      for (one in value) set <- c(set, list(option$flag, one))
+    }
+    for (index in seq_along(document$plots)) {
+      other <- document$plots[[index]]
+      if (index != at && !(identical(options_scope, "builder") && identical(other$builder, builder))) next
+      document$plots[[index]]$arguments <- c(app_plot_settings(other$arguments, options)$kept, set)
+    }
+  }
+  if (!is.null(size)) {
+    page <- or_default(document$plots[[at]]$size, document$size)
+    for (name in intersect(names(size), c("width", "height", "dpi"))) {
+      number <- suppressWarnings(as.numeric(or_default(size[[name]], NA)))
+      if (length(number) != 1L || is.na(number) || number <= 0) app_stop(400L, "BAD_VALUE", sprintf("The page's %s is a positive number.", name))
+      page[[name]] <- number
+    }
+    same <- function(one, other) isTRUE(all.equal(unname(unlist(one[c("width", "height", "dpi")])), unname(unlist(other[c("width", "height", "dpi")]))))
+    if (all) {
+      document$size <- page
+      for (index in seq_along(document$plots)) document$plots[[index]]$size <- NULL
+    } else {
+      # A page the same as the plotset's is the plotset's.
+      document$plots[[at]]$size <- if (same(page, document$size)) NULL else page
+    }
+  }
+  cleared <- character()
+  if (!is.null(theme)) {
+    shape <- app_theme_shape(workspace)
+    chosen <- if (is.character(theme$base) && length(theme$base) == 1L && nzchar(theme$base)) theme$base
+    if (!is.null(chosen)) {
+      known <- vapply(app_themes(workspace, pid)$themes, function(entry) entry$id, "")
+      if (!chosen %in% known) app_stop(404L, "NO_THEME", "This project has no such theme.")
+    }
+    before <- or_default(document$theme$base, "light")
+    without_colors <- function(patches) {
+      patches <- lapply(patches, function(patch) { patch$colors <- NULL; patch })
+      patches <- patches[lengths(patches) > 0L]
+      if (length(patches)) patches
+    }
+    if (all) {
+      if (!is.null(chosen)) {
+        # Every plot is drawn under the theme: a plot's theme of its own goes, and with
+        # another theme the colours a plot was given against the one before.
+        for (index in seq_along(document$plots)) {
+          other <- document$plots[[index]]
+          held <- app_patch_compose(other$theme_patches)
+          if (is.character(held$name)) {
+            document$plots[[index]]$theme_patches <- NULL
+          } else if (!identical(before, chosen) && !is.null(held$colors)) {
+            cleared <- c(cleared, other$name)
+            document$plots[[index]]$theme_patches <- without_colors(other$theme_patches)
+          }
+        }
+        document$theme$base <- chosen
+      }
+      under <- app_theme_document(workspace, project, or_default(document$theme$base, "light"))
+      rest <- under
+      patch <- app_patch_compose(document$theme$patches)
+    } else {
+      themes <- app_plot_themes(workspace, project, document, document$plots[[at]])
+      under <- themes$under
+      rest <- or_default(themes$own, under)
+      patch <- themes$patch
+      if (!is.null(chosen)) {
+        # The plotset's theme stays; this plot's patch becomes what turns it into the other.
+        whole <- app_theme_document(workspace, project, chosen)
+        for (one in document$theme$patches) whole <- app_merge_patch(whole, one)
+        # What the figure had beside its theme it keeps, but for the colours, which were
+        # chosen against the theme before.
+        beside <- app_theme_diff(rest, themes$drawn)
+        if (!is.null(beside$colors)) cleared <- document$plots[[at]]$name
+        beside$colors <- NULL
+        patch <- app_patch_compose(list(app_theme_diff(under, whole), beside))
+        rest <- whole
+      }
+    }
+    touched <- character()
+    # A setting the same as what is under the patch is not written into it. `NULL` is "as
+    # the theme has it".
+    put <- function(path, value) {
+      if (is.null(value)) value <- app_theme_at(rest, path)
+      same <- isTRUE(all.equal(value, app_theme_at(under, path), check.attributes = FALSE))
+      patch <<- app_patch_put(patch, strsplit(path, ".", fixed = TRUE)[[1]], value, remove = same)
+      touched <<- c(touched, path)
+    }
+    paths <- vapply(shape$controls, function(control) control$path, "")
+    unknown <- setdiff(names(theme$show), paths)
+    if (length(unknown)) app_stop(400L, "BAD_OPTION", sprintf("A theme has no `%s` to keep or leave out.", unknown[1]))
+    for (control in shape$controls) {
+      value <- theme$show[[control$path]]
+      if (is.null(value)) next
+      if (identical(control$kind, "toggle")) {
+        if (!is.logical(value) || length(value) != 1L || is.na(value)) app_stop(400L, "BAD_VALUE", sprintf("`%s` is kept or not.", control$path))
+      } else if (!is.character(value) || length(value) != 1L || !value %in% unlist(control$choices)) {
+        app_stop(400L, "BAD_VALUE", sprintf("`%s` is one of: %s.", control$path, paste(unlist(control$choices), collapse = ", ")))
+      }
+      put(control$path, value)
+    }
+    if (!is.null(theme$footer)) {
+      kept <- as.character(unlist(theme$footer))
+      if (!all(kept %in% unlist(shape$footer_fields))) app_stop(400L, "BAD_VALUE", "The footer prints only the fields MANTRA names.")
+      # In the theme's own order, so ticking a field back puts it where it was.
+      put("footer.fields", as.list(intersect(unlist(shape$footer_fields), kept)))
+    }
+    for (part in c("typography", "colors")) {
+      given <- theme[[part]]
+      unknown <- setdiff(names(given), vapply(shape[[part]], function(field) field$name, ""))
+      if (length(unknown)) app_stop(400L, "BAD_OPTION", sprintf("A theme has no %s `%s`.", part, unknown[1]))
+      for (name in names(given)) {
+        value <- given[[name]]
+        if (is.null(value) || identical(value, "")) {
+          value <- NULL
+        } else if (identical(part, "typography")) {
+          value <- suppressWarnings(as.numeric(value))
+          if (is.na(value) || value <= 0) app_stop(400L, "BAD_VALUE", sprintf("The size of `%s` is a positive number; leave it out with its checkbox, not with 0.", name))
+        } else if (!grepl("^#[0-9a-fA-F]{6}$", value)) {
+          app_stop(400L, "BAD_VALUE", sprintf("The colour of `%s` is written `#rrggbb`.", name))
+        }
+        put(paste(part, name, sep = "."), value)
+      }
+    }
+    marks <- app_watermark_fields()
+    unknown <- setdiff(names(theme$watermark), vapply(marks, function(entry) entry$name, ""))
+    if (length(unknown)) app_stop(400L, "BAD_OPTION", sprintf("A watermark has no `%s`.", unknown[1]))
+    for (entry in marks) {
+      if (!entry$name %in% names(theme$watermark)) next
+      value <- theme$watermark[[entry$name]]
+      path <- paste("watermark", entry$name, sep = ".")
+      if (is.null(value) || identical(trimws(as.character(value)), "")) {
+        put(path, NULL)
+      } else if (identical(entry$kind, "text")) {
+        put(path, trimws(as.character(value)))
+      } else {
+        number <- suppressWarnings(as.numeric(value))
+        bad <- is.na(number) || (identical(entry$name, "opacity") && (number < 0 || number > 1)) || (identical(entry$name, "size") && number <= 0)
+        if (bad) app_stop(400L, "BAD_VALUE", switch(entry$name, opacity = "The watermark's opacity is from 0 to 1.",
+          size = "The watermark's size is a positive number.", "The watermark's angle is a number of degrees."))
+        put(path, number)
+      }
+    }
+    patch <- app_patch_prune(patch)
+    if (all) {
+      document$theme$patches <- if (length(patch)) list(patch)
+      # What the plotset now says, no plot says otherwise.
+      for (index in seq_along(document$plots)) {
+        held <- app_patch_compose(document$plots[[index]]$theme_patches)
+        for (path in touched) held <- app_patch_put(held, strsplit(path, ".", fixed = TRUE)[[1]], NULL, remove = TRUE)
+        held <- app_patch_prune(held)
+        document$plots[[index]]$theme_patches <- if (length(held)) list(held)
+      }
+    } else {
+      document$plots[[at]]$theme_patches <- if (length(patch)) list(patch)
+    }
+  }
+  list(document = document, at = at, cleared = cleared)
+}
+
+app_plotset_json <- function(document) {
+  jsonlite::toJSON(document, auto_unbox = TRUE, null = "null", digits = NA)
+}
+
+app_figure_edit <- function(workspace, pid, figure, values = NULL, size = NULL, theme = NULL,
+                            scope = "figure", options_scope = "figure") {
+  project <- app_project(workspace, pid)
+  app_need_cli("Changing a figure")
+  found <- app_figure_plot(workspace, project, figure)
+  target <- app_figure_target(workspace, pid, project, found, values, size, theme,
+    or_default(scope, "figure"), or_default(options_scope, "figure"))
+  document <- target$document
+  plot <- document$plots[[target$at]]
+  scratch <- tempfile("mantralite-plotset-")
+  dir.create(scratch)
+  on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+  path <- file.path(scratch, "plotset.json")
+  writeLines(app_plotset_json(document), path, useBytes = TRUE)
+  check <- unclass(app_quiet(mantra_project_validate_plotset(path, project$path, progress = FALSE)))
+  if (!isTRUE(check$valid)) {
+    problems <- vapply(check$problems, function(problem) if (is.character(problem)) problem else paste(unlist(problem), collapse = ": "), "")
+    app_stop(422L, "INVALID_PLOTSET", paste(c("MANTRA does not accept these settings.", problems), collapse = " "))
+  }
+  # The settings are tried before they are recorded: a plotset whose plot cannot be drawn
+  # would stay recorded that way.
+  app_quiet(mantra_project_add_plotset(path, project$path, name = document$name, progress = FALSE))
+  drawn <- unclass(app_quiet(mantra_project_render_plotset(document$name, project$path, progress = FALSE)))
+  mine <- Filter(function(entry) identical(entry$plot, plot$name), drawn$plots)
+  if (!length(mine) || !or_default(mine[[1]]$outcome, "") %in% c("written", "unchanged")) {
+    said <- if (length(mine)) mine[[1]][setdiff(names(mine[[1]]), c("plot", "outcome", "sources"))]
+    reason <- if (length(said)) unlist(said) else "MANTRA gave no reason."
+    # Put back what was recorded, so the plotset still draws.
+    writeLines(app_plotset_json(local({
+      before <- found$plotset
+      for (field in c("plotset_id", "recorded_at", "agent", "supersedes")) before[[field]] <- NULL
+      before
+    })), path, useBytes = TRUE)
+    app_quiet(mantra_project_add_plotset(path, project$path, name = document$name, progress = FALSE))
+    app_stop(422L, "NOT_DRAWN", paste("MANTRA could not draw the figure with these settings:", paste(unlist(reason), collapse = " ")))
+  }
+  others <- Filter(function(entry) !identical(entry$plot, plot$name) && identical(entry$outcome, "written"), drawn$plots)
+  list(
+    figure = mine[[1]]$figure_id, outcome = mine[[1]]$outcome, supersedes = mine[[1]]$supersedes, plot = plot$name,
+    cleared = as.list(target$cleared),
+    also = as.list(vapply(others, function(entry) entry$plot, "")),
+    failed = as.list(vapply(Filter(function(entry) identical(entry$outcome, "failed"), drawn$plots), function(entry) entry$plot, "")),
+    code = paste(
+      sprintf("# plotset.json: the plotset `%s` with the plot `%s` as: mantra plot %s %s", document$name, plot$name, plot$builder,
+        paste(vapply(plot$arguments, function(item) if (is.character(item)) item else paste0("<", names(item)[1], ">"), ""), collapse = " ")),
+      sprintf("mantra_project_add_plotset(\"plotset.json\", %s, name = %s)", quote_r(project$path), quote_r(document$name)),
+      sprintf("mantra_project_render_plotset(%s, %s)", quote_r(document$name), quote_r(project$path)), sep = "\n")
+  )
+}
+
+# A run written out as a bundle, once: what a builder reads when it is given a source.
+app_run_bundle_dir <- function(workspace, project, run) {
+  directory <- file.path(app_project_file_dir(workspace, project), paste0("bundle-", gsub("[^A-Za-z0-9_-]", "-", run)))
+  if (!file.exists(file.path(directory, "manifest.json"))) {
+    unlink(directory, recursive = TRUE)
+    app_quiet(mantra_project_materialize(run, project$path, directory, progress = FALSE))
+  }
+  directory
+}
+
+# The figure as its settings would draw it, with nothing recorded: no plotset, no figure, so
+# no figure id in its footer. The theme and the page are drawn on the specification the
+# recorded figure holds; where a builder's options changed the specification is built again
+# from the figure's own runs. A plot that runs a check first is not built again here (the
+# check is the long part), and the answer says so.
+app_figure_preview <- function(workspace, pid, figure, values = NULL, size = NULL, theme = NULL,
+                               scope = "figure", options_scope = "figure") {
+  project <- app_project(workspace, pid)
+  app_need_cli("Previewing a figure")
+  found <- app_figure_plot(workspace, project, figure)
+  target <- app_figure_target(workspace, pid, project, found, values, size, theme,
+    or_default(scope, "figure"), or_default(options_scope, "figure"))
+  document <- target$document
+  plot <- document$plots[[target$at]]
+  recorded <- found$plotset$plots[[found$at]]
+  manifest <- unclass(app_quiet(mantra_project_show(figure, project$path, progress = FALSE)))
+  manifest <- or_default(manifest$manifest, manifest)
+  scratch <- tempfile("mantralite-preview-")
+  dir.create(scratch)
+  on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+  hex <- or_default(manifest$spec$hex, "")
+  spec <- file.path(project$path, "objects", or_default(manifest$spec$algorithm, "sha256"), substr(hex, 1L, 2L), hex)
+  note <- NULL
+  changed <- !identical(as.character(app_plotset_json(plot$arguments)), as.character(app_plotset_json(recorded$arguments)))
+  if (changed && (length(plot$check) || length(plot$checks))) {
+    note <- "This plot runs a check before it is drawn, so the preview shows the page and the theme on the recorded data; the builder's options show when it is drawn again."
+  } else if (changed || !file.exists(spec)) {
+    runs <- stats::setNames(lapply(manifest$sources, function(source) source$run_id), vapply(manifest$sources, function(source) source$name, ""))
+    arguments <- vapply(plot$arguments, function(item) {
+      if (is.character(item)) return(item)
+      if (!is.null(item$source)) {
+        run <- runs[[item$source]]
+        if (is.null(run)) app_stop(422L, "NO_PREVIEW", sprintf("The figure records no run for its source `%s`.", item$source))
+        directory <- app_run_bundle_dir(workspace, project, run)
+        part <- or_default(item$part, "bundle")
+        if (identical(part, "bundle")) return(directory)
+        return(file.path(directory, read_json_file(file.path(directory, "manifest.json"))[[part]]$path))
+      }
+      if (!is.null(item$document)) {
+        path <- file.path(scratch, paste0(app_slug(item$document), ".json"))
+        writeLines(app_plotset_json(document$documents[[item$document]]), path, useBytes = TRUE)
+        return(path)
+      }
+      app_stop(422L, "NO_PREVIEW", "This plot reads a check's summary, which a preview does not run.")
+    }, "")
+    spec <- file.path(scratch, "figure.json")
+    built <- tryCatch(jsonlite::fromJSON(rust_run(c("mantra", "plot", plot$builder, arguments, "--output", spec),
+      package_version(), "app_figure_preview()"), simplifyVector = FALSE), error = function(error) error)
+    if (inherits(built, "error") || !file.exists(spec)) {
+      said <- if (inherits(built, "error")) conditionMessage(built) else or_default(built$error, "it wrote no figure.")
+      # A reason names the inputs, never a path of the bundle a run was written out to.
+      said <- gsub(app_project_file_dir(workspace, project), "", paste(unlist(said), collapse = " "), fixed = TRUE)
+      app_stop(422L, "NOT_DRAWN", paste("MANTRA could not draw the figure with these settings:", said))
+    }
+  }
+  whole <- app_plot_themes(workspace, project, document, plot)$drawn
+  themed <- file.path(scratch, "theme.json")
+  writeLines(app_plotset_json(whole), themed, useBytes = TRUE)
+  page <- or_default(plot$size, document$size)
+  file <- paste0("preview-", substr(gsub("[^A-Za-z0-9]", "", figure), 4L, 15L), "-", format(round(as.numeric(Sys.time()) * 1000), scientific = FALSE), ".svg")
+  directory <- app_project_file_dir(workspace, project)
+  unlink(list.files(directory, pattern = "^preview-.*\\.svg$", full.names = TRUE))
+  drawn <- tryCatch(app_quiet(mantra_plot_render(spec, "svg", file.path(directory, file), width = page$width, height = page$height,
+    theme = themed, status = or_default(manifest$lifecycle, "draft"), progress = FALSE)), error = function(error) error)
+  if (inherits(drawn, "error")) app_stop(422L, "NOT_DRAWN", paste("MANTRA could not draw the figure with these settings:", conditionMessage(drawn)))
+  list(url = paste("files", project$id, file, sep = "/"), note = note, rebuilt = changed && is.null(note),
+    cleared = as.list(target$cleared))
+}

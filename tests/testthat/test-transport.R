@@ -81,3 +81,13 @@ test_that("status lines of a run reach the callback as they are written", {
   expect_true(fit$converged)
   expect_true(all(c("run_started", "run_completed") %in% seen))
 })
+
+test_that("a step's own arguments are not followed by the global flags", {
+  expect_identical(
+    globals_first(c("project", "new-step", "s", "--project", "p", "--", "--max-iterations", "40", "--quiet", "--progress", "never")),
+    c("--quiet", "--progress", "never", "project", "new-step", "s", "--project", "p", "--", "--max-iterations", "40")
+  )
+  unchanged <- c("project", "new-step", "s", "--project", "p")
+  expect_identical(globals_first(unchanged), unchanged)
+  expect_identical(globals_first(c("fit", "m", "--progress", "never")), c("fit", "m", "--progress", "never"))
+})

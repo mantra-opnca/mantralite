@@ -8,28 +8,20 @@
 </head>
 <body>
   <header class="bar">
-    <div class="brand">
-      <span class="brand-name">mantralite</span>
-      <span class="brand-what" id="subject"></span>
-    </div>
-    <button class="cli" id="cli" type="button" aria-expanded="false" aria-controls="cli-detail">
-      <span class="dot" aria-hidden="true"></span><span id="cli-text">Checking the command line</span>
-    </button>
+    <div class="wordmark">MANTRA <em>lite</em></div>
+    <nav class="projects" id="projects" aria-label="Projects"></nav>
+    <span class="spacer"></span>
+    <div class="seg" id="layouts" role="group" aria-label="Layout"></div>
+    <span class="status" id="cli"><span class="dot" aria-hidden="true"></span><span id="cli-text">Checking the command line</span></span>
+    <button class="btn quiet small" id="theme" type="button">Theme</button>
   </header>
-  <section class="cli-detail" id="cli-detail" hidden></section>
-
-  <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
-
-  <main id="main">
-    <section class="view" id="view-overview" role="tabpanel"></section>
-    <section class="view" id="view-parameters" role="tabpanel" hidden></section>
-    <section class="view" id="view-trace" role="tabpanel" hidden></section>
-    <section class="view" id="view-diagnostics" role="tabpanel" hidden></section>
-    <section class="view" id="view-bundle" role="tabpanel" hidden></section>
-    <section class="view" id="view-code" role="tabpanel" hidden></section>
-  </main>
-
-  <script src="vendor/plotly-cartesian.min.js"></script>
-  <script src="app.js"></script>
+  <main id="stage" aria-live="polite"></main>
+  <dialog id="lightbox" aria-label="Figure"></dialog>
+  <script src="core.js"></script>
+  <script src="tree.js"></script>
+  <script src="map.js"></script>
+  <script src="docform.js"></script>
+  <script src="detail.js"></script>
+  <script src="shell.js"></script>
 </body>
 </html>

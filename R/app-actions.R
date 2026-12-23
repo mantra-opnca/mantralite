@@ -1,0 +1,227 @@
+# What mantra_app() writes to a project, each through one `mantra project` command, each
+# answering with the R call that does the same. An id the page sends is checked against what
+# the project lists before it reaches a command.
+
+app_step_commands <- c(
+  "fit", "fit-pipeline", "evaluate-population", "screen-models", "simulate", "design-sampling",
+  "explore", "uncertainty", "sir", "classify"
+)
+
+app_ids <- function(entries, field) vapply(entries, function(entry) or_default(entry[[field]], ""), "")
+
+app_text <- function(value, what, required = TRUE) {
+  if (is.null(value) || identical(value, "")) {
+    if (required) app_stop(400L, "MISSING", sprintf("Give %s.", what))
+    return(NULL)
+  }
+  if (!is.character(value) || length(value) != 1L || is.na(value)) app_stop(400L, "BAD_VALUE", sprintf("%s must be text.", what))
+  value
+}
+
+app_ref_name <- function(value, what) {
+  value <- app_text(value, what, required = FALSE)
+  if (!is.null(value) && !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", value)) {
+    app_stop(400L, "BAD_NAME", sprintf("%s may hold letters, digits, dots, dashes and underscores.", what))
+  }
+  value
+}
+
+r_call <- function(.fn, ...) {
+  arguments <- Filter(Negate(is.null), list(...))
+  shown <- vapply(arguments, function(value) {
+    if (is.character(value) && length(value) == 1L) quote_r(value) else paste(deparse(value), collapse = " ")
+  }, "")
+  labels <- ifelse(nzchar(names(arguments)), paste0(names(arguments), " = "), "")
+  sprintf("%s(%s)", .fn, paste0(labels, shown, collapse = ", "))
+}
+
+# A step for a revision on a view, submitted as MANTRA's detached job.
+app_submit <- function(workspace, pid, revision, view, command, name, args = NULL, fit = NULL, request = NULL,
+                       uncertainty = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Submitting a run")
+  listing <- app_listing(workspace, project)
+  app_known(revision, app_ids(listing$revisions, "revision_id"), "model")
+  app_known(view, app_ids(listing$views, "view_id"), "data view")
+  if (!is.character(command) || length(command) != 1L || !command %in% app_step_commands) {
+    app_stop(400L, "BAD_COMMAND", paste("A run is one of:", paste(app_step_commands, collapse = ", ")))
+  }
+  name <- app_ref_name(app_text(name, "a name for the step"), "A step's name")
+  args <- as.character(unlist(args))
+  step <- file.path(project$path, "steps", name)
+  if (dir.exists(step)) app_stop(409L, "STEP_EXISTS", sprintf("This project already has a step named `%s`.", name))
+  # A simulation of a fitted model reads the fit's estimates, and an uncertainty run reads the
+  # fit it is the uncertainty of: the step keeps its own copy of them.
+  rows <- app_run_table(workspace, project)
+  on_this_model <- function(attempt, what) {
+    app_known(attempt, app_ids(rows, "attempt_id"), "run")
+    if (!identical(Filter(function(row) identical(row$attempt_id, attempt), rows)[[1]]$revision_id, revision)) {
+      app_stop(400L, "BAD_VALUE", sprintf("%s is read on the model it was run on. Choose that model, or keep the estimates as a model first.", what))
+    }
+  }
+  requests <- NULL
+  drawn <- NULL
+  if (!is.null(uncertainty) && !identical(uncertainty, "")) {
+    # Over parameter uncertainty: one replicate from each draw of the report, which carries the
+    # fitted point itself, so the fit's estimates are not given beside it.
+    if (!identical(command, "simulate")) app_stop(400L, "BAD_VALUE", "Only a simulation reads parameter uncertainty draws.")
+    on_this_model(uncertainty, "A parameter uncertainty report")
+    report <- app_run_artifact(workspace, project, uncertainty, "parameter_uncertainty_report")
+    drawn <- length(read_json_file(report)$draws)
+    if (!drawn) {
+      app_stop(400L, "NO_DRAWS", "This run's uncertainty report holds the covariance only. Run `mantra uncertainty` on the fit with `--draws` first; the simulation takes one replicate from each draw.")
+    }
+    keep <- rep(TRUE, length(args))
+    at <- which(args == "--replicates")
+    keep[c(at, at + 1L)[c(at, at + 1L) <= length(args)]] <- FALSE
+    args <- c(args[keep & !startsWith(args, "--replicates=")], "--replicates", as.character(drawn))
+    requests <- paste0("parameter_uncertainty_report=", report)
+    fit <- NULL
+  }
+  role <- c(simulate = "fit", uncertainty = "fit_result")
+  if (!is.null(fit) && !identical(fit, "")) {
+    if (!command %in% names(role)) app_stop(400L, "BAD_VALUE", "Only a simulation or an uncertainty run reads a fit's estimates.")
+    on_this_model(fit, "A fit")
+    requests <- paste0(role[[command]], "=", app_run_artifact(workspace, project, fit, "fit_estimates"))
+  } else {
+    fit <- NULL
+  }
+  # A command that reads a request document (a sampling design, a screen) is given it as text;
+  # the step keeps its own copy.
+  if (!is.null(request) && !identical(request, "")) {
+    request <- app_text(request, "the request, as JSON")
+    tryCatch(jsonlite::fromJSON(request, simplifyVector = FALSE), error = function(error) {
+      app_stop(400L, "BAD_JSON", paste("The request is not JSON:", conditionMessage(error)))
+    })
+    scratch <- tempfile("mantralite-request-")
+    dir.create(scratch)
+    on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+    writeLines(request, file.path(scratch, "request.json"), useBytes = TRUE)
+    requests <- c(requests, paste0("request=", file.path(scratch, "request.json")))
+  }
+  app_quiet(mantra_project_new_step(name, if (length(args)) args, project$path, revision, view, command,
+    requests = requests, progress = FALSE))
+  # A step MANTRA would not take is not left behind under the name that was asked for.
+  receipt <- tryCatch(unclass(app_quiet(mantra_project_submit(step, progress = FALSE))), error = function(error) {
+    unlink(step, recursive = TRUE)
+    stop(error)
+  })
+  given <- sub("=.*$", "", requests)
+  held <- c(fit = "estimates.json", fit_result = "estimates.json", parameter_uncertainty_report = "uncertainty.json", request = "request.json")
+  list(receipt = receipt, step = name, replicates = drawn, code = paste(c(
+    if (!is.null(fit)) sprintf("mantra_project_artifact(%s, %s, \"fit_estimates\", output = \"estimates.json\")", quote_r(fit), quote_r(project$path)),
+    if (!is.null(drawn)) sprintf("mantra_project_artifact(%s, %s, \"parameter_uncertainty_report\", output = \"uncertainty.json\")", quote_r(uncertainty), quote_r(project$path)),
+    r_call("mantra_project_new_step", name, args = if (length(args)) args, project = project$path,
+      revision = revision, view = view, command = command,
+      requests = if (length(given)) paste0(given, "=", unname(held[given]))),
+    r_call("mantra_project_submit", step)), collapse = "\n"))
+}
+
+# A child revision through recorded operations. MANTRA refuses a result that does not load and
+# compile, and a transformation that changes nothing.
+app_transform <- function(workspace, pid, revision, operations, note = NULL, name = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Deriving a model")
+  listing <- app_listing(workspace, project)
+  app_known(revision, app_ids(listing$revisions, "revision_id"), "model")
+  text <- app_text(operations, "the operations, as JSON")
+  parsed <- tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE), error = function(error) {
+    app_stop(400L, "BAD_JSON", paste("The operations are not JSON:", conditionMessage(error)))
+  })
+  if (!is.list(parsed) || !length(parsed)) app_stop(400L, "BAD_JSON", "Give one operation, or a list of them.")
+  name <- app_ref_name(name, "A model's name")
+  note <- app_text(note, "A note", required = FALSE)
+  recorded <- unclass(app_quiet(mantra_project_transform(revision, project$path, text, note = note,
+    name = name, progress = FALSE)))
+  list(revision = recorded, code = r_call("mantra_project_transform", revision, project$path, text,
+    note = note, name = name))
+}
+
+app_compare <- function(workspace, pid, reference, candidates, note = NULL, name = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Comparing runs")
+  attempts <- app_ids(app_run_table(workspace, project), "attempt_id")
+  candidates <- as.character(unlist(candidates))
+  app_known(reference, attempts, "run")
+  if (!length(candidates)) app_stop(400L, "MISSING", "Name at least one candidate run.")
+  for (candidate in candidates) app_known(candidate, attempts, "run")
+  name <- app_ref_name(name, "A comparison's name")
+  note <- app_text(note, "A note", required = FALSE)
+  recorded <- unclass(app_quiet(mantra_project_compare(reference, candidates, project$path, note = note,
+    name = name, progress = FALSE)))
+  list(comparison = recorded$comparison_id, code = r_call("mantra_project_compare", reference,
+    candidates, project$path, note = note, name = name))
+}
+
+app_decide <- function(workspace, pid, comparison, rationale, select = NULL, criteria = NULL, name = NULL,
+                       supersedes = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Recording a decision")
+  listing <- app_listing(workspace, project)
+  app_known(comparison, app_ids(listing$comparisons, "comparison_id"), "comparison")
+  rationale <- app_text(rationale, "the rationale")
+  if (!is.null(select)) app_known(select, app_ids(app_run_table(workspace, project), "attempt_id"), "run")
+  criteria <- as.character(unlist(criteria))
+  if (identical(supersedes, "")) supersedes <- NULL
+  if (!is.null(supersedes)) app_known(supersedes, app_ids(listing$decisions, "decision_id"), "decision")
+  name <- app_ref_name(name, "A decision's name")
+  recorded <- unclass(app_quiet(mantra_project_decide(project$path, comparison, rationale, select = select,
+    indeterminate = is.null(select), criteria = if (length(criteria)) criteria, supersedes = supersedes,
+    name = name, progress = FALSE)))
+  list(decision = recorded$decision_id, code = r_call("mantra_project_decide", project$path, comparison,
+    rationale, select = select, indeterminate = if (is.null(select)) TRUE,
+    criteria = if (length(criteria)) criteria, supersedes = supersedes, name = name))
+}
+
+# A fit's estimates written into a model's structure, as a new model initialised from the fit:
+# what a simulation at the fitted values, or a next fit started from them, is run on.
+app_transfer <- function(workspace, pid, attempt, to = NULL, name = NULL, note = NULL, allow_unconverged = FALSE) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Keeping a fit's estimates")
+  rows <- app_run_table(workspace, project)
+  app_known(attempt, app_ids(rows, "attempt_id"), "run")
+  row <- Filter(function(entry) identical(entry$attempt_id, attempt), rows)[[1]]
+  to <- or_default(app_text(to, "A model", required = FALSE), row$revision_id)
+  app_known(to, app_ids(app_listing(workspace, project)$revisions, "revision_id"), "model")
+  name <- app_ref_name(name, "A model's name")
+  note <- app_text(note, "A note", required = FALSE)
+  recorded <- unclass(app_quiet(mantra_project_transfer(project$path, attempt, to, note = note, name = name,
+    allow_unconverged = isTRUE(allow_unconverged), progress = FALSE)))
+  list(revision = or_default(recorded$revision, recorded), code = r_call("mantra_project_transfer", project$path,
+    from_attempt = attempt, to = to, allow_unconverged = if (isTRUE(allow_unconverged)) TRUE, note = note, name = name))
+}
+
+# A figure moves forward only: draft, reviewed, final. MANTRA draws it again under the new
+# state and records that as a figure superseding it.
+app_figure_status <- function(workspace, pid, figure, to, note = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Moving a figure forward")
+  listing <- app_listing(workspace, project)
+  app_known(figure, app_ids(listing$figures, "figure_id"), "figure")
+  if (!is.character(to) || length(to) != 1L || !to %in% c("reviewed", "final")) {
+    app_stop(400L, "BAD_STATE", "A figure moves to reviewed or to final.")
+  }
+  note <- app_text(note, "A note", required = FALSE)
+  recorded <- unclass(app_quiet(mantra_project_figure_status(figure, project$path, to, note = note, progress = FALSE)))
+  list(figure = recorded, code = r_call("mantra_project_figure_status", figure, project$path, to, note = note))
+}
+
+# The operations `mantra project transform` names in its own description, and the operations
+# this project's revisions already record, as starting points.
+app_transform_help <- function(workspace, pid) {
+  project <- app_project(workspace, pid)
+  entry <- tryCatch(command_entry("project transform"), error = function(error) NULL)
+  about <- paste(unlist(entry[c("about", "long_about", "help", "description")]), collapse = " ")
+  kinds <- unique(regmatches(about, gregexpr("`[a-z_]+`", about))[[1]])
+  kinds <- setdiff(gsub("`", "", kinds), c("transformed_from", "recorded", "json_patch"))
+  examples <- list()
+  if (mantra_cli_available()) {
+    for (revision in app_listing(workspace, project)$revisions) {
+      for (operation in revision$derivation$operations) {
+        examples[[length(examples) + 1L]] <- list(kind = operation$kind,
+          json = as.character(jsonlite::toJSON(operation, auto_unbox = TRUE, digits = NA, pretty = TRUE)))
+      }
+    }
+  }
+  list(kinds = as.list(kinds), examples = examples, about = about, commands = as.list(app_step_commands))
+}

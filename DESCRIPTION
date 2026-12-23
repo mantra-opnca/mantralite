@@ -4,7 +4,9 @@ Version: 0.1.0
 Authors@R: c(
     person("John", "Prybylski", , "jprybylski@gmail.com", role = c("aut", "cre", "cph")),
     person("Plotly, Inc.", role = "cph",
-           comment = "bundled plotly.js library, see inst/COPYRIGHTS")
+           comment = "bundled plotly.js library, see inst/COPYRIGHTS"),
+    person("The Inter Project Authors", role = "cph",
+           comment = "bundled Inter font, see inst/COPYRIGHTS")
     )
 Description: An interface to the separately installed 'MANTRA' command line, a
     geometry-first runtime for population pharmacokinetic and nonlinear

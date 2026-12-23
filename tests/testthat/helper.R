@@ -1,3 +1,14 @@
+# The application's API on the files shipped with the package, and a response to write to.
+demo_state <- function() {
+  inputs <- mantralite:::app_inputs(NULL, NULL, NULL, NULL, tempdir())
+  mantralite:::app_state(inputs)
+}
+fake_response <- function() {
+  response <- new.env()
+  response$status <- 200L
+  response
+}
+
 extdata <- function(name) system.file("extdata", name, package = "mantralite", mustWork = TRUE)
 
 # A stand-in `mantra` for the transport's tests: a shell script that answers `commands` with the
@@ -32,4 +43,15 @@ fake_mantra <- function(dir = tempfile("fake mantra \u00e9 ")) {
 
 skip_without_cli <- function() {
   testthat::skip_if_not(mantra_cli_available(), "needs the MANTRA command line")
+}
+
+# A copy of MANTRA's project fixture in a workspace directory of the test's own.
+fixture_store <- function() {
+  root <- Sys.getenv("MANTRA_ROOT", path.expand("~/mantra"))
+  store <- file.path(root, "validation", "project", "fixtures", "store")
+  testthat::skip_if_not(dir.exists(store), "needs MANTRA's project fixture (MANTRA_ROOT)")
+  skip_without_cli()
+  workspace <- withr::local_tempdir(.local_envir = parent.frame())
+  file.copy(store, workspace, recursive = TRUE)
+  workspace
 }

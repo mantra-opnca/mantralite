@@ -46,33 +46,6 @@ app_state <- function(inputs) {
   state
 }
 
-app_error <- function(response, status, message) {
-  response$status <- as.integer(status)
-  list(error = message)
-}
-
-# The loopback addresses a request to this server names.
-app_host_allowed <- function(header, port) {
-  is.character(header) && length(header) == 1L &&
-    header %in% c(paste0("127.0.0.1:", port), paste0("localhost:", port))
-}
-
-# What runs before every route: the request names this server by its loopback address (a page
-# of another site that resolves its own name here is refused), and a state-changing request a
-# browser labels cross-site is refused.
-app_guard <- function(request, response, port) {
-  if (!app_host_allowed(request$get_header("Host"), port)) {
-    return(app_error(response, 403L, "This application answers on its loopback address only."))
-  }
-  method <- toupper(as.character(or_default(request$method, "GET")))
-  site <- request$get_header("Sec-Fetch-Site")
-  if (!method %in% c("GET", "HEAD", "OPTIONS") && is.character(site) && length(site) == 1L &&
-    identical(tolower(trimws(site)), "cross-site")) {
-    return(app_error(response, 403L, "Cross-site requests are not accepted."))
-  }
-  NULL
-}
-
 rows <- function(table) {
   if (is.null(table) || !nrow(table)) return(list())
   lapply(seq_len(nrow(table)), function(index) {
@@ -127,7 +100,9 @@ app_model <- function(state) {
     }),
     endpoints = lapply(model$endpoints, function(endpoint) {
       list(id = endpoint$id, component = text(endpoint$component),
-        prediction = text(endpoint$prediction), likelihood = text(endpoint$likelihood$kind))
+        prediction = text(endpoint$prediction),
+        # A declared distribution is named by its family.
+        likelihood = text(or_default(endpoint$likelihood$family, endpoint$likelihood$kind)))
     })
   )
   # What compilation resolved, when the command line can be asked.
@@ -163,6 +138,49 @@ app_parameters_payload <- function(state) {
     uncertainty_status = or_default(result[["uncertainty"]][["status"]], result[["status"]]),
     uncertainty_unavailable = result[["uncertainty_unavailable"]]
   )
+}
+
+# What an uncertainty report says of itself: whether it qualifies and why, the metric's
+# spectrum, the correlation of the estimates, and how the covariance was approximated. Nothing
+# is computed; a direction's loadings are listed largest first.
+app_uncertainty_payload <- function(report) {
+  if (!is.list(report) || is.null(report$qualification) && is.null(report$metric_spectrum)) return(NULL)
+  spectrum <- report$metric_spectrum
+  parameters <- unlist(spectrum$parameters)
+  list(
+    status = report$status, diagnostics = report$diagnostics, qualification = report$qualification,
+    spectrum = if (!is.null(spectrum)) list(
+      operator = spectrum$operator, outcome = spectrum$outcome, positive = spectrum$positive,
+      negative = spectrum$negative, numerically_zero = spectrum$numerically_zero,
+      numerical_rank = spectrum$numerical_rank, rank_tolerance = spectrum$rank_tolerance,
+      condition_number = spectrum$condition_number, attempts = spectrum$attempts,
+      effective_relative_ridge = spectrum$effective_relative_ridge,
+      directions = lapply(spectrum$directions, function(direction) {
+        vector <- unlist(direction$vector)
+        largest <- utils::head(order(abs(vector), decreasing = TRUE), 3L)
+        list(eigenvalue = direction$eigenvalue, sign = direction$sign,
+          loadings = lapply(largest, function(index) list(parameter = parameters[[index]], value = vector[[index]])))
+      })
+    ),
+    correlation = if (!is.null(report$natural_matrix_summary$correlation)) list(
+      parameters = report$natural_matrix_summary$parameters,
+      method = report$natural_matrix_summary$method,
+      matrix = report$natural_matrix_summary$correlation
+    ),
+    provenance = report$provenance
+  )
+}
+
+# The uncertainty report a session opened on one result holds: the result itself, the fit's
+# own, or the bundle's.
+app_uncertainty <- function(state) {
+  candidates <- list(state$result, state$result[["uncertainty"]],
+    if (!is.null(state$inputs$bundle)) read_json_file(file.path(state$inputs$bundle, "parameter-uncertainty.json")))
+  for (candidate in candidates) {
+    payload <- app_uncertainty_payload(candidate)
+    if (!is.null(payload)) return(payload)
+  }
+  NULL
 }
 
 app_trace <- function(state) {
@@ -336,11 +354,13 @@ app_export <- function(state, response, format, digits) {
     base64 = jsonlite::base64_enc(readBin(path, "raw", file.size(path))))
 }
 
-app_routes <- function(state) {
+app_routes <- function(state, workspace = app_workspace()) {
   absent <- function(value, response, what) {
     if (is.null(value)) app_error(response, 404L, sprintf("This session has no %s.", what)) else value
   }
-  list(
+  field <- function(body, name) if (is.list(body)) body[[name]] else NULL
+  # The routes of a session opened on one report or bundle: each answers with its payload.
+  loose <- list(
     list("get", "api/v1/health", function(request, response) list(ok = TRUE)),
     list("get", "api/v1/status", function(request, response) app_status(state)),
     list("get", "api/v1/model", function(request, response) absent(app_model(state), response, "model")),
@@ -353,36 +373,161 @@ app_routes <- function(state) {
     }),
     list("get", "api/v1/bundle", function(request, response) absent(app_bundle(state), response, "run bundle")),
     list("post", "api/v1/bundle/verify", function(request, response) app_verify(state, response)),
+    list("get", "api/v1/uncertainty", function(request, response) {
+      absent(app_uncertainty(state), response, "uncertainty report")
+    }),
     list("get", "api/v1/code", function(request, response) app_code(state)),
     list("get", "api/v1/export/parameters", function(request, response) {
       query <- request$query
       app_export(state, response, or_default(query$format, "csv"), or_default(query$digits, 3L))
     })
   )
+  # The routes of the workspace: each answers `{ok, data}` or `{ok, error: {code, message}}`.
+  enveloped <- list(
+    list("get", "api/v1/workspace", function(request, response) {
+      app_workspace_payload(workspace, if (length(state$inputs)) app_status(state))
+    }),
+    list("post", "api/v1/workspace/rescan", function(request, response) {
+      app_workspace_payload(app_rescan(workspace), if (length(state$inputs)) app_status(state))
+    }),
+    list("get", "api/v1/p/<pid>", function(request, response, pid) app_project_payload(workspace, pid)),
+    list("get", "api/v1/p/<pid>/run/<attempt>/parameters", function(request, response, pid, attempt) {
+      app_run_parameters(workspace, pid, utils::URLdecode(attempt))
+    }),
+    list("get", "api/v1/p/<pid>/figure/<figure>", function(request, response, pid, figure) {
+      # An id's colon arrives percent-encoded in a path.
+      app_figure_file(workspace, pid, utils::URLdecode(figure), or_default(request$query$format, "svg"))
+    }),
+    list("get", "api/v1/p/<pid>/run/<attempt>/uncertainty", function(request, response, pid, attempt) {
+      app_run_uncertainty(workspace, pid, utils::URLdecode(attempt))
+    }),
+    list("get", "api/v1/p/<pid>/run/<attempt>/vpc-requests", function(request, response, pid, attempt) {
+      app_run_vpc_requests(workspace, pid, utils::URLdecode(attempt))
+    }),
+    list("get", "api/v1/p/<pid>/rev/<revision>/model", function(request, response, pid, revision) {
+      app_revision_model(workspace, pid, utils::URLdecode(revision))
+    }),
+    list("get", "api/v1/data", function(request, response) app_data_sources(workspace)),
+    list("post", "api/v1/data", function(request, response, body) app_data_upload(workspace, field(body, "name"), field(body, "text"))),
+    list("post", "api/v1/data/start", function(request, response, body) app_bind_start(workspace, field(body, "source"))),
+    list("post", "api/v1/p/<pid>/bind", function(request, response, pid, body) {
+      app_bind(workspace, pid, field(body, "source"), field(body, "binding"), field(body, "name"))
+    }),
+    list("get", "api/v1/p/<pid>/run/<attempt>/preview", function(request, response, pid, attempt) {
+      app_run_preview(workspace, pid, utils::URLdecode(attempt))
+    }),
+    list("get", "api/v1/p/<pid>/rev/<revision>/uncertainty-sources", function(request, response, pid, revision) {
+      app_uncertainty_sources(workspace, pid, utils::URLdecode(revision))
+    }),
+    list("get", "api/v1/documents", function(request, response) app_document_catalog(workspace)),
+    list("post", "api/v1/document/<key>/view", function(request, response, key, body) {
+      app_document_view(workspace, key, field(body, "at"), field(body, "choose"))
+    }),
+    list("post", "api/v1/document/<key>/check", function(request, response, key, body) {
+      app_document_check(workspace, key, field(body, "text"), field(body, "project"), field(body, "revision"), field(body, "source"))
+    }),
+    list("get", "api/v1/p/<pid>/designs", function(request, response, pid) app_designs(workspace, pid)),
+    list("get", "api/v1/p/<pid>/rev/<revision>/design", function(request, response, pid, revision) {
+      app_design_start(workspace, pid, utils::URLdecode(revision))
+    }),
+    list("post", "api/v1/p/<pid>/design", function(request, response, pid, body) {
+      project <- app_project(workspace, pid)
+      app_need_cli("Choosing a dose")
+      app_job_start(workspace, "Choosing a dose", "app_design",
+        list(pid, field(body, "revision"), field(body, "view"), field(body, "request"), field(body, "name")), project = project$id)
+    }),
+    list("get", "api/v1/p/<pid>/jobs", function(request, response, pid) app_project_jobs(workspace, pid)),
+    list("post", "api/v1/p/<pid>/jobs/<job>/cancel", function(request, response, pid, job) {
+      app_project_job_cancel(workspace, pid, job)
+    }),
+    list("get", "api/v1/p/<pid>/transform", function(request, response, pid) app_transform_help(workspace, pid)),
+    list("post", "api/v1/p/<pid>/transform", function(request, response, pid, body) {
+      app_transform(workspace, pid, field(body, "revision"), field(body, "operations"), field(body, "note"), field(body, "name"))
+    }),
+    list("post", "api/v1/p/<pid>/submit", function(request, response, pid, body) {
+      app_submit(workspace, pid, field(body, "revision"), field(body, "view"), field(body, "command"),
+        field(body, "name"), field(body, "args"), field(body, "fit"), field(body, "request"), field(body, "uncertainty"))
+    }),
+    list("get", "api/v1/p/<pid>/run/<attempt>/sampling", function(request, response, pid, attempt) {
+      app_run_sampling(workspace, pid, attempt)
+    }),
+    list("post", "api/v1/p/<pid>/transfer", function(request, response, pid, body) {
+      app_transfer(workspace, pid, field(body, "attempt"), field(body, "to"), field(body, "name"),
+        field(body, "note"), isTRUE(field(body, "allow_unconverged")))
+    }),
+    list("post", "api/v1/p/<pid>/compare", function(request, response, pid, body) {
+      app_compare(workspace, pid, field(body, "reference"), field(body, "candidates"), field(body, "note"), field(body, "name"))
+    }),
+    list("post", "api/v1/p/<pid>/decide", function(request, response, pid, body) {
+      app_decide(workspace, pid, field(body, "comparison"), field(body, "rationale"), field(body, "select"),
+        field(body, "criteria"), field(body, "name"), field(body, "supersedes"))
+    }),
+    list("get", "api/v1/p/<pid>/themes", function(request, response, pid) app_themes(workspace, pid)),
+    list("post", "api/v1/p/<pid>/theme/start", function(request, response, pid, body) {
+      app_theme_start(workspace, pid, or_default(field(body, "base"), "light"))
+    }),
+    list("post", "api/v1/p/<pid>/theme", function(request, response, pid, body) {
+      app_theme_add(workspace, pid, field(body, "text"), field(body, "name"))
+    }),
+    list("get", "api/v1/p/<pid>/figure/<figure>/settings", function(request, response, pid, figure) {
+      app_figure_settings(workspace, pid, utils::URLdecode(figure))
+    }),
+    list("post", "api/v1/p/<pid>/figure-edit", function(request, response, pid, body) {
+      project <- app_project(workspace, pid)
+      app_job_start(workspace, "Drawing the figure again", "app_figure_edit",
+        list(pid, field(body, "figure"), field(body, "values"), field(body, "size"), field(body, "theme"),
+          field(body, "scope"), field(body, "options_scope")), project = project$id)
+    }),
+    list("post", "api/v1/p/<pid>/figure-preview", function(request, response, pid, body) {
+      project <- app_project(workspace, pid)
+      app_job_start(workspace, "Previewing the figure", "app_figure_preview",
+        list(pid, field(body, "figure"), field(body, "values"), field(body, "size"), field(body, "theme"),
+          field(body, "scope"), field(body, "options_scope")), project = project$id)
+    }),
+    list("post", "api/v1/p/<pid>/figure-status", function(request, response, pid, body) {
+      app_figure_status(workspace, pid, field(body, "figure"), field(body, "to"), field(body, "note"))
+    }),
+    list("get", "api/v1/jobs", function(request, response) app_jobs(workspace)),
+    list("get", "api/v1/jobs/<id>", function(request, response, id) app_job_state(workspace, id)),
+    list("post", "api/v1/jobs/<id>/cancel", function(request, response, id) app_job_cancel(workspace, id)),
+    list("get", "api/v1/shelf", function(request, response) app_shelf(workspace)),
+    list("post", "api/v1/p/<pid>/collect", function(request, response, pid, body) {
+      app_collect(workspace, pid, field(body, "plotset"), or_default(field(body, "shelf"), "workspace"))
+    }),
+    list("post", "api/v1/p/<pid>/draw", function(request, response, pid, body) {
+      # Drawing takes as long as MANTRA takes: it runs as a task the page polls.
+      project <- app_project(workspace, pid)
+      app_need_cli("Drawing a plotset")
+      app_job_start(workspace, "Drawing a plotset", "app_draw",
+        list(pid, field(body, "template"), field(body, "bindings"), field(body, "name"), field(body, "vpc_request"), field(body, "theme")), project = project$id)
+    })
+  )
+  c(lapply(loose, function(route) c(route, list(FALSE))), lapply(enveloped, function(route) c(route, list(TRUE))))
 }
 
-app_build_api <- function(state, port, www = system.file("www", package = "mantralite")) {
+app_build_api <- function(state, port, www = system.file("www", package = "mantralite"),
+                          workspace = app_workspace(), config = list()) {
   plumber2::register_serializer(
     "json",
     function(...) reqres::format_json(..., auto_unbox = TRUE, null = "null", na = "null", digits = NA),
     mime_type = "application/json",
     default = TRUE
   )
+  base_path <- app_base_path(config$base_path)
+  allowed <- or_default(config$allowed_hosts, character())
+  www <- app_prepare_www(www, base_path)
   api <- plumber2::api(host = "127.0.0.1")
-  api <- plumber2::api_statics(api, at = "/", path = www, fallthrough = TRUE, except = "api")
-  for (route in app_routes(state)) {
-    local({
-      handler <- route[[3]]
-      guarded <- function(request, response) {
-        blocked <- app_guard(request, response, port)
-        if (!is.null(blocked)) return(blocked)
-        tryCatch(handler(request, response), error = function(error) {
-          app_error(response, 500L, conditionMessage(error))
-        })
-      }
+  # The app answers at the root, where a prefix-stripping proxy delivers requests, and under the
+  # base path when one is set, for a proxy that forwards the whole path.
+  for (prefix in unique(c("/", base_path))) {
+    api <- plumber2::api_statics(api, at = paste0(prefix, "files"), path = workspace$files,
+      fallthrough = TRUE, headers = list(`X-Content-Type-Options` = "nosniff"))
+    api <- plumber2::api_statics(api, at = prefix, path = www, fallthrough = TRUE, except = "api",
+      headers = app_page_headers())
+    for (route in app_routes(state, workspace)) {
       add <- if (identical(route[[1]], "get")) plumber2::api_get else plumber2::api_post
-      api <<- add(api, paste0("/", route[[2]]), guarded)
-    })
+      api <- add(api, paste0(prefix, route[[2]]), app_guard_handler(route[[3]], port, allowed, route[[4]]))
+    }
   }
   api
 }

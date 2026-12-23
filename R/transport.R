@@ -100,9 +100,32 @@ classify_outcome <- function(exit_status, stderr) {
 # `version` and `call` name this frontend in a run bundle when the command line runs in process.
 # The executable has no way to take them yet, so a bundle written here records its arguments and
 # no frontend.
+# `mantra project new-step NAME [ARGS]...` takes everything after NAME as the step's own
+# arguments, and mantra_run() writes the global flags (`--progress`, the solver settings) last:
+# given step arguments, MANTRA reads the global flags as more of them and refuses the step.
+# The global flags the call ends with are moved to the front, where they mean the same.
+globals_first <- function(argv) {
+  if (length(argv) < 3L || !identical(argv[1:2], c("project", "new-step"))) return(argv)
+  globals <- mantra_command_spec()$global
+  takes_value <- vapply(globals, function(arg) !identical(arg$action, "set_true"), logical(1))
+  names(takes_value) <- paste0("--", vapply(globals, function(arg) arg$long, ""))
+  end <- length(argv)
+  repeat {
+    if (end >= 1L && isFALSE(unname(takes_value[argv[end]]))) {
+      end <- end - 1L
+    } else if (end >= 2L && isTRUE(unname(takes_value[argv[end - 1L]]))) {
+      end <- end - 2L
+    } else {
+      break
+    }
+  }
+  if (end == length(argv)) return(argv)
+  c(argv[seq(end + 1L, length(argv))], argv[seq_len(end)])
+}
+
 rust_run <- function(args, version, call, progress = NULL) {
   executable <- cli_executable()
-  argv <- args[-1]
+  argv <- globals_first(args[-1])
   scratch <- tempfile("mantralite-run-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)

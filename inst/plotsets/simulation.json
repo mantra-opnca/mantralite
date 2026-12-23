@@ -1,0 +1,56 @@
+{
+  "schema_version": "mantralite.plotset-template/v1",
+  "name": "simulation",
+  "description": "A simulation on its own: the envelope of the simulated observations, the trajectories, and the records by state.",
+  "slots": {
+    "simulation": {}
+  },
+  "plotset": {
+    "schema_version": "mantra.plotset/v1alpha1",
+    "name": "simulation",
+    "description": "A simulation: envelope, trajectories and records",
+    "theme": {
+      "base": "light"
+    },
+    "size": {
+      "width": 720.0,
+      "height": 480.0,
+      "dpi": 192.0
+    },
+    "formats": [
+      "svg",
+      "png"
+    ],
+    "plots": [
+      {
+        "name": "envelope",
+        "builder": "envelope",
+        "arguments": [
+          {
+            "source": "simulation"
+          }
+        ]
+      },
+      {
+        "name": "trajectories",
+        "builder": "trajectories",
+        "arguments": [
+          {
+            "source": "simulation"
+          },
+          "--limit",
+          "60"
+        ]
+      },
+      {
+        "name": "records",
+        "builder": "simulation",
+        "arguments": [
+          {
+            "source": "simulation"
+          }
+        ]
+      }
+    ]
+  }
+}
