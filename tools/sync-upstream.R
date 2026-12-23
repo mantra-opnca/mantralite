@@ -1,0 +1,127 @@
+# Copies the transport-agnostic R sources of the native `mantra` package (repository mantra-r)
+# into this package, and refreshes the catalog snapshot from the `mantra` CLI. mantralite keeps
+# the native package's interface by running the same R code over another transport: only the
+# substitutions declared below are applied, and `R/transport.R` supplies `rust_run()` and
+# `rust_command_spec()` under the names the copied code calls.
+#
+#   Rscript tools/sync-upstream.R            # write
+#   Rscript tools/sync-upstream.R --check    # fail when a copy differs from its source
+#
+# MANTRA_R names the mantra-r checkout (default ~/mantra/bindings/r); MANTRA_CLI the executable
+# the catalog is read from (default ~/mantra/target/release/mantra).
+
+args <- commandArgs(trailingOnly = TRUE)
+check <- "--check" %in% args
+upstream <- Sys.getenv("MANTRA_R", unset = path.expand("~/mantra/bindings/r"))
+cli <- Sys.getenv("MANTRA_CLI", unset = path.expand("~/mantra/target/release/mantra"))
+if (!file.exists(file.path(upstream, "DESCRIPTION"))) {
+  cat("sync-upstream: no mantra-r checkout at", upstream, "(set MANTRA_R); nothing compared\n")
+  quit(status = 0)
+}
+
+# Every difference from the source text. `fixed` patterns; each must match at least once, so a
+# change upstream that removes the text a substitution relies on is noticed here.
+substitutions <- list(
+  "R/invoke.R" = list(
+    c('utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")')
+  ),
+  "R/document.R" = list(),
+  "R/model_map.R" = list(),
+  "R/progress.R" = list(),
+  "tools/generate-commands.R" = list(
+    c("spec <- mantra::mantra_command_spec()",
+      paste0(
+        "spec <- jsonlite::fromJSON(\n",
+        "  paste(readLines(xzfile(file.path(\"inst\", \"catalog\", \"commands.json.xz\")), warn = FALSE),\n",
+        "    collapse = \"\\n\"),\n",
+        "  simplifyVector = FALSE\n",
+        ")"
+      )),
+    c("mantra:::progress_flags",
+      "local({\n    env <- new.env()\n    sys.source(file.path(\"R\", \"progress.R\"), env)\n    env$progress_flags\n  })"),
+    c("#' Runs `mantra %s` in process: the CLI's own parser and command, so the report",
+      "#' Runs `mantra %s` with the installed MANTRA command line, so the report"),
+    c("# own spec (issue #43): `mantra_command_spec()` of the installed package. Run from the package\n# root after installing it;",
+      "# own spec: the catalog snapshot `inst/catalog/commands.json.xz`. Run from the package\n# root;")
+  )
+)
+
+read_text <- function(path) paste0(paste(readLines(path, warn = FALSE), collapse = "\n"), "\n")
+
+header <- function(file) {
+  sprintf(
+    "# Copied from mantra-r `%s` by tools/sync-upstream.R; do not edit. Change it in mantra-r\n# and run `just sync`. `tools/UPSTREAM` names the commit.\n\n",
+    file
+  )
+}
+
+render <- function(file) {
+  text <- read_text(file.path(upstream, file))
+  for (pair in substitutions[[file]]) {
+    if (!grepl(pair[[1]], text, fixed = TRUE)) {
+      stop(sprintf("%s no longer contains `%s`; update tools/sync-upstream.R", file, pair[[1]]),
+        call. = FALSE)
+    }
+    text <- gsub(pair[[1]], pair[[2]], text, fixed = TRUE)
+  }
+  paste0(header(file), text)
+}
+
+failed <- character()
+for (file in names(substitutions)) {
+  text <- render(file)
+  if (check) {
+    current <- if (file.exists(file)) read_text(file) else ""
+    if (!identical(current, text)) failed <- c(failed, file)
+  } else {
+    writeLines(text, file, sep = "")
+    cat("wrote", file, "\n")
+  }
+}
+
+# The catalog snapshot: what `mantra commands` prints, xz-compressed.
+snapshot <- file.path("inst", "catalog", "commands.json.xz")
+if (file.exists(cli)) {
+  live <- paste(system2(cli, "commands", stdout = TRUE), collapse = "\n")
+  if (check) {
+    current <- if (file.exists(snapshot)) {
+      paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")
+    } else {
+      ""
+    }
+    if (!identical(current, live)) failed <- c(failed, snapshot)
+  } else {
+    connection <- xzfile(snapshot, "wb", compression = 9)
+    writeLines(live, connection, useBytes = TRUE)
+    close(connection)
+    cat("wrote", snapshot, "\n")
+  }
+} else {
+  cat("sync-upstream: no mantra executable at", cli, "(set MANTRA_CLI); catalog not compared\n")
+}
+
+git_head <- function(dir) {
+  out <- suppressWarnings(system2("git", c("-C", dir, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE))
+  if (length(out)) out[[1]] else NA_character_
+}
+
+if (check) {
+  if (length(failed)) {
+    cat("out of step with mantra-r or the CLI:\n", paste0("  ", failed, "\n"), sep = "")
+    cat("run `just sync` (and regenerate), or revert the local edit\n")
+    quit(status = 1)
+  }
+  cat("synced sources and catalog snapshot are current\n")
+} else {
+  catalog <- jsonlite::fromJSON(
+    paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n"), simplifyVector = FALSE
+  )
+  writeLines(c(
+    sprintf("mantra-r: %s", git_head(upstream)),
+    sprintf("mantra: %s", git_head(file.path(upstream, "..", ".."))),
+    sprintf("cli-version: %s", catalog$version),
+    sprintf("catalog-schema: %s", catalog$schema_version),
+    sprintf("catalog-commands: %d", length(catalog$commands))
+  ), file.path("tools", "UPSTREAM"))
+  cat("wrote tools/UPSTREAM\n")
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": "mantra.run-bundle/v1alpha1",
+  "bundle_id": "run-20261223130416-21fd",
+  "created_at": "2026-12-23T13:04:16Z",
+  "engine_version": "0.1.0",
+  "command": "fit",
+  "status": "success",
+  "environment": {
+    "os": "macos",
+    "arch": "aarch64",
+    "rustc_version": "rustc 1.98.0",
+    "cli_args": [
+      "/Users/jprybylski/mantra/target/release/mantra",
+      "fit",
+      "simple.model.json",
+      "simple.events.json",
+      "--output",
+      "simple.fit.json",
+      "--bundle",
+      "bundle"
+    ]
+  },
+  "model": {
+    "path": "model/package.json",
+    "model_id": "simple-population-initial",
+    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9",
+    "sha256": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
+    "size_bytes": 3536
+  },
+  "events": {
+    "path": "events.json",
+    "sha256": "4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf",
+    "size_bytes": 12042,
+    "record_count": 72,
+    "subject_count": 8
+  },
+  "runtime_policy": {
+    "path": "runtime-policy.json",
+    "sha256": "50271b81bc4ab969ebeb79ed0715bf3da3667b138a4ba9d8d40157942da7ba4a",
+    "size_bytes": 591
+  },
+  "artifacts": [
+    {
+      "name": "estimates",
+      "path": "estimates.json",
+      "kind": "fit_estimates",
+      "sha256": "be5008a58f089d9aa2eecd9d4a0c818e9e0f1384c345e941b388621483839ba6",
+      "size_bytes": 217500
+    },
+    {
+      "name": "configuration",
+      "path": "configuration.json",
+      "kind": "fit_configuration",
+      "sha256": "f5eff1f0d56802b66a02071bc7a76c4c0bab8a0f53cd0010876902b14fc479d9",
+      "size_bytes": 215
+    },
+    {
+      "name": "subject-results",
+      "path": "subject-results.json",
+      "kind": "population_evaluation",
+      "sha256": "09285a88223b1792103f284219e249fce944f7334fe2db7debce4122f73db34b",
+      "size_bytes": 35032
+    },
+    {
+      "name": "diagnostics",
+      "path": "diagnostics.json",
+      "kind": "population_diagnostics",
+      "sha256": "bc8f1acf9333c10e704ddbf957da2d4d6d3f7a800964b2bcc9a6342bc1affb60",
+      "size_bytes": 50559
+    },
+    {
+      "name": "uncertainty-request",
+      "path": "uncertainty-request.json",
+      "kind": "parameter_uncertainty_request",
+      "sha256": "ec741ebf9e2e926f859f36c1a67c58995fdaf7f92a2feb484bac5b4ff39efbfa",
+      "size_bytes": 372
+    },
+    {
+      "name": "parameter-uncertainty",
+      "path": "parameter-uncertainty.json",
+      "kind": "parameter_uncertainty_report",
+      "sha256": "0d0fa2cb853c0c0014ba0d54d58699c7f76d4e821b8682da7be28d197a464232",
+      "size_bytes": 58053
+    }
+  ],
+  "warnings_count": 0,
+  "failures_count": 0
+}

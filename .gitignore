@@ -1,0 +1,7 @@
+.Rcheck/
+*.Rcheck/
+*.tar.gz
+.Rhistory
+.DS_Store
+inst/doc
+build/

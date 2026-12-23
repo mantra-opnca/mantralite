@@ -1,0 +1,87 @@
+# mantralite
+
+An R interface to the separately installed MANTRA command line. Each `mantra` subcommand has an
+R function whose arguments are its flags and whose result is the report the command line
+writes. The package is plain R: it compiles nothing and does not install MANTRA.
+
+```r
+library(mantralite)
+mantra_cli_info()
+
+model  <- mantra_model(system.file("extdata", "simple.model.json", package = "mantralite"))
+events <- system.file("extdata", "simple.events.json", package = "mantralite")
+
+fit <- mantra_fit(model, events, bundle = file.path(tempdir(), "fit-1"))
+uncertainty <- mantra_uncertainty(model, events, fit_result = fit, draws = 200)
+mantra_verify_bundle(file.path(tempdir(), "fit-1"))
+
+mantra_parameters(fit)   # a data frame
+mantra_table(fit)        # a flextable
+mantra_app(fit)          # a browser application
+```
+
+## The same interface as the native package
+
+`mantralite` has the functions, arguments, defaults, helpers and result classes of the native
+`mantra` R package, which runs the same commands in process. A script changes
+`library(mantra)` to `library(mantralite)` and nothing else. With both installed, call either by
+its namespace (`mantralite::mantra_fit()`).
+
+- **One function per subcommand**: `mantra_<command>`, dashes as underscores; a group's leaf is
+  `mantra_project_init()`. An argument left `NULL` keeps the command line's default.
+  `mantra_cli_help("fit")` prints the command line's own help.
+- **Inputs**: a document argument takes a path or an R object. A MANTRA result is passed back as
+  the exact JSON it was read from, a list is written as JSON, a `mantra_model` is its file, and
+  the `source` of `mantra_bind_data()` may be a data frame.
+- **Results**: a `mantra_result` list with attributes `json` (the report's exact text), `argv`
+  (the equivalent command-line arguments) and, when a bundle was written, `bundle`.
+- **Warnings and errors**: the command line's warnings are R warnings and its errors are
+  `mantra_error` conditions.
+- **Status**: `mantra_progress()` and `options(mantra.progress = )`, drawn with cli.
+
+What mantralite adds: `mantra_cli_info()` and `mantra_cli_available()`, `mantra_parameters()`
+and `mantra_table()`, and `mantra_app()`.
+
+## The executable
+
+Found when a command first runs, in this order:
+
+1. `options(mantralite.executable = "/path/to/mantra")`
+2. the environment variable `MANTRA_CLI`
+3. `mantra` (`mantra.exe` on Windows) on the `PATH`
+
+A setting that names a missing file is an error; nothing else is tried. An IDE started from the
+desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
+in `.Renviron`. The executable is run once as `mantra commands` to read its version and command
+catalog, and the answer is kept until the file changes. An executable whose commands differ from
+the ones this package was generated from is used, with one warning naming the differences.
+
+### Differences from running in process
+
+Two things the installed executable cannot yet do for a caller, each isolated in
+`R/transport.R`:
+
+- A run bundle records the arguments it ran and no `frontend` entry (the native package records
+  `mantra-r`, its version and the R call).
+- The executable exits with status 1 both for a report that says its subject failed and for a
+  hard error. mantralite tells them apart by the error chain printed for a hard error.
+
+## Development
+
+`R/invoke.R`, `R/document.R`, `R/model_map.R` and `R/progress.R` are copies of mantra-r's files
+and `R/commands.R` is generated from the command catalog. Do not edit them here.
+
+```sh
+git config core.hooksPath .githooks   # once per clone
+just sync            # copy from mantra-r, refresh the catalog snapshot, regenerate
+just parity-static   # copies current, commands current, interface equal to mantra-r's
+just test            # the package's tests
+just parity-live     # MANTRA's R/CLI parity matrix with mantralite as the R side
+just check           # R CMD check --as-cran, with the executable and with none
+just gate            # all of it
+```
+
+`MANTRA_R`, `MANTRA_ROOT` and `MANTRA_CLI` name the mantra-r checkout, the MANTRA checkout and
+the executable (defaults under `~/mantra`). The pre-commit hook runs `just parity-static`; the
+pre-push hook runs `just gate`. `.claude/settings.json` runs the static gate after Claude Code
+edits the interface and before it ends a turn.

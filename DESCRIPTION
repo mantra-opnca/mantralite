@@ -1,0 +1,45 @@
+Package: mantralite
+Title: Run 'MANTRA' Population Pharmacokinetic Analyses from R
+Version: 0.1.0
+Authors@R: person("John", "Prybylski", , "jprybylski@gmail.com", role = c("aut", "cre", "cph"))
+Description: An interface to the separately installed 'MANTRA' command line, a
+    geometry-first runtime for population pharmacokinetic and nonlinear
+    mixed-effects (NLME) models. Each subcommand of the command line has an R
+    function whose arguments are its flags, and whose result is the report the
+    command line writes: simulation, derived metrics, population objective
+    evaluation, diagnostics, information, identifiability, sampling design,
+    parameter uncertainty, fitting, model composition and run-bundle
+    verification. Adds parameter tables formatted with 'flextable' and an
+    optional browser application for reading results. The package contains no
+    compiled code and does not install 'MANTRA'.
+License: Apache License (== 2.0)
+Encoding: UTF-8
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+SystemRequirements: MANTRA command line ('mantra') >= 0.1.0
+Depends:
+    R (>= 4.2)
+Imports:
+    cli,
+    jsonlite,
+    processx,
+    R6,
+    utils
+Suggests:
+    flextable,
+    httpuv,
+    knitr,
+    officer,
+    plumber2 (>= 0.2.0),
+    reqres,
+    rmarkdown,
+    spelling,
+    testthat (>= 3.2.0),
+    withr,
+    callr,
+    ps
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+URL: https://github.com/jprybylski/mantralite
+BugReports: https://github.com/jprybylski/mantralite/issues
+Config/roxygen2/version: 8.1.0

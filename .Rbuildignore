@@ -1,0 +1,14 @@
+^\.git$
+^\.github$
+^\.githooks$
+^\.claude$
+^justfile$
+^tools$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^LICENSE$
+^.*\.Rcheck$
+^.*\.tar\.gz$
+^tests/e2e$
+^CLAUDE\.md$
+^build$

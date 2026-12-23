@@ -1,0 +1,5 @@
+mantra-r: feab2db9747ad61d4dbb979ebaf5eb86f8cc8b33
+mantra: 84e8eec36c5383e737e52afaeeb5e1297d53e0bf
+cli-version: 0.1.0
+catalog-schema: mantra.command-spec/v1alpha1
+catalog-commands: 264

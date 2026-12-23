@@ -1,0 +1,18 @@
+# mantralite
+
+R package: the native `mantra` R package's interface (repo mantra-r, at `~/mantra/bindings/r`),
+run against the installed `mantra` executable through processx. Specified in mantra-r issue #5.
+
+- `R/invoke.R`, `R/document.R`, `R/model_map.R`, `R/progress.R` and `tools/generate-commands.R`
+  are copies made by `tools/sync-upstream.R`; `R/commands.R` is generated. Never edit them here:
+  change mantra-r, then `just sync`. A difference this package needs is a declared substitution
+  in `tools/sync-upstream.R`.
+- Hand-written here: `R/transport.R` (`rust_run()`, `rust_command_spec()` under the names the
+  copied code calls), `R/executable.R`, `R/tables.R`, `R/app*.R`.
+- An export or S3 method mantra-r does not have goes on the list in `tools/check-parity.R`.
+- `just parity-static` after any change under `R/` or `tools/`; `just gate` before a push.
+- `~/mantra` and mantra-r are not changed from here. A gap in the CLI is worked around in
+  `R/transport.R` and filed as an issue on `jprybylski/mantra`.
+- The app is plumber2 with static JavaScript, as `~/opnca/bindings/r`. No Shiny.
+- CRAN: nothing may need the executable at install, load or check; examples that run a command
+  use `@examplesIf mantralite::mantra_cli_available()`.
