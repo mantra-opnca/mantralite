@@ -1,24 +1,22 @@
-test_that("an exit status and stderr are read as success, failure or error", {
-  classify <- mantralite:::classify_outcome
-  ok <- classify(0L, c("warning: one", "a note", "warning: two"))
-  expect_identical(ok$status, "success")
-  expect_identical(ok$warnings, c("one", "two"))
-  expect_null(ok$error)
-
-  expect_identical(classify(1L, character())$status, "failure")
-  expect_identical(classify(1L, "warning: still a failure report")$status, "failure")
-
-  chained <- classify(1L, c("Error: outer", "", "Caused by:", "    0: middle", "    1: inner"))
-  expect_identical(chained$status, "error")
-  expect_identical(chained$error, "outer: middle: inner")
-  single <- classify(1L, c("Error: read x.json", "", "Caused by:", "    No such file"))
-  expect_identical(single$error, "read x.json: No such file")
-
-  parser <- classify(2L, c("error: unexpected argument", "", "Usage: mantra fit"))
-  expect_identical(parser$status, "error")
-  expect_match(parser$error, "unexpected argument")
-  expect_match(classify(NA_integer_, character())$error, "without an exit status")
-  expect_match(classify(137L, character())$error, "status 137")
+test_that("the outcome record and the exit status give success, failure or error", {
+  outcome <- function(record, exit_status) {
+    path <- withr::local_tempfile()
+    if (!is.null(record)) writeLines(record, path)
+    mantralite:::read_outcome(path, exit_status)
+  }
+  record <- '{"status": "%s", "failures": {}, "warnings": ["one\\n  and its second line", "two"], "error": []}'
+  ok <- outcome(sprintf(record, "success"), 0L)
+  expect_identical(ok, list(status = "success",
+    warnings = list("one\n  and its second line", "two"), error = NULL))
+  expect_identical(outcome(sprintf(record, "partial"), 0L)$status, "success")
+  # A run bundle whose status is `failed` exits with 0, and the native package keeps its report.
+  expect_identical(outcome(sprintf(record, "failure"), 0L)$status, "success")
+  expect_identical(outcome(sprintf(record, "failure"), 1L)$status, "failure")
+  chained <- outcome('{"status": "error", "warnings": [], "error": ["outer", "middle: x", "inner"]}', 1L)
+  expect_identical(chained$error, "outer: middle: x: inner")
+  expect_match(outcome(NULL, NA_integer_)$error, "without an exit status")
+  expect_match(outcome(NULL, 137L)$error, "status 137")
+  expect_match(outcome(NULL, -9L)$error, "signal 9")
 })
 
 test_that("a command's stdout is its report and its warnings are R warnings", {
@@ -38,7 +36,8 @@ test_that("a failure report is kept with a warning, and a hard error is a mantra
   expect_false(failure$valid)
   error <- suppressWarnings(expect_error(mantra_units("error"), class = "mantra_error"))
   expect_identical(conditionMessage(error), "outer: middle: inner")
-  expect_warning(try(mantra_units("error"), silent = TRUE), "first")
+  expect_warning(try(mantra_units("error"), silent = TRUE), "first\nof two lines", fixed = TRUE)
+  expect_identical(mantra_units("partial")$unit, "partial")
   expect_error(mantra_units("crash"), class = "mantra_error")
 })
 
@@ -82,12 +81,21 @@ test_that("status lines of a run reach the callback as they are written", {
   expect_true(all(c("run_started", "run_completed") %in% seen))
 })
 
-test_that("a step's own arguments are not followed by the global flags", {
-  expect_identical(
-    globals_first(c("project", "new-step", "s", "--project", "p", "--", "--max-iterations", "40", "--quiet", "--progress", "never")),
-    c("--quiet", "--progress", "never", "project", "new-step", "s", "--project", "p", "--", "--max-iterations", "40")
-  )
-  unchanged <- c("project", "new-step", "s", "--project", "p")
-  expect_identical(globals_first(unchanged), unchanged)
-  expect_identical(globals_first(c("fit", "m", "--progress", "never")), c("fit", "m", "--progress", "never"))
+test_that("the command is told which package, version and call started it", {
+  path <- fake_mantra()
+  withr::local_options(mantralite.executable = path)
+  frontend <- mantra_units("frontend")$unit
+  expect_identical(frontend$name, "mantralite")
+  expect_identical(frontend$version, as.character(utils::packageVersion("mantralite")))
+  expect_match(frontend$call, "mantra_units(\"frontend\")", fixed = TRUE)
+})
+
+test_that("a run bundle names mantralite and the R call as its frontend", {
+  skip_without_cli()
+  bundle <- file.path(withr::local_tempdir(), "bundle")
+  mantra_simulate(extdata("simple.model.json"), extdata("simple.events.json"), seed = 1, bundle = bundle)
+  manifest <- jsonlite::fromJSON(file.path(bundle, "manifest.json"))
+  expect_identical(manifest$environment$frontend$name, "mantralite")
+  expect_match(manifest$environment$frontend$call, "mantra_simulate(", fixed = TRUE)
+  expect_false(any(grepl("mantra_simulate", manifest$environment$cli_args)))
 })

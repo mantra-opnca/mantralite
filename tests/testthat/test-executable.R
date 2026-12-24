@@ -64,6 +64,7 @@ test_that("an executable with other commands is used, and named once", {
   path <- fake_mantra()
   catalog <- jsonlite::fromJSON(mantralite:::snapshot_text(), simplifyVector = FALSE)
   catalog$commands <- c(catalog$commands, list(list(name = "brand-new", arguments = list())))
+  catalog$surface <- "sha256:another"
   writeLines(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null"),
     file.path(dirname(path), "catalog.json"))
   withr::local_options(mantralite.executable = path)
@@ -77,4 +78,36 @@ test_that("an executable with other commands is used, and named once", {
     }
   )
   expect_identical(sum(grepl("brand-new", seen)), 1L)
+})
+
+test_that("compatibility is read from the surface, and a changed default is named", {
+  skip_on_os("windows")
+  path <- fake_mantra()
+  withr::local_options(mantralite.executable = path)
+  file <- file.path(dirname(path), "catalog.json")
+  # `commands.json` as text, so an empty list stays one.
+  text <- mantralite:::snapshot_text()
+  info <- mantra_cli_info()
+  expect_match(info$surface, "^sha256:")
+  expect_match(info$build$commit, "^([0-9a-f]{40}|unknown)$")
+  expect_output(print(info), substr(info$build$commit, 1, 12), fixed = TRUE)
+  rewrite <- function(edit, seconds) {
+    writeLines(edit, file, useBytes = TRUE)
+    Sys.setFileTime(path, Sys.time() + seconds)
+    mantra_cli_info()
+  }
+  # Another build with the same surface: no difference, whatever its help says.
+  same <- rewrite(sub(info$build$commit, strrep("0", 40), text, fixed = TRUE), 5)
+  expect_identical(same$build$commit, strrep("0", 40))
+  expect_length(unlist(same$differences), 0L)
+  other <- sub(info$surface, paste0("sha256:", strrep("0", 64)), text, fixed = TRUE)
+  catalog <- jsonlite::fromJSON(other, simplifyVector = FALSE)
+  at <- which(vapply(catalog$commands, function(entry) entry$name, "") == "simulate")
+  catalog$commands[[at]]$arguments[[1]]$default_values <- list("changed")
+  changed <- rewrite(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null"), 10)
+  expect_identical(changed$differences$changed, "simulate")
+  expect_true(changed$available)
+  older <- rewrite(sub("\"surface\"", "\"unread\"", text, fixed = TRUE), 15)
+  expect_false(older$available)
+  expect_match(older$reason, "no command surface")
 })

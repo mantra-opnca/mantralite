@@ -8,4 +8,6 @@
 * `mantra_parameters()` reads the parameter estimates of a fit, uncertainty or SIR result as a
   data frame, and `mantra_table()` formats a result with 'flextable'.
 * `mantra_app()` opens a browser application for reading a model, a fit and a run bundle.
-* A run bundle written through the executable records no frontend entry.
+* A run bundle names `mantralite`, its version and the R call as its frontend.
+* A command's status, warnings and error message come from the outcome record MANTRA writes, and
+  compatibility from the build's command surface, which `mantra_cli_info()` shows with its commit.

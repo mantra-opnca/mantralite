@@ -4,9 +4,6 @@
 
 cli_cache <- new.env(parent = emptyenv())
 
-# The first `mantra` release whose command catalog this package reads.
-minimum_cli_version <- "0.1.0"
-
 executable_name <- function() if (.Platform$OS.type == "windows") "mantra.exe" else "mantra"
 
 # Where the executable is and which setting named it. An explicit setting that names no file is
@@ -63,12 +60,21 @@ snapshot_text <- function() {
   cli_cache$snapshot
 }
 
-# The commands of a catalog with the ids of their arguments, as one string per command.
+# What a caller can pass to each command and what it gets back, as one string per command, and
+# the global flags' under `(global flags)`: the parts of a catalog its `surface` digest reads.
 catalog_signature <- function(catalog) {
-  signature <- vapply(catalog$commands, function(entry) {
-    paste(sort(vapply(entry$arguments, function(arg) arg$id, "")), collapse = ",")
-  }, "")
-  names(signature) <- vapply(catalog$commands, function(entry) entry$name, "")
+  read <- c("id", "long", "positional", "required", "action", "min_values", "max_values",
+    "value_type", "default_values", "possible_values")
+  sign <- function(entry) {
+    arguments <- vapply(entry$arguments, function(arg) {
+      as.character(jsonlite::toJSON(unname(arg[read]), auto_unbox = TRUE, null = "null"))
+    }, "")
+    paste(c(as.character(entry$interactive), as.character(entry$result), sort(arguments)),
+      collapse = "\n")
+  }
+  entries <- c(catalog$commands, list(list(name = "(global flags)", arguments = catalog$global)))
+  signature <- vapply(entries, sign, "")
+  names(signature) <- vapply(entries, function(entry) entry$name, "")
   signature
 }
 
@@ -97,9 +103,8 @@ probe_executable <- function(path) {
     return(list(compatible = FALSE, reason = sprintf("could not be run: %s", conditionMessage(run))))
   }
   if (!identical(run$status, 0L)) {
-    return(list(compatible = FALSE, reason = paste0(
-      "does not answer `mantra commands` (exit status ", run$status,
-      "); it is older than MANTRA ", minimum_cli_version, " or is not MANTRA"
+    return(list(compatible = FALSE, reason = sprintf(
+      "it does not answer `mantra commands` (exit status %d)", run$status
     )))
   }
   live <- tryCatch(
@@ -111,8 +116,8 @@ probe_executable <- function(path) {
   }
   snapshot <- jsonlite::fromJSON(snapshot_text(), simplifyVector = FALSE)
   facts <- list(
-    version = live$version, catalog_schema = live$schema_version,
-    differences = catalog_differences(live, snapshot)
+    version = live$version, catalog_schema = live$schema_version, build = live$build,
+    surface = live$surface
   )
   if (!identical(live$schema_version, snapshot$schema_version)) {
     facts$compatible <- FALSE
@@ -122,11 +127,18 @@ probe_executable <- function(path) {
     )
     return(facts)
   }
-  if (utils::compareVersion(live$version, minimum_cli_version) < 0) {
+  # A build that names no surface also writes no outcome record, which R/transport.R reads.
+  if (is.null(live$surface)) {
     facts$compatible <- FALSE
-    facts$reason <- sprintf("it is MANTRA %s; mantralite needs at least %s", live$version,
-      minimum_cli_version)
+    facts$reason <- sprintf(
+      "this build of MANTRA %s names no command surface; mantralite needs a later one", live$version
+    )
     return(facts)
+  }
+  facts$differences <- if (identical(live$surface, snapshot$surface)) {
+    list(only_in_cli = character(), only_in_package = character(), changed = character())
+  } else {
+    catalog_differences(live, snapshot)
   }
   facts$compatible <- TRUE
   facts
@@ -161,7 +173,7 @@ cli_executable <- function() {
     shown <- utils::head(differing, 6L)
     warning(sprintf(
       paste0(
-        "MANTRA %s at `%s` has other commands or flags than this mantralite was generated ",
+        "MANTRA %s at `%s` has other commands or arguments than this mantralite was generated ",
         "from (%s%s). Functions for the commands that differ may fail; see mantra_cli_info()."
       ),
       facts$version, facts$path, paste(shown, collapse = ", "),
@@ -169,6 +181,13 @@ cli_executable <- function() {
     ), call. = FALSE)
   }
   facts$path
+}
+
+# A build on one line: its commit, the state of its sources, its features.
+build_label <- function(build) {
+  if (is.null(build)) return(NULL)
+  paste(c(substr(build$commit, 1L, 12L), paste(build$tree, "tree"), unlist(build$features)),
+    collapse = ", ")
 }
 
 #' The MANTRA command line this session runs
@@ -183,15 +202,20 @@ cli_executable <- function() {
 #' desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
 #' in `.Renviron`. A path with spaces needs no quoting.
 #'
-#' The executable is run once, as `mantra commands`, to read its version and command catalog.
+#' The executable is run once, as `mantra commands`, to read its build and command catalog.
 #' The answer is kept until the file changes.
 #'
 #' @return `mantra_cli_info()` returns a list of class `mantra_cli_info`:
 #'   - `available`: whether commands can run;
 #'   - `path` and `source`: the executable and the setting that named it;
 #'   - `version` and `catalog_schema`: what the executable reports;
-#'   - `differences`: commands the executable has and this package does not (`only_in_cli`),
-#'     the reverse (`only_in_package`), and commands whose flags differ (`changed`);
+#'   - `build`: the commit it was built from, whether its sources were that commit's own
+#'     (`tree`), and its enabled `features`;
+#'   - `surface`: the digest of its commands and their arguments. An executable with the digest
+#'     this package was generated from takes every call the package makes;
+#'   - `differences`: with another digest, the commands the executable has and this package does
+#'     not (`only_in_cli`), the reverse (`only_in_package`), and the commands whose arguments,
+#'     their types, defaults or accepted values, or result kind differ (`changed`);
 #'   - `reason`: why it is not available, otherwise `NULL`.
 #'
 #'   `mantra_cli_available()` returns `TRUE` or `FALSE`.
@@ -208,6 +232,7 @@ mantra_cli_info <- function() {
       available = isTRUE(facts$compatible),
       path = facts$path, source = facts$source,
       version = facts$version, catalog_schema = facts$catalog_schema,
+      build = facts$build, surface = facts$surface,
       differences = facts$differences,
       reason = if (isTRUE(facts$compatible)) NULL else facts$reason
     ),
@@ -230,6 +255,7 @@ print.mantra_cli_info <- function(x, ...) {
   }
   if (!is.null(x$path)) cat("  executable:", x$path, sprintf("(from %s)\n", x$source))
   if (!is.null(x$catalog_schema)) cat("  catalog:   ", x$catalog_schema, "\n")
+  if (!is.null(x$build)) cat("  build:     ", build_label(x$build), "\n")
   if (!is.null(x$reason)) cat("  reason:    ", x$reason, "\n")
   for (kind in names(x$differences)) {
     names <- x$differences[[kind]]
@@ -237,7 +263,7 @@ print.mantra_cli_info <- function(x, ...) {
       label <- c(
         only_in_cli = "commands without a function",
         only_in_package = "functions without a command",
-        changed = "commands with other flags"
+        changed = "commands with other arguments"
       )[[kind]]
       cat(sprintf("  %s: %s\n", label, paste(names, collapse = ", ")))
     }

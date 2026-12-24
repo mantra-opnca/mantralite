@@ -274,19 +274,6 @@ app_revision_model <- function(workspace, pid, revision) {
   app_model(subject)
 }
 
-# `mantra project export-figure` writes the figure and prints nothing; the generated wrapper
-# then reads the file it wrote as a JSON report, which an SVG or PNG is not. The file is what
-# is wanted, so that reading error alone is passed over.
-app_export_figure <- function(figure, project, format, path) {
-  tryCatch(
-    app_quiet(mantra_project_export_figure(figure, project, format, path, progress = FALSE)),
-    error = function(error) {
-      if (inherits(error, "mantra_error") || !file.exists(path) || !file.size(path)) stop(error)
-    }
-  )
-  invisible(path)
-}
-
 # A recorded figure as MANTRA exports it, written once under the session's files and served
 # from there: a figure is immutable, so its file is too.
 app_figure_file <- function(workspace, pid, figure, format = "svg") {
@@ -296,7 +283,9 @@ app_figure_file <- function(workspace, pid, figure, format = "svg") {
   if (!format %in% c("svg", "png")) app_stop(400L, "BAD_FORMAT", "`format` is svg or png.")
   name <- paste0(sub("^fig:", "", figure), ".", format)
   path <- file.path(app_project_file_dir(workspace, project), name)
-  if (!file.exists(path)) app_export_figure(figure, project$path, format, path)
+  if (!file.exists(path)) {
+    app_quiet(mantra_project_export_figure(figure, project$path, format, path, progress = FALSE))
+  }
   list(url = paste("files", project$id, name, sep = "/"), format = format,
     code = sprintf("mantra_project_export_figure(%s, %s, %s, %s)", quote_r(figure),
       quote_r(project$path), quote_r(format), quote_r(name)))

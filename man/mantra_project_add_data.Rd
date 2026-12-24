@@ -12,6 +12,7 @@ mantra_project_add_data(
   source = NULL,
   binding = NULL,
   report = NULL,
+  request = NULL,
   name = NULL,
   solver = NULL,
   solver_telemetry = NULL,
@@ -31,7 +32,9 @@ mantra_project_add_data(
 
 \item{binding}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--binding}). Reads \code{data-binding} (\code{mantra_document_show()}).}
 
-\item{report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--report}).}
+\item{report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--report}). The report the events came with: the binding's beside \code{--source} and \code{--binding}, or \code{generate-events}' beside \code{--request}}
+
+\item{request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--request}). The \code{mantra.virtual-population-request/v1alpha1} that \verb{mantra generate-events} made the events from, recorded with its \code{--report} as where they came from. The report has to be of this request and these events. Reads \code{virtual-population-request} (\code{mantra_document_show()}).}
 
 \item{name}{A string (\code{--name}). A name for the view in \code{refs.json}}
 

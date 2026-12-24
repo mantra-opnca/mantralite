@@ -24,7 +24,7 @@ mantra_plot_envelope(
 )
 }
 \arguments{
-\item{source}{A path, or a data frame (written as CSV) (positional). Required. A simulation report, or a run bundle holding one}
+\item{source}{A path, or a data frame (written as CSV) (positional). Required. A simulation report, one with parameter uncertainty included (\code{simulate --parameter-uncertainty-report}), or a run bundle holding one}
 
 \item{lower}{A number (\code{--lower}). CLI default \code{0.05}.}
 

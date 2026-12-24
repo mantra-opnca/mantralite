@@ -9,9 +9,9 @@ rust_command_spec <- function() snapshot_text()
 
 # The environment of a `mantra` process. A language binding keeps no status snapshot unless
 # asked (the binary alone keeps one by default, in a directory under the temporary folder), as
-# the native package does not.
-child_environment <- function() {
-  environment <- "current"
+# the native package does not. `...` names further variables for this one process.
+child_environment <- function(...) {
+  environment <- c("current", ...)
   if (!nzchar(Sys.getenv("MANTRA_STATUS_SNAPSHOT"))) {
     environment <- c(environment, MANTRA_STATUS_SNAPSHOT = "off")
   }
@@ -42,95 +42,51 @@ read_new_lines <- function(path, offset) {
   list(lines = strsplit(text, "\n", fixed = TRUE)[[1]], offset = offset + last)
 }
 
-# A captured stream's lines, without the carriage returns of a Windows build.
-stream_lines <- function(path) {
-  if (!file.exists(path) || file.size(path) == 0) {
-    return(character())
-  }
-  sub("\r$", "", strsplit(read_text(path), "\n", fixed = TRUE)[[1]])
-}
-
-# What a finished process means. The binary gives a failure report (a command that ran and
-# reports that its subject failed, such as a bundle that does not verify) and a hard error the
-# same exit status 1, so the two are told apart by the error chain the binary prints for a hard
-# error. This function is the only place that reads it.
+# What a finished process means, from the record it wrote (`MANTRA_OUTCOME`, a
+# `mantra.command-outcome/v1alpha1` document). Its stderr is not read. A process that left no
+# record was ended from outside.
 #
-# Returns `status` (`success`, `failure` or `error`), the `warnings` the command gave and the
-# `error` message, written as the in-process library renders it: the chain on one line.
-classify_outcome <- function(exit_status, stderr) {
-  warning_at <- grepl("^warning: ", stderr)
-  warnings <- sub("^warning: ", "", stderr[warning_at])
-  rest <- stderr[!warning_at]
-  if (identical(exit_status, 0L)) {
-    return(list(status = "success", warnings = warnings, error = NULL))
-  }
-  start <- grep("^Error: ", rest)
-  if (length(start)) {
-    chain <- rest[seq(start[[1]], length(rest))]
-    message <- sub("^Error: ", "", chain[[1]])
-    caused <- grep("^Caused by:", chain)
-    if (length(caused)) {
-      causes <- chain[seq(caused[[1]] + 1L, length(chain))]
-      causes <- sub("^\\s+([0-9]+: )?", "", causes[nzchar(trimws(causes))])
-      message <- paste(c(message, causes), collapse = ": ")
-    } else if (length(chain) > 1L) {
-      message <- paste(c(message, chain[-1][nzchar(chain[-1])]), collapse = "\n")
-    }
-    return(list(status = "error", warnings = warnings, error = message))
-  }
-  # The argument parser's own refusal: exit status 2 and its rendering.
-  if (identical(exit_status, 1L) && !any(grepl("^error: ", rest))) {
-    return(list(status = "failure", warnings = warnings, error = NULL))
-  }
-  message <- paste(rest, collapse = "\n")
-  if (!nzchar(message)) {
-    message <- if (is.na(exit_status)) {
-      "the mantra process ended without an exit status"
+# Returns `status` as the in-process library gives it: `error`, `failure` (the command ran and
+# exits with status 1, such as a bundle that does not verify) or `success`; the `warnings`; and
+# the `error` message, its causes on one line.
+read_outcome <- function(path, exit_status) {
+  if (!file.exists(path)) {
+    how <- if (is.na(exit_status)) {
+      "ended without an exit status"
+    } else if (exit_status < 0L) {
+      sprintf("was ended by signal %d", -exit_status)
     } else {
-      sprintf("the mantra process ended with status %d", exit_status)
+      sprintf("ended with status %d", exit_status)
     }
+    return(list(status = "error", warnings = list(),
+      error = paste("the mantra process", how, "and left no record of its outcome")))
   }
-  list(status = "error", warnings = warnings, error = message)
+  record <- jsonlite::fromJSON(read_text(path), simplifyVector = FALSE)
+  if (identical(record$status, "error")) {
+    return(list(status = "error", warnings = record$warnings,
+      error = paste(unlist(record$error), collapse = ": ")))
+  }
+  list(status = if (identical(exit_status, 0L)) "success" else "failure",
+    warnings = record$warnings, error = NULL)
 }
 
 # Runs `args` (`mantra` first) with the installed executable and returns, as JSON, the outcome,
 # what was printed, the warnings and the error message. `progress`, when a function, receives
 # each `mantra.progress-event/v1alpha1` line of a run that asked for status.
 #
-# `version` and `call` name this frontend in a run bundle when the command line runs in process.
-# The executable has no way to take them yet, so a bundle written here records its arguments and
-# no frontend.
-# `mantra project new-step NAME [ARGS]...` takes everything after NAME as the step's own
-# arguments, and mantra_run() writes the global flags (`--progress`, the solver settings) last:
-# given step arguments, MANTRA reads the global flags as more of them and refuses the step.
-# The global flags the call ends with are moved to the front, where they mean the same.
-globals_first <- function(argv) {
-  if (length(argv) < 3L || !identical(argv[1:2], c("project", "new-step"))) return(argv)
-  globals <- mantra_command_spec()$global
-  takes_value <- vapply(globals, function(arg) !identical(arg$action, "set_true"), logical(1))
-  names(takes_value) <- paste0("--", vapply(globals, function(arg) arg$long, ""))
-  end <- length(argv)
-  repeat {
-    if (end >= 1L && isFALSE(unname(takes_value[argv[end]]))) {
-      end <- end - 1L
-    } else if (end >= 2L && isTRUE(unname(takes_value[argv[end - 1L]]))) {
-      end <- end - 2L
-    } else {
-      break
-    }
-  }
-  if (end == length(argv)) return(argv)
-  c(argv[seq(end + 1L, length(argv))], argv[seq_len(end)])
-}
-
+# `version` and `call` name this frontend in a run bundle (`MANTRA_FRONTEND`).
 rust_run <- function(args, version, call, progress = NULL) {
   executable <- cli_executable()
-  argv <- globals_first(args[-1])
+  argv <- args[-1]
   scratch <- tempfile("mantralite-run-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   stdout_path <- file.path(scratch, "stdout")
   stderr_path <- file.path(scratch, "stderr")
+  outcome_path <- file.path(scratch, "outcome.json")
+  frontend <- jsonlite::toJSON(
+    list(name = "mantralite", version = version, call = call), auto_unbox = TRUE
+  )
 
   # Status lines go to a file R reads while the command works; never to the result's stream.
   progress_path <- NULL
@@ -141,7 +97,8 @@ rust_run <- function(args, version, call, progress = NULL) {
   process <- tryCatch(
     processx::process$new(
       executable, argv,
-      stdout = stdout_path, stderr = stderr_path, env = child_environment(),
+      stdout = stdout_path, stderr = stderr_path,
+      env = child_environment(MANTRA_OUTCOME = outcome_path, MANTRA_FRONTEND = as.character(frontend)),
       cleanup = TRUE, cleanup_tree = FALSE, windows_hide_window = TRUE
     ),
     error = function(error) {
@@ -186,8 +143,7 @@ rust_run <- function(args, version, call, progress = NULL) {
   }
   deliver()
 
-  exit_status <- process$get_exit_status()
-  outcome <- classify_outcome(exit_status, stream_lines(stderr_path))
+  outcome <- read_outcome(outcome_path, process$get_exit_status())
   stdout <- if (file.exists(stdout_path) && file.size(stdout_path) > 0) {
     sub("\r?\n$", "", read_text(stdout_path))
   } else {

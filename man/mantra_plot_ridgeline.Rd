@@ -25,7 +25,7 @@ mantra_plot_ridgeline(
 )
 }
 \arguments{
-\item{sources}{A string (several allowed) (\code{--source}). Required. \code{LABEL=PATH}: a simulation report or a run bundle holding one; repeat for groups}
+\item{sources}{A string (several allowed) (\code{--source}). Required. \code{LABEL=PATH}: a simulation report, one with parameter uncertainty included, or a run bundle holding one; repeat for groups}
 
 \item{windows}{A string (several allowed) (\code{--window}). \code{LABEL=START:END}: that source's window, its times re-based to START}
 

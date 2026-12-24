@@ -15,8 +15,13 @@ mantra_cli_available()
 \item \code{available}: whether commands can run;
 \item \code{path} and \code{source}: the executable and the setting that named it;
 \item \code{version} and \code{catalog_schema}: what the executable reports;
-\item \code{differences}: commands the executable has and this package does not (\code{only_in_cli}),
-the reverse (\code{only_in_package}), and commands whose flags differ (\code{changed});
+\item \code{build}: the commit it was built from, whether its sources were that commit's own
+(\code{tree}), and its enabled \code{features};
+\item \code{surface}: the digest of its commands and their arguments. An executable with the digest
+this package was generated from takes every call the package makes;
+\item \code{differences}: with another digest, the commands the executable has and this package does
+not (\code{only_in_cli}), the reverse (\code{only_in_package}), and the commands whose arguments,
+their types, defaults or accepted values, or result kind differ (\code{changed});
 \item \code{reason}: why it is not available, otherwise \code{NULL}.
 }
 
@@ -34,7 +39,7 @@ that names a missing file is reported and nothing else is tried. An IDE started 
 desktop may have another \code{PATH} than a terminal: set the option in \code{.Rprofile} or the variable
 in \code{.Renviron}. A path with spaces needs no quoting.
 
-The executable is run once, as \verb{mantra commands}, to read its version and command catalog.
+The executable is run once, as \verb{mantra commands}, to read its build and command catalog.
 The answer is kept until the file changes.
 }
 \examples{

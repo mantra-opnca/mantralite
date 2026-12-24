@@ -20,7 +20,7 @@ mantra_project_transform(
 
 \item{project}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--project}). Required.}
 
-\item{operations}{A string (several allowed) (\code{--op}). Required.}
+\item{operations}{A string (several allowed) (\code{--op}). Required. Reads \code{transform-operations} (\code{mantra_document_show()}).}
 
 \item{note}{A string (\code{--note}).}
 

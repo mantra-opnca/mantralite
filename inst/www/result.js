@@ -440,6 +440,7 @@ function renderCli(cli) {
   document.getElementById("cli-text").textContent = cli.available ? "MANTRA " + cli.version : "MANTRA command line not available";
   const facts = el("dl", { class: "facts" });
   if (cli.path) facts.append(el("dt", { text: "Executable" }), el("dd", { class: "mono", text: cli.path }), el("dt", { text: "Found by" }), el("dd", { text: cli.source }));
+  if (cli.build) facts.append(el("dt", { text: "Build" }), el("dd", { class: "mono", text: cli.build }));
   if (cli.reason) facts.append(el("dt", { text: "Reason" }), el("dd", { text: cli.reason }));
   if (cli.differences) facts.append(el("dt", { text: "Commands" }), el("dd", { text: cli.differences + " differ from the ones this mantralite was generated from; see mantra_cli_info()." }));
   detail.replaceChildren(facts, el("p", { class: "note", text: cli.available

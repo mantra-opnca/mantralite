@@ -61,7 +61,8 @@ app_status <- function(state) {
     package_version = as.character(utils::packageVersion("mantralite")),
     cli = list(
       available = cli$available, path = cli$path, source = cli$source, version = cli$version,
-      reason = cli$reason, differences = length(unlist(cli$differences))
+      build = build_label(cli$build), reason = cli$reason,
+      differences = length(unlist(cli$differences))
     ),
     demo = isTRUE(inputs$demo),
     has = list(

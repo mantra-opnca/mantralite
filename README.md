@@ -58,18 +58,17 @@ the ones this package was generated from is used, with one warning naming the di
 
 ### Differences from running in process
 
-Two things the installed executable cannot yet do for a caller, each isolated in
-`R/transport.R`:
-
-- A run bundle records the arguments it ran and no `frontend` entry (the native package records
-  `mantra-r`, its version and the R call).
-- The executable exits with status 1 both for a report that says its subject failed and for a
-  hard error. mantralite tells them apart by the error chain printed for a hard error.
+- A run bundle's `frontend` entry names `mantralite`, its version and the R call; the native
+  package's names `mantra-r`. The recorded arguments begin with the executable's path.
+- A command's status, warnings and error message are read from the outcome record the executable
+  writes (`MANTRA_OUTCOME`), never from what it prints on stderr.
+- `mantra_cli_info()` names the build found. A build whose commands and arguments are not the ones
+  this package was generated from is used, and the commands that differ are named once per session.
 
 ## Development
 
-`R/invoke.R`, `R/document.R`, `R/model_map.R` and `R/progress.R` are copies of mantra-r's files
-and `R/commands.R` is generated from the command catalog. Do not edit them here.
+`R/invoke.R`, `R/document.R`, `R/model_map.R`, `R/progress.R` and `R/virtual_population.R` are copies
+of mantra-r's files and `R/commands.R` is generated from the command catalog. Do not edit them here.
 
 ```sh
 git config core.hooksPath .githooks   # once per clone

@@ -3,9 +3,8 @@
 # the bytes the `mantra` binary writes for the same arguments. The matrix calls the native
 # package by name, so its text is read with `mantra::` as `mantralite::`.
 #
-# Two declared differences, each a gap of the installed binary that the in-process library does
-# not have (mantra-r issue #5, items 3 and 4), and nothing else:
-#   - a bundle written through the binary records no frontend, so `mantra-r` is not asked for;
+# Two declared differences and nothing else:
+#   - a bundle's frontend is `mantralite`;
 #   - the binary records its own path as the first argument, so the recorded arguments are
 #     compared after it.
 #
@@ -26,7 +25,7 @@ replace <- function(text, from, to) {
 text <- replace(text, "mantra:::", "mantralite:::")
 text <- replace(text, "mantra::", "mantralite::")
 text <- replace(text, 'utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")')
-text <- replace(text, ' && identical(frontend, "mantra-r")', "")
+text <- replace(text, 'identical(frontend, "mantra-r")', 'identical(frontend, "mantralite")')
 text <- replace(
   text,
   'identical(unlist(environment$cli_args), c("mantra", attr(r_value, "argv")))',

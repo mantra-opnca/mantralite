@@ -32,7 +32,7 @@ is the one the CLI writes for \code{--output}, and a bundle the one it writes fo
 An argument left \code{NULL} keeps the CLI's default.
 }
 \details{
-Checks a plotset document (\code{mantra.plotset/v1alpha1}) without recording it: the document itself, each plot's command lines against this binary's parser, and its theme and pinned sources against the project. Prints each problem by name and exits 1 when there is one
+Checks a plotset document (\code{mantra.plotset/v1alpha1}) without recording it: the document itself, each plot's command lines against this binary's parser, and its theme and pinned sources against the project. Prints each problem by name and exits 1 when there is one. Colour patches drawn over a base theme they were not set for are listed as \code{warnings}, which change neither the verdict nor the exit
 }
 \seealso{
 \code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project validate-plotset"}.

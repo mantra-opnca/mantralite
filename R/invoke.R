@@ -48,7 +48,8 @@ command_arguments <- function(command) command_entry(command)$arguments
 # What a command's stdout is (issue #59): `report`, one JSON document; `model`, the report of an
 # editing arm of `mantra model`, which names the package it wrote; `text`, `model show`'s
 # rendering unless `--format json` was asked for; `file`, a command that writes the file it is
-# given with `--output` (`plot render`'s image) and prints its record.
+# given with `--output` (`plot render`'s image) and prints its record; `artifact`, a stored file's
+# exact bytes, which are JSON or not.
 command_result_kind <- function(command) {
   kind <- command_entry(command)$result
   if (is.null(kind)) "report" else kind
@@ -276,8 +277,9 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
   # writes the package there (in place when absent) and prints its report.
   # `[[` matches names exactly: `values$output` would read `output_dir` where there is no `output`.
   kind <- command_result_kind(command)
-  report_path <- if (identical(kind, "report")) values[["output"]] else NULL
-  if ("output" %in% ids && is.null(report_path) && identical(kind, "report") && command != "compose") {
+  written <- kind %in% c("report", "artifact")
+  report_path <- if (written) values[["output"]] else NULL
+  if ("output" %in% ids && is.null(report_path) && written && command != "compose") {
     report_path <- tempfile(fileext = ".json")
     scratch$paths <- c(scratch$paths, report_path)
     values[["output"]] <- report_path
@@ -286,10 +288,12 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
   if (command == "qsp compile") report_path <- file.path(values[["out_dir"]], "compilation.json")
 
   status <- progress_plan(progress)
+  # The global flags go before the subcommand: a trailing positional that takes the rest of the
+  # line (`project new-step`'s ARGS) would read them as its own.
   args <- c(
     "mantra",
-    command_argv(command, arguments, values, scratch),
-    global_argv(solver, solver_telemetry, scratch, status$values)
+    global_argv(solver, solver_telemetry, scratch, status$values),
+    command_argv(command, arguments, values, scratch)
   )
   call_text <- paste(deparse(call, width.cutoff = 500L), collapse = " ")
   result <- jsonlite::fromJSON(
@@ -321,6 +325,11 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
     result$stdout[[length(result$stdout)]]
   } else {
     NULL
+  }
+  # A stored file that is not one JSON document (NDJSON draws, a CSV) is its text.
+  if (identical(kind, "artifact") && !is.null(text) && !jsonlite::validate(text)) {
+    return(structure(text, class = c(class_name, "mantra_text"), json = text, command = command,
+      argv = args[-1]))
   }
   report <- if (is.null(text)) list() else jsonlite::fromJSON(text, simplifyVector = FALSE)
   if (!is.list(report)) report <- list(report)

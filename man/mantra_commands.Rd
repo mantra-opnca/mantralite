@@ -22,7 +22,7 @@ is the one the CLI writes for \code{--output}, and a bundle the one it writes fo
 An argument left \code{NULL} keeps the CLI's default.
 }
 \details{
-Prints the command catalog as JSON (\code{mantra.command-spec/v1alpha1}, issue #430): the global flags, then every subcommand (a group's leaves by two words) with its positionals and flags, their action, arity, defaults, accepted values, value type, help and the documents a path reads. Read from the parser itself; the R package generates its functions from the same catalog, and an adapter can list MANTRA's commands from it
+Prints the command catalog as JSON (\code{mantra.command-spec/v1alpha1}, issue #430): the global flags, then every subcommand (a group's leaves by two words) with its positionals and flags, their action, arity, defaults, accepted values, value type, help and the documents a path reads. \code{build} names the commit, the state of its tree and the features the binary was built with, and \code{surface} is a digest of the commands and arguments alone (\code{mantra --version --verbose} prints both). Read from the parser itself; the R package generates its functions from the same catalog, and an adapter can list MANTRA's commands from it
 }
 \seealso{
 \code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"commands"}.

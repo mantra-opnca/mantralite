@@ -35,6 +35,7 @@ Authors:
 Other contributors:
 \itemize{
   \item Plotly, Inc. (bundled plotly.js library, see inst/COPYRIGHTS) [copyright holder]
+  \item The Inter Project Authors (bundled Inter font, see inst/COPYRIGHTS) [copyright holder]
 }
 
 }

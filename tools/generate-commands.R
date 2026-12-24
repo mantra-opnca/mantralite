@@ -23,6 +23,7 @@ skipped <- c("schema", vapply(spec$commands[interactive], function(entry) entry$
 
 titles <- c(
   "bind-data" = "Bind a CSV dataset to canonical events",
+  "generate-events" = "Generate the events of a virtual population from a declared request",
   "validate-data" = "Validate and segment a canonical event document",
   "inspect-model" = "Inspect a model package",
   "compose" = "Flatten a model composition",
@@ -90,6 +91,7 @@ titles <- c(
   "project tune-export" = "Write a new standalone bundle of a tuning sweep's selected run",
   "project verify" = "Verify a project's manifests, payloads and refs",
   "project ls" = "List a project's manifests and refs",
+  "project find" = "Find the projects under a directory",
   "project show" = "Show one project manifest by id or name",
   "project artifact" = "Print a run's artifact of one kind, checked against its digest",
   "project compare" = "Compare candidate attempts with a reference attempt and record the comparison",
@@ -108,6 +110,7 @@ titles <- c(
   "project validate-plotset" = "Check a plotset document against the project without recording it",
   "project add-plotset" = "Record a plotset in a project",
   "project render-plotset" = "Draw a plotset's plots from the project's runs and record their figures",
+  "project starter-kinds" = "List the kinds of starter plotset",
   "project starter-plotset" = "Write a starter plotset: a fit's diagnostics, a FREM analysis's figures or a covariate search's",
   "project figures" = "List a project's figures",
   "project figure-status" = "Move a figure forward in its lifecycle",

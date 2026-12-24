@@ -28,6 +28,7 @@ substitutions <- list(
   "R/document.R" = list(),
   "R/model_map.R" = list(),
   "R/progress.R" = list(),
+  "R/virtual_population.R" = list(),
   "tools/generate-commands.R" = list(
     c("spec <- mantra::mantra_command_spec()",
       paste0(
@@ -89,7 +90,14 @@ if (file.exists(cli)) {
     } else {
       ""
     }
-    if (!identical(current, live)) failed <- c(failed, snapshot)
+    # The version and the build say which binary printed it, not what it takes.
+    unbuilt <- function(text) {
+      catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+      catalog[setdiff(names(catalog), c("version", "build"))]
+    }
+    if (!nzchar(current) || !identical(unbuilt(current), unbuilt(live))) {
+      failed <- c(failed, snapshot)
+    }
   } else {
     connection <- xzfile(snapshot, "wb", compression = 9)
     writeLines(live, connection, useBytes = TRUE)
@@ -118,9 +126,11 @@ if (check) {
   )
   writeLines(c(
     sprintf("mantra-r: %s", git_head(upstream)),
-    sprintf("mantra: %s", git_head(file.path(upstream, "..", ".."))),
+    sprintf("mantra: %s", catalog$build$commit),
+    sprintf("mantra-tree: %s", catalog$build$tree),
     sprintf("cli-version: %s", catalog$version),
     sprintf("catalog-schema: %s", catalog$schema_version),
+    sprintf("catalog-surface: %s", catalog$surface),
     sprintf("catalog-commands: %d", length(catalog$commands))
   ), file.path("tools", "UPSTREAM"))
   cat("wrote tools/UPSTREAM\n")

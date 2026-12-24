@@ -23,7 +23,7 @@ mantra_plot_simulation(
 )
 }
 \arguments{
-\item{source}{A path, or a data frame (written as CSV) (positional). Required. A simulation report, or a run bundle holding one}
+\item{source}{A path, or a data frame (written as CSV) (positional). Required. A simulation report, one with parameter uncertainty included (\code{simulate --parameter-uncertainty-report}), or a run bundle holding one}
 
 \item{subject}{A string (\code{--subject}).}
 

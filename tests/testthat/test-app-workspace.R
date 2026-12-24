@@ -154,7 +154,7 @@ test_that("a starter plotset is drawn on a run, collected, and drawn on another 
   figure <- figures[[1]]
   served <- mantralite:::app_figure_file(workspace, pid, figure$id)
   direct <- withr::local_tempfile(fileext = ".svg")
-  mantralite:::app_export_figure(figure$id, project$path, "svg", direct)
+  mantra_project_export_figure(figure$id, project$path, "svg", direct)
   expect_identical(readBin(file.path(workspace$files, sub("^files/", "", served$url)), "raw", 1e7),
     readBin(direct, "raw", 1e7))
   expect_error(mantralite:::app_draw(workspace, pid, collected$id, list(fit = "import-none")),

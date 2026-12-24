@@ -22,7 +22,7 @@ mantra_model_apply(
 \arguments{
 \item{model}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. The model package to edit; rewritten in place unless \code{--output} names another path. Reads \code{model-package} (\code{mantra_document_show()}).}
 
-\item{operations}{A string (several allowed) (\code{--op}). Required.}
+\item{operations}{A string (several allowed) (\code{--op}). Required. Reads \code{transform-operations} (\code{mantra_document_show()}).}
 
 \item{output}{A path the command writes (\code{--output}). Write the edited package here and leave MODEL as it is}
 

@@ -11,6 +11,7 @@ mantra_project_render_plotset(
   theme_patch = NULL,
   export_dir = NULL,
   force = FALSE,
+  bindings = NULL,
   solver = NULL,
   solver_telemetry = NULL,
   progress = NULL
@@ -28,6 +29,8 @@ mantra_project_render_plotset(
 \item{export_dir}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--export-dir}). Also write each export here as \verb{<plot>.<svg|png>} (the plotset's destination otherwise)}
 
 \item{force}{\code{TRUE} or \code{FALSE} (\code{--force}). CLI default \code{false}. Record new figures even where nothing changed}
+
+\item{bindings}{\code{SOURCE=RUN|ATTEMPT|REF} strings, or a named vector (several allowed) (\code{--bind}). Read a source of the plotset from another run in this rendering (repeatable). The figures record it, and supersede only figures of the same plot under the same bindings}
 
 \item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
