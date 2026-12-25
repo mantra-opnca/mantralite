@@ -11,6 +11,10 @@ run against the installed `mantra` executable through processx. Specified in man
 - Hand-written here: `R/transport.R` (`rust_run()`, `rust_command_spec()` under the names the
   copied code calls), `R/executable.R`, `R/tables.R`, `R/app*.R`.
 - An export or S3 method mantra-r does not have goes on the list in `tools/check-parity.R`.
+- A call that may answer differently from mantra-r (mantralite runs an executable that can have
+  what the native package is built without, such as `device = "cuda"`) goes on `lite_behaviours`
+  there, with a test in `tests/testthat/test-disparities.R`. Do not refuse here what the
+  executable may accept.
 - `just parity-static` after any change under `R/` or `tools/`; `just gate` before a push.
 - `~/mantra` and mantra-r are not changed from here. A gap in the CLI is filed as
   an issue on `jprybylski/mantra`.

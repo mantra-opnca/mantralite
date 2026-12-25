@@ -25,6 +25,7 @@ fake_mantra <- function(dir = tempfile("fake mantra \u00e9 ")) {
     "outcome() { printf '{\"status\": \"%s\", \"failures\": {}, \"warnings\": %s, \"error\": %s}' \"$1\" \"$2\" \"$3\" > \"$MANTRA_OUTCOME\"; }",
     "case \"$1\" in",
     "  commands) cat \"$catalog\" ;;",
+    "  --device) outcome success '[]' '[]'; printf '{\"unit\": \"on %s\"}\\n' \"$2\" ;;",
     "  units)",
     "    # A report on stdout with a warning, or a behaviour named by the unit. What stderr says",
     "    # is not what the record says, so a test sees which of the two was read.",

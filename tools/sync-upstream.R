@@ -40,6 +40,13 @@ substitutions <- list(
       )),
     c("mantra:::progress_flags",
       "local({\n    env <- new.env()\n    sys.source(file.path(\"R\", \"progress.R\"), env)\n    env$progress_flags\n  })"),
+    # What the help says of the native package is not so here (`lite_behaviours`, check-parity.R).
+    c("help <- if (is.null(arg$help)) \"\" else paste0(\" \", arg$help)",
+      paste0(
+        "help <- if (is.null(arg$help)) \"\" else paste0(\" \", arg$help)\n",
+        "  help <- sub(\"a program built without a device back end (the R package)\",\n",
+        "    \"an executable built without a device back end\", help, fixed = TRUE)"
+      )),
     c("#' Runs `mantra %s` in process: the CLI's own parser and command, so the report",
       "#' Runs `mantra %s` with the installed MANTRA command line, so the report"),
     c("# own spec (issue #43): `mantra_command_spec()` of the installed package. Run from the package\n# root after installing it;",

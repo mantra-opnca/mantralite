@@ -4,7 +4,8 @@
 #   - every export of mantra-r is an export here;
 #   - each shared function has the same arguments, in the same order, with the same defaults;
 #   - every S3 method mantra-r registers is registered here;
-#   - an export or method only mantralite has is on the list below, so an addition is a decision.
+#   - an export or method only mantralite has is on the list below, so an addition is a decision;
+#   - a behaviour that differs under the same arguments is on the list below, with its test.
 #
 #   Rscript tools/check-parity.R
 #
@@ -28,6 +29,21 @@ lite_methods <- c(
   "mantra_table,default", "mantra_table,mantra_result", "mantra_table,mantra_parameters",
   "mantra_table,data.frame"
 )
+# Where the same call may answer differently, because the native package is MANTRA's library
+# compiled into R and mantralite runs whichever executable is installed. The arguments are still
+# the same. Each entry names the argument, what either package does, and the test in
+# tests/testthat/test-disparities.R that holds it: an entry with no test fails this gate.
+lite_behaviours <- list(
+  list(
+    where = c("mantra_solver", "device"),
+    native = "`device = \"cuda\"` is always refused: the package has no device back end",
+    lite = "`device = \"cuda\"` is passed on, and refused only when the executable refuses it",
+    test = "a device is refused only by the executable"
+  )
+)
+# Words of the command line's help that are true of the native package only. The generator's
+# substitutions in tools/sync-upstream.R reword them.
+native_words <- "(the R package)"
 
 namespace <- function(dir) {
   lines <- readLines(file.path(dir, "NAMESPACE"), warn = FALSE)
@@ -98,11 +114,29 @@ for (method in intersect(native$methods, lite$methods)) {
   }
 }
 
+# The behaviours declared to differ: the argument exists in both, and a test holds the entry.
+tests <- readLines(file.path("tests", "testthat", "test-disparities.R"), warn = FALSE)
+for (entry in lite_behaviours) {
+  for (env in list(native_env, lite_env)) {
+    if (!entry$where[[2]] %in% names(formals(get0(entry$where[[1]], env, inherits = FALSE)))) {
+      note("the declared disparity `%s(%s)` names no argument of both packages",
+        entry$where[[1]], entry$where[[2]])
+    }
+  }
+  if (!any(startsWith(tests, sprintf("test_that(\"%s\"", entry$test)))) {
+    note("the declared disparity `%s(%s)` has no test \"%s\" in tests/testthat/test-disparities.R",
+      entry$where[[1]], entry$where[[2]], entry$test)
+  }
+}
+if (any(grepl(native_words, readLines(file.path("R", "commands.R"), warn = FALSE), fixed = TRUE))) {
+  note("R/commands.R says `%s` of what only the native package does", native_words)
+}
+
 if (length(problems)) {
   cat("mantralite's interface is not mantra's:\n", paste0("  - ", problems, "\n"), sep = "")
   quit(status = 1)
 }
 cat(sprintf(
-  "interface parity: %d exports and %d S3 methods of mantra present, %d functions with identical arguments\n",
-  length(native$exports), length(native$methods), compared
+  "interface parity: %d exports and %d S3 methods of mantra present, %d functions with identical arguments, %d declared difference(s) in behaviour\n",
+  length(native$exports), length(native$methods), compared, length(lite_behaviours)
 ))

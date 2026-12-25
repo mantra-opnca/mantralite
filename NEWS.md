@@ -18,6 +18,8 @@
       others.
     * A virtual population is drawn by MANTRA from a request and added to the project as data.
     * Projects are found by `mantra project find`, so listing them needs the executable.
+* `mantra_solver(device = "cuda")` asks the executable to compute on a CUDA device. Only the
+  executable refuses it; the native package, built without a device back end, always does.
 * A run bundle names `mantralite`, its version and the R call as its frontend.
 * A command's status, warnings and error message come from the outcome record MANTRA writes, and
   compatibility from the build's command surface, which `mantra_cli_info()` shows with its commit.

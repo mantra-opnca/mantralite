@@ -5,6 +5,7 @@
 \title{Generic ODE solver settings}
 \usage{
 mantra_solver(
+  device = NULL,
   generic_ode_solver_value_only = NULL,
   generic_ode_solver_first_order = NULL,
   generic_ode_solver_second_order = NULL,
@@ -23,6 +24,8 @@ mantra_solver(
 )
 }
 \arguments{
+\item{device}{A string (\code{--device}). CLI default \code{off}. One of \code{off}, \code{cuda}. Where a run's batches of model solves are computed (issues #425, #88): \code{off} (the default), on this machine's threads, or \code{cuda}, on its first CUDA device. Runtime policy like \code{--threads}: no result changes by a bit. Taken by \code{simulate}, by \code{fit} with \code{importance-sampling}, \code{importance-em} or \code{npag}, and by \verb{qsp cohort}, \verb{qsp surrogate-cohort} and \verb{qsp simulate --vpop}, for a model whose value-only \code{generic_ode} solves step by \code{tsit45_jet} or \code{vern7_jet}; any other run, and an executable built without a device back end, refuses it by name. What a device does not finish is computed here and counted on stderr}
+
 \item{generic_ode_solver_value_only}{A string (\code{--generic-ode-solver-value-only}). Override the \code{generic_ode} solver method for value-only solves (issue #137): \code{bdf} (default), \code{auto} (\code{tsit45}, falling back to \code{bdf} on a stiffness failure; issue #251), \code{tsit45}, \code{esdirk34}, \code{rodas4}, \code{rodas4_jet} (not at value-only), \code{tsit45_jet} (issue #434: \code{tsit45} on the physical-width jets, every step decided by the state's value alone, so every order takes the same steps; not on the matrix-free directional path) or \code{vern7_jet} (issue #437: Verner's 7(6) pair the same way, a step landing on every output time; refused with model events, windows, outputs and transit dosing). Omitting a \verb{--generic-ode-solver-*} flag keeps that order's default: \code{bdf}, except \code{auto} at second order}
 
 \item{generic_ode_solver_first_order}{A string (\code{--generic-ode-solver-first-order}). Override the \code{generic_ode} solver method for first-order (native sensitivity) solves. See \code{--generic-ode-solver-value-only}}

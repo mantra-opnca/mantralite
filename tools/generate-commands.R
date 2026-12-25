@@ -363,6 +363,8 @@ describe <- function(arg) {
   }
   required <- if (isTRUE(arg$required) || (!is.null(arg$positional) && !identical(arg$required, FALSE))) " Required." else ""
   help <- if (is.null(arg$help)) "" else paste0(" ", arg$help)
+  help <- sub("a program built without a device back end (the R package)",
+    "an executable built without a device back end", help, fixed = TRUE)
   # The contracts the argument reads, from the document catalog (issue #384).
   reads <- if (length(arg$documents)) {
     # The sentence before it ends with its stop.

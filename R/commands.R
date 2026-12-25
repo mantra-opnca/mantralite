@@ -6,6 +6,7 @@
 #' The `mantra` CLI's global `--generic-ode-*` flags, for the `solver` argument of every
 #' command function. An argument left `NULL` keeps the CLI's default.
 #'
+#' @param device A string (`--device`). CLI default `off`. One of `off`, `cuda`. Where a run's batches of model solves are computed (issues #425, #88): `off` (the default), on this machine's threads, or `cuda`, on its first CUDA device. Runtime policy like `--threads`: no result changes by a bit. Taken by `simulate`, by `fit` with `importance-sampling`, `importance-em` or `npag`, and by `qsp cohort`, `qsp surrogate-cohort` and `qsp simulate --vpop`, for a model whose value-only `generic_ode` solves step by `tsit45_jet` or `vern7_jet`; any other run, and an executable built without a device back end, refuses it by name. What a device does not finish is computed here and counted on stderr
 #' @param generic_ode_solver_value_only A string (`--generic-ode-solver-value-only`). Override the `generic_ode` solver method for value-only solves (issue #137): `bdf` (default), `auto` (`tsit45`, falling back to `bdf` on a stiffness failure; issue #251), `tsit45`, `esdirk34`, `rodas4`, `rodas4_jet` (not at value-only), `tsit45_jet` (issue #434: `tsit45` on the physical-width jets, every step decided by the state's value alone, so every order takes the same steps; not on the matrix-free directional path) or `vern7_jet` (issue #437: Verner's 7(6) pair the same way, a step landing on every output time; refused with model events, windows, outputs and transit dosing). Omitting a `--generic-ode-solver-*` flag keeps that order's default: `bdf`, except `auto` at second order
 #' @param generic_ode_solver_first_order A string (`--generic-ode-solver-first-order`). Override the `generic_ode` solver method for first-order (native sensitivity) solves. See `--generic-ode-solver-value-only`
 #' @param generic_ode_solver_second_order A string (`--generic-ode-solver-second-order`). Override the `generic_ode` solver method for eta-only/joint second-order augmented solves. See `--generic-ode-solver-value-only`
@@ -24,6 +25,7 @@
 #' @return A `mantra_solver` list.
 #' @export
 mantra_solver <- function(
+    device = NULL,
     generic_ode_solver_value_only = NULL,
     generic_ode_solver_first_order = NULL,
     generic_ode_solver_second_order = NULL,
@@ -39,7 +41,7 @@ mantra_solver <- function(
     generic_ode_step_budget = NULL,
     generic_ode_sensitivity_error_control = NULL,
     status_snapshot = NULL) {
-  settings <- list(generic_ode_solver_value_only = generic_ode_solver_value_only, generic_ode_solver_first_order = generic_ode_solver_first_order, generic_ode_solver_second_order = generic_ode_solver_second_order, generic_ode_solver_higher_order = generic_ode_solver_higher_order, generic_ode_rtol = generic_ode_rtol, generic_ode_backend = generic_ode_backend, generic_ode_linear_solver = generic_ode_linear_solver, guard_margin = guard_margin, algebraic_pivot_floor = algebraic_pivot_floor, generic_ode_atol = generic_ode_atol, generic_ode_deriv_atol_factor = generic_ode_deriv_atol_factor, generic_ode_state_atol = generic_ode_state_atol, generic_ode_step_budget = generic_ode_step_budget, generic_ode_sensitivity_error_control = generic_ode_sensitivity_error_control, status_snapshot = status_snapshot)
+  settings <- list(device = device, generic_ode_solver_value_only = generic_ode_solver_value_only, generic_ode_solver_first_order = generic_ode_solver_first_order, generic_ode_solver_second_order = generic_ode_solver_second_order, generic_ode_solver_higher_order = generic_ode_solver_higher_order, generic_ode_rtol = generic_ode_rtol, generic_ode_backend = generic_ode_backend, generic_ode_linear_solver = generic_ode_linear_solver, guard_margin = guard_margin, algebraic_pivot_floor = algebraic_pivot_floor, generic_ode_atol = generic_ode_atol, generic_ode_deriv_atol_factor = generic_ode_deriv_atol_factor, generic_ode_state_atol = generic_ode_state_atol, generic_ode_step_budget = generic_ode_step_budget, generic_ode_sensitivity_error_control = generic_ode_sensitivity_error_control, status_snapshot = status_snapshot)
   structure(settings[!vapply(settings, is.null, logical(1))], class = "mantra_solver")
 }
 
