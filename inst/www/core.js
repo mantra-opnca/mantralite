@@ -110,6 +110,9 @@ window.mantra = (function () {
     return typeof value === "number" ? value.toFixed(2) : "";
   }
   function parameterName(name) {
+    // A model's own way of naming a cell, `omega(ROW,COLUMN)`.
+    const cell = /^omega\(([^,]*),(.*)\)$/.exec(name || "");
+    if (cell) return cell[1] === cell[2] ? "ω² " + cell[1] : "ω " + cell[1] + ", " + cell[2];
     const match = /^omega_(variance|covariance)\[(.*)\]$/.exec(name || "");
     if (!match) return name;
     return (match[1] === "variance" ? "ω² " : "ω ") + match[2].replace(/,/g, ", ");
@@ -138,17 +141,23 @@ window.mantra = (function () {
     if (hash !== location.hash) location.hash = hash;
   }
 
-  // One run of a model, in a line.
-  function runLine(run) {
-    const parts = [run.command];
+  // One run in a line, without its command where the name beside it says it.
+  function runLine(run, name) {
+    const parts = name && name.startsWith(run.command) ? [] : [run.command];
     if (typeof run.objective === "number") parts.push(objective(run.objective));
     if (run.execution_state && run.execution_state !== "completed") parts.push(run.execution_state);
     else if (run.converged === false) parts.push("not converged");
-    return parts.join(" · ");
+    return parts.join(" · ") || run.execution_state || "";
   }
-  function modelLine(model) {
-    if (model.runs.length) return model.runs.map(runLine).join(", ");
-    return (model.relation || "").replace(/_/g, " ");
+  // How many runs of each command a model has.
+  function runsSaid(model) {
+    const counts = new Map();
+    for (const run of model.runs) counts.set(run.command, (counts.get(run.command) || 0) + 1);
+    return counts.size ? " · " + [...counts].map(([command, count]) => (count > 1 ? count + " " : "") + command).join(", ") : "";
+  }
+  function runDot(run) {
+    if (run.selected_by.length) return "fit";
+    return run.execution_state === "completed" ? "ok" : run.execution_state === "failed" ? "bad" : "off";
   }
   function modelDot(model) {
     if (model.selected) return "fit";
@@ -156,5 +165,5 @@ window.mantra = (function () {
     return model.runs.some((run) => run.execution_state !== "completed") ? "off" : "ok";
   }
 
-  return { api, el, set, wait, form, field, bytes, significant, objective, parameterName, stored, store, readRoute, go, runLine, modelLine, modelDot, state: {} };
+  return { api, el, set, wait, form, field, bytes, significant, objective, parameterName, stored, store, readRoute, go, runLine, runsSaid, runDot, modelDot, state: {} };
 })();

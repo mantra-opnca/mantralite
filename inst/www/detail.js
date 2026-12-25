@@ -15,16 +15,11 @@
   function runLabel(project, attempt) {
     const run = project.runs.find((entry) => entry.attempt_id === attempt);
     if (!run) return attempt;
-    return runName(project, run) + " · " + run.command;
+    // The model says which `fit …8a79` is meant; a run's own name needs only its command.
+    const name = runName(project, run);
+    return name + (name.startsWith(run.command) ? "" : " · " + run.command) + (run.model && run.model.label !== name ? " · " + run.model.label : "");
   }
-  // A run without a name of its own is its model's, told from that model's other runs by the
-  // end of its id.
-  function runName(project, run) {
-    if (run.names[0]) return run.names[0];
-    const model = project.models.find((entry) => entry.id === run.revision_id);
-    const named = model && model.names[0];
-    return named ? named + " " + run.attempt_id.replace(/^.*-/, "…") : run.attempt_id;
-  }
+  const runName = m.runName;
   function attemptsOf(model) { return new Set(model.runs.map((run) => run.attempt_id)); }
   function fitsOf(model) { return model.runs.filter((run) => typeof run.objective === "number"); }
 
@@ -33,7 +28,7 @@
   function tabsFor(project, model) {
     const uncertain = model.runs.some((run) => hasReport(run, "parameter_uncertainty_report"));
     const comparable = fitsOf(model).length && projectFits(project).length > 1;
-    return [["overview", "Overview"], ["structure", "Model"], fitsOf(model).length && ["parameters", "Parameters"],
+    return [["overview", "Overview"], ["structure", "Model"], ["parameters", "Parameters"],
       uncertain && ["uncertainty", "Uncertainty"], ["figures", "Figures"], comparable && ["compare", "Compare"], ["dosing", "Design"]].filter(Boolean);
   }
 
@@ -108,7 +103,7 @@
     command.onchange = adapt;
     if (preset) command.value = preset.command || preset;
     adapt();
-    m.form("Submit a run of " + model.label, "MANTRA writes a step for this model on a data view and runs it as a detached job under the project. It keeps running if this application is closed.",
+    m.form("Run " + model.label, "MANTRA writes a step for this model on a data view and runs it as a detached job under the project. It keeps running if this application is closed.",
       [m.field("Command", command), fromField, requestField, m.field("Data view", data), m.field("Step name", name, "Letters, digits, dots, dashes and underscores."),
         m.field("Further arguments", args, "Passed to the command as written, split at spaces. Optional.")],
       "Submit", async () => {
@@ -171,7 +166,7 @@
     const from = el("select", {}, fits.map((run) => el("option", { value: run.attempt_id, text: runLabel(project, run.attempt_id) + (run.converged === false ? " · not converged" : "") })));
     const name = nameField(model.label + "-fitted"), note = el("input", { type: "text", autocomplete: "off" });
     const allow = el("input", { type: "checkbox" });
-    m.form("Keep a fit's estimates as a model", "MANTRA writes the estimates into this model's structure and records the result as a new model initialised from the fit: the starting point of a next fit, or a model to derive from.",
+    m.form("Keep a fit's estimates", "MANTRA makes this model again with the fit's estimates as its values. It has no runs of its own yet: it is where a next fit starts, or what to change next. A simulation at the estimates does not need it.",
       [m.field("Fit", from), m.field("Name", name, "A ref for the new model. Optional."), m.field("Note", note),
         el("label", { class: "muted", style: "display: flex; gap: 8px; align-items: center" }, allow, "Allow a fit that did not converge")],
       "Keep", async () => {
@@ -186,12 +181,12 @@
     try { help = await api(`p/${project.id}/transform`); } catch (error) { /* the form still takes JSON */ }
     const operations = el("textarea", { required: true, spellcheck: "false", placeholder: '{"kind": "set_initial", …}' });
     const name = nameField(model.label + "-child"), note = el("input", { type: "text", autocomplete: "off" });
-    m.form("Derive a model from " + model.label, "MANTRA applies the operations, refuses a result that does not compile or that changes nothing, and records the child as transformed from this model with the operations and the structural difference.",
+    m.form("Change " + model.label, "MANTRA makes a new model with the changes and records what they were. It refuses a result that does not compile or that changes nothing. " + model.label + " stays as it is.",
       [m.field("Operations (JSON)", operations, help.kinds.length ? "Operations MANTRA names: " + help.kinds.join(", ") + "." : null),
         help.examples.length ? el("div", { class: "actions" }, el("span", { class: "muted", text: "Recorded in this project:" }),
           help.examples.filter((example, index, all) => all.findIndex((other) => other.json === example.json) === index).map((example) => el("button", { type: "button", class: "btn small", text: example.kind, onclick: () => { operations.value = example.json; } }))) : null,
         m.field("Name", name, "A ref for the new model. Optional."), m.field("Note", note)],
-      "Derive", async () => {
+      "Make the model", async () => {
         const done = await api(`p/${project.id}/transform`, { revision: model.id, operations: operations.value, name: name.value, note: note.value });
         view.onChanged(done.revision.revision_id);
         return { message: "Recorded " + done.revision.revision_id.slice(0, 16) + ".", code: done.code };
@@ -233,22 +228,32 @@
       });
   }
 
+  // A link to a model, or to a run of one.
+  function opener(project, view) {
+    return (model, run) => el("a", { href: "#", text: run ? runName(project, run) : model.label,
+      onclick: (event) => { event.preventDefault(); view.onSelect(model, run && run.attempt_id); } });
+  }
+
   // ---- Model ----
   function overview(panel, project, model, view) {
     const g = m.graph(project);
-    const link = (id) => { const other = g.byId.get(id); return other ? el("a", { href: "#", text: other.label, onclick: (event) => { event.preventDefault(); view.onSelect(other); } }) : id; };
-    const list = (ids) => ids.length ? ids.flatMap((id, index) => (index ? [", ", link(id)] : [link(id)])) : "none recorded";
+    const open = opener(project, view);
+    const made = [...(g.down.get(model.id) || [])].map((id) => g.byId.get(id));
     const decisions = project.decisions.filter((decision) => !decision.superseded && decision.outcome && attemptsOf(model).has(decision.outcome.attempt_id));
     const fact = (label, value) => el("div", {}, el("dt", { text: label }), el("dd", {}, value));
     const jobs = (view.jobs || []).filter((job) => job.state === "running" || job.state === "queued" || job.state === "cancelling");
+    const act = (label, does, run, quiet) => el("div", {}, el("button", { type: "button", class: "btn" + (quiet ? " quiet" : ""), disabled: !view.writable, text: label, onclick: run }), el("p", { class: "hint", text: does }));
+    const fitted = fitsOf(model).length > 0;
     m.set(panel,
-      el("div", { class: "actions" },
-        el("button", { type: "button", class: "btn", disabled: !view.writable, text: "Submit a run", onclick: () => submitRun(project, model, view) }),
-        el("button", { type: "button", class: "btn", disabled: !view.writable, text: "Simulate", onclick: () => submitRun(project, model, view, "simulate") }),
-        el("button", { type: "button", class: "btn", disabled: !view.writable, text: "Derive a model", onclick: () => derive(project, model, view) }),
-        el("button", { type: "button", class: "btn quiet", disabled: !view.writable, text: "Add data", onclick: () => addData(project, view) }),
-        fitsOf(model).length ? el("button", { type: "button", class: "btn quiet", disabled: !view.writable, text: "Keep estimates as a model", onclick: () => keepEstimates(project, model, view) }) : null,
-        fitsOf(model).length && projectFits(project).length > 1 ? el("button", { type: "button", class: "btn quiet", disabled: !view.writable, text: "Compare runs", onclick: () => newComparison(project, model, view) }) : null),
+      view.flash ? el("div", { class: "notice", role: "status", text: view.flash }) : null,
+      el("p", { class: "origin" }, m.sentence(project, model, open)),
+      el("div", { class: "explain" },
+        act("Run", "Fit, simulate or evaluate this model on data. The run is listed under the model.", () => submitRun(project, model, view)),
+        act("Simulate", fitted ? "At a fit's estimates, listed under that fit, or at the model's own values." : "At the values written in the model.", () => submitRun(project, model, view, "simulate")),
+        act("Change this model", "Makes a new model beside this one: a branch of the tree. This one stays as it is.", () => derive(project, model, view)),
+        fitted ? act("Keep a fit's estimates", "Makes this model again with the estimates as its values, listed under the fit: where a next fit or a change can start.", () => keepEstimates(project, model, view)) : null,
+        fitted && projectFits(project).length > 1 ? act("Compare runs", "Checks that fits can be compared, then ranks them. A decision is recorded on a comparison.", () => newComparison(project, model, view), true) : null,
+        act("Add data", "A CSV, for this project's runs to use.", () => addData(project, view), true)),
       jobs.length ? el("div", { class: "jobs", role: "status" }, jobs.map((job) => el("div", { class: "job" },
         el("span", { class: "dot fit", "aria-hidden": "true" }), el("b", { text: job.id }),
         el("span", { class: "muted", text: job.state + (job.last ? " · " + job.last : "") + (job.elapsed ? " · " + job.elapsed : "") }), el("span", { class: "spacer" }),
@@ -260,21 +265,22 @@
         (decision.criteria || []).map((criterion) => el("div", { class: "muted", text: criterion })))),
       el("div", { class: "split" },
         el("div", { class: "main table-wrap" }, model.runs.length ? el("table", {},
-          el("thead", {}, el("tr", {}, ["Run", "Command", "State", "Objective", "Warnings"].map((head, index) => el("th", { scope: "col", class: index > 2 ? "num" : null, text: head })))),
-          el("tbody", {}, model.runs.map((run) => el("tr", {},
+          el("thead", {}, el("tr", {}, ["Run", "Command", "Read", "State", "Objective", "Warnings"].map((head, index) => el("th", { scope: "col", class: index > 3 ? "num" : null, text: head })))),
+          el("tbody", {}, model.runs.map((run) => el("tr", { class: run.attempt_id === view.run ? "is-run" : null },
             el("th", { scope: "row", class: "name", title: run.attempt_id, text: runName(project, run) }),
             el("td", { class: "mono", text: "mantra " + run.command }),
+            el("td", {}, (() => { const from = run.reads && m.runOf(project, run.reads.attempt); return from && from.model ? open(from.model, from) : ""; })()),
             el("td", {}, el("span", { class: "chip" + (run.execution_state === "completed" ? " sea" : ""), text: run.execution_state }),
               run.converged === false ? [" ", el("span", { class: "chip", text: "not converged" })] : null),
             el("td", { class: "num" }, typeof run.objective === "number" ? el("span", { class: run.selected_by.length ? "fitv" : null, text: m.objective(run.objective) }) : ""),
             el("td", { class: "num", text: run.warnings_count || "" }))).concat(
             model.runs.map((run) => { const job = (view.jobs || []).find((other) => other.id === run.attempt_id && other.message);
-              return job ? el("tr", {}, el("td", { colspan: "5", class: "bad-text", text: run.attempt_id + ": " + job.message })) : null; }).filter(Boolean)))) : el("p", { class: "empty", text: "This model has no run yet." })),
+              return job ? el("tr", {}, el("td", { colspan: "6", class: "bad-text", text: run.attempt_id + ": " + job.message })) : null; }).filter(Boolean)))) : el("p", { class: "empty", text: "This model has no run yet." })),
         el("div", { class: "side" }, el("dl", { class: "facts" },
-          fact("Model", model.model_id), fact("Origin", (model.relation || "").replace(/_/g, " ") + " · " + (model.capture || "unknown")),
-          fact("Derived from", list(model.parents)), fact("Derives", list([...(g.down.get(model.id) || [])])),
+          fact("Model", model.model_id), fact("Origin", (model.origin || "").replace(/_/g, " ") + " · " + (model.capture || "unknown")),
+          made.length ? fact("Made from it", made.flatMap((other, index) => (index ? [", ", open(other)] : [open(other)]))) : null,
           model.note ? fact("Note", model.note) : null, fact("Recorded", (model.recorded_at || "").replace("T", " ").replace("Z", "")),
-          fact("Revision", el("span", { class: "mono", text: model.short_id }))))));
+          fact(model.revisions.length > 1 ? "Revisions, all the same model" : "Revision", el("span", { class: "mono" }, model.revisions.map((id) => el("div", { text: id.slice(0, 16) }))))))));
   }
 
   // ---- Model structure ----
@@ -357,8 +363,32 @@
   }
 
   // ---- Parameters ----
+  // The values of a model that has no fit: those it was given from a fit, and those written in it.
+  async function declared(panel, project, model, view) {
+    m.set(panel, el("div", { class: "skel", style: "min-height: 14rem" }));
+    try {
+      const written = (await api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/model`)).parameters || [];
+      const carried = model.carried, open = opener(project, view);
+      const fit = carried && m.runOf(project, carried.attempt);
+      const from = fit && fit.model ? open(fit.model, fit) : carried && carried.attempt;
+      const taken = new Set(carried ? carried.parameters.map((entry) => entry.id) : []);
+      const about = new Map(written.map((entry) => [entry.id, entry]));
+      const rows = [...(carried ? carried.parameters.map((entry) => ({ id: entry.id, value: entry.value, source: "the fit" })) : []),
+        ...written.filter((entry) => !taken.has(entry.id)).map((entry) => ({ id: entry.id, value: entry.value, source: "written in the model" }))];
+      m.set(panel,
+        el("div", { class: "notice" }, carried ? ["Values, not estimates of this model: they were taken from ", from, carried.converged === false ? ", which did not converge" : "", fit && fit.model ? [" of ", open(fit.model)] : "",
+          ". Their uncertainty is that fit's. Run a fit of this model for estimates of its own."]
+          : "Starting values: this model has not been fitted."),
+        el("div", { class: "table-wrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Parameter" }), el("th", { scope: "col", class: "num", text: "Value" }), el("th", { scope: "col", text: "Unit" }), carried ? el("th", { scope: "col", text: "From" }) : null)),
+          el("tbody", {}, rows.map((entry) => { const unit = (about.get(entry.id) || {}).unit;
+            return el("tr", {}, el("th", { scope: "row", class: "name", text: m.parameterName(entry.id) }), el("td", { class: "num", text: m.significant(entry.value, view.digits) }),
+              el("td", { class: "muted", text: unit && unit !== "1" ? unit : "" }), carried ? el("td", { class: "muted", text: entry.source }) : null); })))));
+    } catch (error) { fail(panel, error); }
+  }
   async function parameters(panel, project, model, view) {
     const fits = fitsOf(model);
+    if (!fits.length) { declared(panel, project, model, view); return; }
     const chosen = fits.find((run) => run.attempt_id === view.run) || fits.find((run) => run.selected_by.length) || fits[0];
     m.set(panel, el("div", { class: "skel", style: "min-height: 14rem" }));
     try {
@@ -907,7 +937,7 @@
     try {
       [start, kept] = await Promise.all([api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/design`), api(`p/${project.id}/designs`)]);
     } catch (error) { fail(panel, error); return; }
-    const mine = kept.designs.filter((design) => design.revision === model.id);
+    const mine = kept.designs.filter((design) => model.revisions.includes(design.revision));
     const holder = el("div", { class: "sampling" });
     const population = el("select", {}, project.views.map((entry) => el("option", { value: entry.id,
       text: (entry.names[0] || entry.id.slice(0, 17)) + (entry.subjects ? ` · ${entry.subjects} subjects, ${entry.records} records` : "") })));
@@ -971,5 +1001,5 @@
     else compare(panel, project, model, view);
   }
 
-  m.detail = { render, shelf, runName };
+  m.detail = { render, shelf };
 })(window.mantra);

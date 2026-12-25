@@ -12,8 +12,10 @@
   };
 
   function findModel(project, token) {
-    return project.models.find((model) => model.short_id === token || model.id === token || model.label === token) || null;
+    const revision = project.revisions.find((entry) => entry.short_id === token || entry.id === token);
+    return (revision && m.modelOf(project, revision.id)) || project.models.find((model) => model.label === token) || null;
   }
+  async function load(pid) { return m.relate(await api("p/" + encodeURIComponent(pid))); }
   function defaultModel(project) {
     return project.models.find((model) => model.selected) || project.models.find((model) => model.runs.length) || project.models[0] || null;
   }
@@ -24,15 +26,22 @@
       selected: model && model.id, filter: state.filter, scope: state.scope, collapsed: state.collapsed, expanded: state.expanded,
       jobs: state.jobs, commands: state.commands, writable: Boolean(state.workspace && state.workspace.cli && state.workspace.cli.available),
       onChanged: async (select, message) => {
-        state.project = await api("p/" + project.id);
+        state.project = await load(project.id);
         state.flash = message || null;
-        const made = select && state.project.models.find((other) => other.id === select);
+        const made = select && m.modelOf(state.project, select);
+        if (made) state.run = null;
         watch();
         if (made) m.go({ project: project.id, model: made.short_id }); else redraw();
       },
       onCancel: async (job) => { try { await api(`p/${project.id}/jobs/${encodeURIComponent(job)}/cancel`, {}); } catch (error) { /* its state says so */ } watch(); },
       tab: m.readRoute().tab, digits: state.digits, run: state.run, plotset: state.plotset, figureScope: state.figureScope, shelf: state.shelf,
-      onSelect: (other) => { state.run = null; m.go({ project: project.id, model: other.short_id }); },
+      // A run selects its model, opened on that run: on its estimates where it is a fit.
+      onSelect: (other, run) => {
+        const before = location.hash, chosen = run && project.runs.find((entry) => entry.attempt_id === run);
+        state.run = run || null;
+        m.go(Object.assign({ project: project.id, model: other.short_id }, chosen ? { tab: typeof chosen.objective === "number" ? "parameters" : "overview" } : {}));
+        if (location.hash === before) redraw();
+      },
       onToggle: (id) => { state.collapsed.has(id) ? state.collapsed.delete(id) : state.collapsed.add(id); redraw(); },
       onExpand: (id) => { state.expanded.add(id); redraw(); },
       onFilter: (text) => { state.filter = text; redraw(); const input = document.getElementById("model-filter"); if (input) { input.focus(); input.setSelectionRange(text.length, text.length); } },
@@ -47,7 +56,7 @@
       onDesignDraft: (designView, request) => { state.designView = designView; state.designRequest = request; },
       onEarlier: (show) => { state.earlier = show; redraw(); },
       onShelf: async (message) => { state.shelf = await api("shelf"); state.flash = message || null; redraw(); },
-      onDrawn: async (name, message) => { state.project = await api("p/" + project.id); state.plotset = name; state.flash = message || null; redraw(); },
+      onDrawn: async (name, message) => { state.project = await load(project.id); state.plotset = name; state.flash = message || null; redraw(); },
     };
   }
 
@@ -131,16 +140,16 @@
       const models = el("nav", { class: "pane col", "aria-label": "Models", style: "flex-basis: 17rem" }, m.tree.controls(v),
         el("div", { class: "eyebrow", style: "padding: 12px 10px 6px", text: "Models · " + shown.size + " of " + project.models.length }),
         el("ul", { class: "list" }, project.models.filter((other) => shown.has(other.id)).map((other) => el("li", {}, el("button", { type: "button", class: "row", "aria-current": String(other.id === model.id), onclick: () => v.onSelect(other) },
-          el("span", { class: "dot " + m.modelDot(other), "aria-hidden": "true" }), el("span", { class: "text" }, el("span", { class: "name", text: other.label }), el("span", { class: "sub", text: m.modelLine(other) })))))));
+          el("span", { class: "dot " + m.modelDot(other), "aria-hidden": "true" }), el("span", { class: "text" }, el("span", { class: "name", text: other.label }), el("span", { class: "sub", text: m.difference(project, other) + m.runsSaid(other) })))))));
       const derived = [...(g.down.get(model.id) || [])].map((id) => g.byId.get(id));
       const second = el("nav", { class: "pane col", "aria-label": "Runs and derived models of " + model.label },
         el("div", { class: "eyebrow", style: "padding: 0 10px 6px", text: "Runs · " + model.runs.length }),
-        el("ul", { class: "list" }, model.runs.map((run) => el("li", {}, el("button", { type: "button", class: "row", "aria-current": String(run.attempt_id === state.run), onclick: () => { state.run = run.attempt_id; m.go({ tab: typeof run.objective === "number" ? "parameters" : "overview" }); draw(); } },
-          el("span", { class: "dot " + (run.selected_by.length ? "fit" : run.execution_state === "completed" ? "ok" : "off"), "aria-hidden": "true" }),
-          el("span", { class: "text" }, el("span", { class: "name", text: m.detail.runName(project, run) }), el("span", { class: "sub", text: m.runLine(run) })))))),
-        el("div", { class: "eyebrow quiet", style: "padding: 14px 10px 6px", text: "Derived · " + derived.length }),
+        el("ul", { class: "list" }, model.runs.map((run) => el("li", {}, el("button", { type: "button", class: "row", "aria-current": String(run.attempt_id === state.run), onclick: () => v.onSelect(model, run.attempt_id) },
+          el("span", { class: "dot " + m.runDot(run), "aria-hidden": "true" }),
+          el("span", { class: "text" }, el("span", { class: "name", text: m.runName(project, run) }), el("span", { class: "sub", text: m.runLine(run, m.runName(project, run)) + (run.reads ? " · from " + m.runPhrase(project, run.reads.attempt, model) : "") })))))),
+        el("div", { class: "eyebrow quiet", style: "padding: 14px 10px 6px", text: "Made from it · " + derived.length }),
         el("ul", { class: "list" }, derived.map((other) => el("li", {}, el("button", { type: "button", class: "row", onclick: () => v.onSelect(other) },
-          el("span", { class: "dot " + m.modelDot(other), "aria-hidden": "true" }), el("span", { class: "text" }, el("span", { class: "name", text: other.label }), el("span", { class: "sub", text: (other.relation || "").replace(/_/g, " ") })))))));
+          el("span", { class: "dot " + m.modelDot(other), "aria-hidden": "true" }), el("span", { class: "text" }, el("span", { class: "name", text: other.label }), el("span", { class: "sub", text: m.difference(project, other) })))))));
       const strip = el("section", { class: "shelf-strip", "aria-label": "Plotset shelf" },
         el("div", { class: "lead" }, el("h2", { class: "serif", style: "font-size: 1.1rem" }, "Plotset ", el("em", { text: "shelf" })), el("div", { class: "muted", style: "font-size: var(--text-xs); margin-top: 4px", text: "Draw any plotset on the open model, or collect one from a project." })),
         m.detail.shelf(project, model, v));
@@ -180,7 +189,7 @@
     // A job that ended since the last look recorded a run: the project is read again.
     const ended = state.jobsKnown && settled(state.jobs) !== settled(jobs);
     state.jobs = jobs; state.jobsKnown = true;
-    if (ended) { try { state.project = await api("p/" + project.id); } catch (error) { /* shown on the next read */ } }
+    if (ended) { try { state.project = await load(project.id); } catch (error) { /* shown on the next read */ } }
     if (changed) draw();
     const now = running;
     if (now) state.watching = setTimeout(watch, 2000);
@@ -196,8 +205,8 @@
       state.project = null; state.collapsed = new Set(); state.expanded = new Set(); state.filter = ""; state.run = null; state.plotset = null;
       m.set(stage, el("div", { class: "home" }, el("div", { class: "skel", style: "height: 3rem; max-width: 24rem" }), el("div", { class: "skel", style: "height: 16rem" })));
       try {
-        state.project = await api("p/" + encodeURIComponent(pid));
-        state.scope = state.project.models.length > 40 ? "lineage" : "all";
+        state.project = await load(pid);
+        state.scope = state.project.models.length > 40 && state.project.edges.length ? "lineage" : "all";
         state.jobs = []; state.jobsKnown = false;
         watch();
         if (!state.commands) api(`p/${encodeURIComponent(pid)}/transform`).then((help) => { state.commands = help.commands; draw(); }).catch(() => {});

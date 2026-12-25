@@ -1,10 +1,10 @@
-// The project's lineage as a map: every model a node, every recorded or asserted derivation
-// an edge, laid out in layers from the roots. Models imported with their runs and never
-// derived from stand in a band below.
+// The project's lineage as a map: every model a node, every link between two an edge, laid out
+// in layers from the roots. A model that only keeps a fit's estimates is a small node on a
+// dotted line. Models with no link to another stand in a band below.
 "use strict";
 (function (m) {
   const { el } = m;
-  const W = 176, H = 58, GAP_X = 64, GAP_Y = 14, REM = 16;
+  const W = 176, H = 74, GAP_X = 64, GAP_Y = 14, REM = 16;
   const NS = "http://www.w3.org/2000/svg";
 
   function layout(project, g, shown) {
@@ -36,11 +36,13 @@
     return { at, width: Math.max(1, layers.length) * (W + GAP_X) - GAP_X, height: tall * (H + GAP_Y) - GAP_Y, linked };
   }
 
-  function node(model, view, style) {
-    return el("button", { type: "button", class: "node" + (model.selected ? " fit" : ""), style,
+  function node(project, model, view, style) {
+    const estimates = model.link && model.link.kind === "estimates";
+    return el("button", { type: "button", class: "node" + (model.selected ? " fit" : "") + (estimates ? " kept" : ""), style, title: m.difference(project, model),
       "aria-current": model.id === view.selected ? "true" : "false", onclick: () => view.onSelect(model) },
     el("span", { class: "name", text: model.label }),
-    el("span", { class: "sub", text: m.modelLine(model) }),
+    el("span", { class: "sub", text: m.difference(project, model) }),
+    estimates ? null : el("span", { class: "sub", text: m.runsSaid(model).replace(/^ · /, "") || "no run yet" }),
     model.selected && el("span", { class: "light", "aria-hidden": "true" }));
   }
 
@@ -73,16 +75,17 @@ ${lines}<g style="opacity: var(--glow)"><ellipse cx="470" cy="170" rx="188" ry="
       const x1 = from.x + W, y1 = from.y + H / 2, x2 = to.x, y2 = to.y + H / 2, bend = (x2 - x1) / 2;
       const path = document.createElementNS(NS, "path");
       path.setAttribute("d", `M${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`);
-      path.setAttribute("class", "edge" + (edge.capture === "recorded" ? "" : " loose"));
+      path.setAttribute("class", "edge" + (edge.kind === "estimates" ? " estimates" : edge.capture === "recorded" ? "" : " loose"));
       const title = document.createElementNS(NS, "title");
-      title.textContent = (edge.relation || "").replace(/_/g, " ") + " · " + (edge.capture || "unknown");
+      title.textContent = edge.kind === "estimates" ? "estimates of " + m.runPhrase(project, edge.attempt)
+        : ((edge.changes || []).join(", ") || (edge.relation || "").replace(/_/g, " ")) + " · " + (edge.capture || "unknown");
       path.append(title);
       svg.append(path);
     }
     canvas.append(svg);
     for (const model of linked) {
       const place = at.get(model.id);
-      const button = node(model, view, `left: ${place.x}px; top: ${place.y}px; width: ${W}px`);
+      const button = node(project, model, view, `left: ${place.x}px; top: ${place.y}px; width: ${W}px`);
       if (!keep.has(model.id)) button.style.opacity = "0.6";
       canvas.append(button);
     }
@@ -93,11 +96,12 @@ ${lines}<g style="opacity: var(--glow)"><ellipse cx="470" cy="170" rx="188" ry="
       m.tree.controls(view),
       linked.length ? el("div", {}, el("div", { class: "eyebrow", style: "margin-bottom: 10px", text: "Lineage" }),
         el("div", { class: "map-scroll", style: `max-height: ${Math.min(height + 24, 30 * REM)}px` }, canvas)) : null,
-      lone.length ? el("div", {}, el("div", { class: "eyebrow quiet", style: "margin-bottom: 10px", text: "Imported with their runs · lineage not recorded" }),
-        el("div", { class: "band" }, lone.map((model) => node(model, view)))) : null,
+      lone.length ? el("div", {}, el("div", { class: "eyebrow quiet", style: "margin-bottom: 10px", text: lone.every((model) => model.imported) ? "Imported, no recorded parent" : "Not linked to another model" }),
+        el("div", { class: "band" }, lone.map((model) => node(project, model, view)))) : null,
       !linked.length && !lone.length ? el("p", { class: "empty", text: "No model matches." }) : null,
       el("div", { class: "legend" },
-        el("span", {}, el("i"), "recorded"), el("span", {}, el("i", { class: "loose" }), "asserted or unknown"),
+        el("span", {}, el("i"), "change recorded by MANTRA"), el("span", {}, el("i", { class: "loose" }), "stated by a person, or unknown"),
+        el("span", {}, el("i", { class: "estimates" }), "a fit's estimates"),
         el("span", {}, el("span", { class: "dot fit", "aria-hidden": "true", style: "display: inline-block; margin-right: 6px" }), "selected by a decision")),
       el("span", { class: "spacer" }), sea());
   }

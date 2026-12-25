@@ -144,6 +144,11 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .row[aria-selected="true"] .name, .row[aria-current="true"] .name { font-weight: 600; }
 .row .sub { display: block; font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .text { min-width: 0; flex: 1; }
+.row.run { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+.row.run .name { font-weight: 400; font-size: var(--text-sm); }
+.explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-3); }
+.explain > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.explain .hint { font-size: var(--text-xs); color: var(--muted); margin: 0; }
 .twist { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 4px; font-size: 10px; }
 .twist:hover { background: var(--surface-2); color: var(--fg); }
 .more { color: var(--muted); font-size: var(--text-sm); }
@@ -156,10 +161,13 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .map-canvas svg { position: absolute; inset: 0; pointer-events: none; }
 .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .edge.loose { stroke-dasharray: 5 4; }
+.edge.estimates { stroke-dasharray: 1.5 4; stroke-linecap: round; stroke: var(--accent); }
 .node {
   position: absolute; width: 11rem; min-height: 3.6rem; text-align: left;
   padding: 10px 12px; border-radius: var(--radius-lg); background: var(--surface);
 }
+.node.kept { min-height: 2.8rem; padding: 7px 10px; }
+.node.kept .name { font-weight: 500; }
 .node:hover { background: var(--surface-2); }
 .node[aria-current="true"] { background: var(--accent-soft); outline: 1.5px solid var(--accent); }
 .node.fit { background: var(--fit-soft); }
@@ -171,6 +179,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; font-size: var(--text-sm); color: var(--muted); }
 .legend i { display: inline-block; width: 22px; border-top: 1.5px solid var(--muted); vertical-align: middle; margin-right: 6px; }
 .legend i.loose { border-top-style: dashed; }
+.legend i.estimates { border-top: 2px dotted var(--accent); }
 /* The light, as the trailer draws it: a small warm point, a pearl about eight times its
    radius, and a spill of light about thirty-six times, with the water around it. */
 .water { position: relative; height: 15rem; flex: none; margin: 0 calc(-1 * var(--space-5)); overflow: hidden; pointer-events: none; }
@@ -388,3 +397,6 @@ table.df-table td.df-bad input, table.df-table td.df-bad select { border-color: 
 .fig-work:has(> .fig-edit:not([hidden])) .df-grid { grid-template-columns: 1fr; }
 @media (max-width: 60rem) { .fig-work:has(> .fig-edit:not([hidden])) { grid-template-columns: 1fr; } }
 .fig-edit-bar > :first-child { margin-left: 0; }
+
+.origin { margin: 0; font-size: var(--text-md); }
+tr.is-run > * { background: var(--accent-soft); }
