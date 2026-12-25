@@ -511,7 +511,8 @@
       doc = null;
       m.set(node, el("div", { class: "skel", style: "min-height: 6rem" }));
       let key = null;
-      try { key = await contractFor(command, latest); } catch (error) { key = null; }
+      // A document that names no contract itself (a list of operations) is given its key.
+      try { key = options.key || await contractFor(command, latest); } catch (error) { key = null; }
       if (mine !== serial) return;
       if (!key) {
         const area = el("textarea", { class: "df-raw", spellcheck: "false", "aria-label": options.title || "Request" });

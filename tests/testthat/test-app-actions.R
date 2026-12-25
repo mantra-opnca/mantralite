@@ -108,7 +108,7 @@ test_that("a project is written through MANTRA's commands, and an unknown id nev
 
   # A recorded transform of this project, applied again under new ids, derives a child.
   help <- app_transform_help(workspace, pid)
-  expect_true("add_peripheral" %in% unlist(help$kinds))
+  expect_identical(help$examples[[1]]$text, "peripheral compartment added")
   operation <- gsub('"VP"', '"VP2"', gsub('"Q"', '"Q2"', help$examples[[1]]$json, fixed = TRUE), fixed = TRUE)
   derived <- app_transform(workspace, pid, base$id, operation, note = "a test", name = "test-child")
   expect_match(derived$code, "^mantra_project_transform\\(")
@@ -380,4 +380,45 @@ test_that("a figure's settings are changed by drawing its plot again, which supe
   # The other plots of the plotset were not drawn again.
   others <- Filter(function(entry) identical(entry$plotset, "to-edit") && !identical(entry$plot, figure$plot), figures)
   expect_false(any(vapply(others, function(entry) isTRUE(entry$superseded), TRUE)))
+})
+
+test_that("an imported model is given a parent as a person's statement, and never a circular one", {
+  skip_on_cran()
+  root <- fixture_store()
+  workspace <- app_workspace(root)
+  pid <- workspace$projects[[1]]$id
+  models <- app_project_payload(workspace, pid)$tree$models
+  named <- function(models, name) Filter(function(model) identical(model$label, name), models)[[1]]
+  code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)
+  golden <- named(models, "golden")
+  base <- named(models, "base")
+  expect_true(golden$imported)
+  expect_identical(code_of(app_set_parent(workspace, pid, "rev:none", base$id)), "UNKNOWN_ID")
+  expect_identical(code_of(app_set_parent(workspace, pid, golden$id, golden$id)), "BAD_PARENT")
+  expect_identical(code_of(app_set_parent(workspace, pid, base$id, golden$id)), "HAS_ORIGIN")
+
+  done <- app_set_parent(workspace, pid, golden$id, base$id, note = "refitted elsewhere")
+  after <- named(app_project_payload(workspace, pid)$tree$models, "golden")
+  expect_identical(after$parent, base$id)
+  expect_identical(after$link$capture, "asserted")
+  expect_identical(after$link$note, "refitted elsewhere")
+  expect_setequal(unlist(after$revisions), c(unlist(golden$revisions), done$revision))
+  expect_identical(after$runs, golden$runs)
+  # The other model, already an ancestor of nothing imported, cannot be given its own child.
+  other <- Filter(function(model) isTRUE(model$imported), app_project_payload(workspace, pid)$tree$models)[[1]]
+  app_transform(workspace, pid, other$id, '{"kind": "json_patch", "patch": [{"op": "replace", "path": "/scientific_model/id", "value": "renamed"}]}', name = "child")
+  child <- named(app_project_payload(workspace, pid)$tree$models, "child")
+  expect_identical(code_of(app_set_parent(workspace, pid, other$id, child$id)), "BAD_PARENT")
+})
+
+test_that("a list of operations is a contract of its own, checked against the model it changes", {
+  skip_on_cran()
+  root <- fixture_store()
+  workspace <- app_workspace(root)
+  pid <- workspace$projects[[1]]$id
+  base <- Filter(function(model) identical(model$label, "base"), app_project_payload(workspace, pid)$tree$models)[[1]]
+  check <- function(text) app_document_check(workspace, "transform-operations", text, pid, base$id)
+  expect_true(check('[{"kind": "set_initial", "parameter": "CL", "value": 9.5}]')$passed)
+  expect_false(check('[{"kind": "set_initial", "parameter": "NOT_THERE", "value": 9.5}]')$passed)
+  expect_false(check('[{"kind": "set_initial"}]')$passed)
 })

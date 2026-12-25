@@ -139,6 +139,36 @@ app_transform <- function(workspace, pid, revision, operations, note = NULL, nam
     note = note, name = name))
 }
 
+# A person's statement of the model an imported one came from. The bytes are recorded again as
+# transformed from the parent, captured as asserted: MANTRA keeps the import as it was, and the
+# two revisions are one model, being the same bytes.
+app_set_parent <- function(workspace, pid, revision, parent, note = NULL) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Setting a model's parent")
+  revisions <- app_ids(app_listing(workspace, project)$revisions, "revision_id")
+  app_known(revision, revisions, "model")
+  app_known(parent, revisions, "model")
+  note <- app_text(note, "A note", required = FALSE)
+  tree <- app_project_payload(workspace, pid)$tree
+  model_of <- function(id) Filter(function(model) id %in% unlist(model$revisions), tree$models)[[1]]
+  child <- model_of(revision)
+  above <- model_of(parent)
+  if (!isTRUE(child$imported)) app_stop(409L, "HAS_ORIGIN", "Only an imported model with no recorded parent is given one.")
+  # A model made from the child, by any link, cannot also be what the child came from.
+  below <- child$id
+  repeat {
+    more <- unique(c(below, unlist(lapply(tree$links, function(link) if (link$from %in% below) link$to))))
+    if (length(more) == length(below)) break
+    below <- more
+  }
+  if (above$id %in% below) app_stop(400L, "BAD_PARENT", "A model cannot come from itself or from a model made from it.")
+  path <- app_object_path(project, app_revision_entry(workspace, project, revision)$model$digest$hex, "model")
+  recorded <- unclass(app_quiet(mantra_project_add_model(path, project$path, from = above$id, note = note, progress = FALSE)))
+  list(revision = recorded$revision_id, code = paste(
+    r_call("mantra_project_extract", revision, project$path, model_file = "model.json"),
+    r_call("mantra_project_add_model", "model.json", project$path, from = above$id, note = note), sep = "\n"))
+}
+
 app_compare <- function(workspace, pid, reference, candidates, note = NULL, name = NULL) {
   project <- app_project(workspace, pid)
   app_need_cli("Comparing runs")
@@ -208,22 +238,19 @@ app_figure_status <- function(workspace, pid, figure, to, note = NULL) {
   list(figure = recorded, code = r_call("mantra_project_figure_status", figure, project$path, to, note = note))
 }
 
-# The operations `mantra project transform` names in its own description, and the operations
-# this project's revisions already record, as starting points.
+# The operations this project's revisions already record, as starting points for a change, and
+# the commands a run can be of. The operations themselves are MANTRA's `transform-operations`
+# contract, which the page draws as a form.
 app_transform_help <- function(workspace, pid) {
   project <- app_project(workspace, pid)
-  entry <- tryCatch(command_entry("project transform"), error = function(error) NULL)
-  about <- paste(unlist(entry[c("about", "long_about", "help", "description")]), collapse = " ")
-  kinds <- unique(regmatches(about, gregexpr("`[a-z_]+`", about))[[1]])
-  kinds <- setdiff(gsub("`", "", kinds), c("transformed_from", "recorded", "json_patch"))
   examples <- list()
   if (mantra_cli_available()) {
     for (revision in app_listing(workspace, project)$revisions) {
       for (operation in revision$derivation$operations) {
-        examples[[length(examples) + 1L]] <- list(kind = operation$kind,
+        examples[[length(examples) + 1L]] <- list(kind = operation$kind, text = app_operation_text(operation),
           json = as.character(jsonlite::toJSON(operation, auto_unbox = TRUE, digits = NA, pretty = TRUE)))
       }
     }
   }
-  list(kinds = as.list(kinds), examples = examples, about = about, commands = as.list(app_step_commands))
+  list(examples = examples, commands = as.list(app_step_commands))
 }

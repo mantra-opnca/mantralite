@@ -445,6 +445,9 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("post", "api/v1/p/<pid>/transform", function(request, response, pid, body) {
       app_transform(workspace, pid, field(body, "revision"), field(body, "operations"), field(body, "note"), field(body, "name"))
     }),
+    list("post", "api/v1/p/<pid>/parent", function(request, response, pid, body) {
+      app_set_parent(workspace, pid, field(body, "revision"), field(body, "parent"), field(body, "note"))
+    }),
     list("post", "api/v1/p/<pid>/submit", function(request, response, pid, body) {
       app_submit(workspace, pid, field(body, "revision"), field(body, "view"), field(body, "command"),
         field(body, "name"), field(body, "args"), field(body, "fit"), field(body, "request"), field(body, "uncertainty"))

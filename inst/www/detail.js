@@ -177,19 +177,37 @@
       });
   }
   async function derive(project, model, view) {
-    let help = { kinds: [], examples: [] };
-    try { help = await api(`p/${project.id}/transform`); } catch (error) { /* the form still takes JSON */ }
-    const operations = el("textarea", { required: true, spellcheck: "false", placeholder: '{"kind": "set_initial", …}' });
-    const name = nameField(model.label + "-child"), note = el("input", { type: "text", autocomplete: "off" });
+    let help = { examples: [] };
+    try { help = await api(`p/${project.id}/transform`); } catch (error) { /* the form needs no examples */ }
+    const examples = help.examples.filter((example, index, all) => all.findIndex((other) => other.json === example.json) === index);
+    const name = nameField(model.label + "-2"), note = el("input", { type: "text", autocomplete: "off" });
+    const box = m.requestBox({ title: "Changes", key: "transform-operations", text: '[{"kind": "set_initial"}]', project: project.id, revision: model.id });
     m.form("Change " + model.label, "MANTRA makes a new model with the changes and records what they were. It refuses a result that does not compile or that changes nothing. " + model.label + " stays as it is.",
-      [m.field("Operations (JSON)", operations, help.kinds.length ? "Operations MANTRA names: " + help.kinds.join(", ") + "." : null),
-        help.examples.length ? el("div", { class: "actions" }, el("span", { class: "muted", text: "Recorded in this project:" }),
-          help.examples.filter((example, index, all) => all.findIndex((other) => other.json === example.json) === index).map((example) => el("button", { type: "button", class: "btn small", text: example.kind, onclick: () => { operations.value = example.json; } }))) : null,
-        m.field("Name", name, "A ref for the new model. Optional."), m.field("Note", note)],
+      el("div", { class: "df-request" },
+        el("div", { class: "df-grid" }, m.field("Name", name, "What the new model is called in the tree. Optional."), m.field("Note", note, "Why the change was made. Optional.")),
+        el("h3", { class: "eyebrow", text: "Changes, applied in order" }),
+        examples.length ? el("div", { class: "actions" }, el("span", { class: "muted", text: "Already made in this project:" }),
+          examples.slice(0, 8).map((example) => el("button", { type: "button", class: "btn small", text: example.text, onclick: () => box.load("[" + example.json + "]") }))) : null,
+        box.node),
       "Make the model", async () => {
-        const done = await api(`p/${project.id}/transform`, { revision: model.id, operations: operations.value, name: name.value, note: note.value });
+        const done = await api(`p/${project.id}/transform`, { revision: model.id, operations: box.text(), name: name.value, note: note.value });
         view.onChanged(done.revision.revision_id);
-        return { message: "Recorded " + done.revision.revision_id.slice(0, 16) + ".", code: done.code };
+        return { message: "Made " + (name.value || done.revision.revision_id.slice(0, 16)) + ". It is listed under " + model.label + ".", code: done.code };
+      });
+  }
+  // An imported model with no recorded parent, given one by the person who knows it.
+  function setParent(project, model, view) {
+    const g = m.graph(project), below = new Set([model.id]), queue = [model.id];
+    while (queue.length) for (const next of g.down.get(queue.pop()) || []) if (!below.has(next)) { below.add(next); queue.push(next); }
+    const from = el("select", { required: true }, el("option", { value: "", text: "choose a model" }),
+      project.models.filter((other) => !below.has(other.id)).map((other) => el("option", { value: other.id, text: other.label })));
+    const note = el("input", { type: "text", autocomplete: "off", placeholder: "WT on CL and V, sex on CL" });
+    m.form("Where " + model.label + " came from", "The project has no record of this, so what you say here is kept as your statement: the link is drawn dashed, and MANTRA records it as asserted. It cannot be taken back from the project.",
+      [m.field("It was made from", from), m.field("What changed", note, "Shown beside the model in the tree. Optional.")],
+      "Record", async () => {
+        const done = await api(`p/${project.id}/parent`, { revision: model.id, parent: from.value, note: note.value });
+        view.onChanged(done.revision);
+        return { message: model.label + " is now listed under " + from.selectedOptions[0].text + ".", code: done.code };
       });
   }
   function newComparison(project, model, view) {
@@ -253,6 +271,7 @@
         act("Change this model", "Makes a new model beside this one: a branch of the tree. This one stays as it is.", () => derive(project, model, view)),
         fitted ? act("Keep a fit's estimates", "Makes this model again with the estimates as its values, listed under the fit: where a next fit or a change can start.", () => keepEstimates(project, model, view)) : null,
         fitted && projectFits(project).length > 1 ? act("Compare runs", "Checks that fits can be compared, then ranks them. A decision is recorded on a comparison.", () => newComparison(project, model, view), true) : null,
+        model.imported && project.models.length > 1 ? act("Set parent", "Says which model this imported one was made from, so it takes its place in the tree.", () => setParent(project, model, view)) : null,
         act("Add data", "A CSV, for this project's runs to use.", () => addData(project, view), true)),
       jobs.length ? el("div", { class: "jobs", role: "status" }, jobs.map((job) => el("div", { class: "job" },
         el("span", { class: "dot fit", "aria-hidden": "true" }), el("b", { text: job.id }),
