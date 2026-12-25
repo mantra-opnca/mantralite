@@ -34,6 +34,63 @@
 
   // ---- What the page asks MANTRA to write ----
   function nameField(placeholder) { return el("input", { type: "text", placeholder, pattern: "[A-Za-z0-9][A-Za-z0-9._\\-]*", autocomplete: "off" }); }
+  // A data view in a choice: its name, how many subjects, and that it was drawn where it was.
+  function viewLabel(entry) {
+    return (entry.names[0] || entry.id.slice(0, 17)) + (entry.subjects ? ` · ${entry.subjects} subjects` : "") + (entry.origin === "generated" ? " · virtual population" : "");
+  }
+  const NEW_POPULATION = "new-population";
+  const newPopulationOption = () => el("option", { value: NEW_POPULATION, text: "new population…" });
+  // The project as it stands after something was added to it, for a form opened next.
+  async function again(project, model) {
+    const fresh = m.relate(await api("p/" + encodeURIComponent(project.id)));
+    return [fresh, m.modelOf(fresh, model.id)];
+  }
+  // Events no data drive: arms, doses, samples and covariates, drawn by MANTRA from a request.
+  // `then` is what the person was doing: it is offered again with the new population chosen.
+  async function newPopulation(project, model, view, options) {
+    const then = options && options.then;
+    const name = nameField("virtual"); name.required = true;
+    const from = el("select", {}, el("option", { value: "", text: "nothing" }), project.views.map((entry) => el("option", { value: entry.id, text: viewLabel(entry) })));
+    let request = options && options.request, start = {};
+    if (!request) {
+      try { start = await api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/population`); request = start.request; } catch (error) { request = ""; }
+    }
+    from.value = (options && options.resample) || start.resample_from || "";
+    const box = m.requestBox({ title: "Population", key: "virtual-population-request", text: request, project: project.id, revision: model.id });
+    const data = start.data && project.views.find((entry) => entry.id === start.data);
+    m.form("Virtual population for " + model.label, "MANTRA draws the subjects from what is declared here: their doses, their samples, and a value of each covariate. The project keeps the events with this request and a report of what was drawn, as data any run can use.",
+      el("div", { class: "df-request" }, el("div", { class: "df-grid" }, m.field("Name of the population", name, "Runs name the data by this."),
+        m.field("Resample covariates from", from, "Used by covariates whose source is resampled: whole subjects of this data, drawn with replacement.")),
+        data ? el("p", { class: "hint", text: `Started from ${viewLabel(data)}: its units, and its first subject's first dose and sampling times. Change what differs.` }) : null,
+        el("p", { class: "hint", text: "A sample here is a time to predict at. A simulation gives it a simulated observation, which an envelope or a VPC draws, only where the sampling has a placeholder value; a placeholder is nobody's measurement, so never fit such data." }), box.node),
+      "Draw the population", async () => {
+        const task = await api(`p/${project.id}/population`, { revision: model.id, request: box.text(), name: name.value, resample: from.value });
+        const done = await m.wait(task, () => {});
+        view.onChanged();
+        const open = async (action) => { const [fresh, same] = await again(project, model); action(fresh, same); };
+        return { message: `Added ${done.name}: ${done.subjects} subjects, seed ${done.seed}.`, code: done.code,
+          node: el("div", { class: "df-request" }, drawnTable(done),
+            el("div", { class: "actions" }, el("button", { type: "button", class: "btn", text: then ? then.label : "Simulate on it",
+              onclick: () => (then ? then.run(done.view) : open((fresh, same) => submitRun(fresh, same, view, { command: "simulate", view: done.view }))) }))) };
+      });
+  }
+  // What was drawn of each covariate, over everybody and by arm: MANTRA's report, as a table.
+  function drawnTable(done) {
+    if (!done.covariates.length) return el("p", { class: "hint", text: "The population has no covariates." });
+    const number = (value) => (value === undefined ? "" : m.significant(value, 3));
+    return el("div", { class: "table-wrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Covariate", "Arm", "Level", "Subjects", "Mean", "SD", "Minimum", "Median", "Maximum"].map((head, index) => el("th", { scope: "col", class: index > 2 ? "num" : null, text: head })))),
+      el("tbody", {}, done.covariates.map((row) => el("tr", {}, el("th", { scope: "row", class: "name", text: row.covariate }), el("td", { text: row.arm || "all" }), el("td", { text: row.level || "" }),
+        el("td", { class: "num", text: row.count === undefined ? row.values : row.count }), [row.mean, row.sd, row.minimum, row.median, row.maximum].map((value) => el("td", { class: "num", text: number(value) })))))));
+  }
+  // The request of a population the project holds, with what it drew.
+  async function showPopulation(project, model, view, entry) {
+    let kept;
+    try { kept = await api(`p/${project.id}/view/${encodeURIComponent(entry.id)}/population`); } catch (error) { view.onChanged(null, error.message); return; }
+    m.form(entry.names[0] || entry.id.slice(0, 17), `${kept.subjects} subjects and ${kept.records} records, drawn with seed ${kept.seed}.`,
+      el("div", { class: "df-request" }, drawnTable(kept), el("details", {}, el("summary", { class: "muted", text: "The request it was drawn from" }), el("pre", { class: "code", text: kept.request }))),
+      "Start another from it", async () => { await newPopulation(project, model, view, { request: kept.request }); return {}; });
+  }
   function submitRun(project, model, view, preset) {
     const command = el("select", {}, (view.commands || ["fit"]).map((name) => el("option", { value: name, text: "mantra " + name })));
     const used = new Set(model.runs.filter((run) => run.execution_state !== "failed").map((run) => run.view_id));
@@ -41,7 +98,13 @@
     const uses = (entry) => (used.has(entry.id) ? 1000 : 0) + project.runs.filter((run) => run.view_id === entry.id).length;
     const views = [...project.views].sort((a, b) => uses(b) - uses(a));
     const data = el("select", {}, views.map((entry) => el("option", { value: entry.id,
-      text: (entry.names[0] || entry.id.slice(0, 17)) + (used.has(entry.id) ? " · used by this model's runs" : uses(entry) ? ` · used by ${uses(entry)} runs` : "") })));
+      text: viewLabel(entry) + (used.has(entry.id) ? " · used by this model's runs" : uses(entry) ? ` · used by ${uses(entry)} runs` : "") })), newPopulationOption());
+    if (preset && preset.view) data.value = preset.view;
+    data.onchange = () => {
+      if (data.value !== NEW_POPULATION) return;
+      const doing = command.value, asking = requestField.hidden ? "" : request.text();
+      newPopulation(project, model, view, { then: { label: "Go on with mantra " + doing, run: async (chosen) => { const [fresh, same] = await again(project, model); submitRun(fresh, same, view, { command: doing, request: asking, view: chosen }); } } });
+    };
     const name = nameField("fit-" + model.label); name.required = true;
     const args = el("input", { type: "text", placeholder: "--max-iterations 50", autocomplete: "off" });
     // A simulation of the fitted model reads a fit of this model; without one it is run at the
@@ -272,7 +335,8 @@
         fitted ? act("Keep a fit's estimates", "Makes this model again with the estimates as its values, listed under the fit: where a next fit or a change can start.", () => keepEstimates(project, model, view)) : null,
         fitted && projectFits(project).length > 1 ? act("Compare runs", "Checks that fits can be compared, then ranks them. A decision is recorded on a comparison.", () => newComparison(project, model, view), true) : null,
         model.imported && project.models.length > 1 ? act("Set parent", "Says which model this imported one was made from, so it takes its place in the tree.", () => setParent(project, model, view)) : null,
-        act("Add data", "A CSV, for this project's runs to use.", () => addData(project, view), true)),
+        act("Add data", "A CSV, for this project's runs to use.", () => addData(project, view), true),
+        act("Virtual population", "Subjects, doses, samples and covariates drawn from what you declare, to simulate on without data.", () => newPopulation(project, model, view), true)),
       jobs.length ? el("div", { class: "jobs", role: "status" }, jobs.map((job) => el("div", { class: "job" },
         el("span", { class: "dot fit", "aria-hidden": "true" }), el("b", { text: job.id }),
         el("span", { class: "muted", text: job.state + (job.last ? " · " + job.last : "") + (job.elapsed ? " · " + job.elapsed : "") }), el("span", { class: "spacer" }),
@@ -298,6 +362,9 @@
         el("div", { class: "side" }, el("dl", { class: "facts" },
           fact("Model", model.model_id), fact("Origin", (model.origin || "").replace(/_/g, " ") + " · " + (model.capture || "unknown")),
           made.length ? fact("Made from it", made.flatMap((other, index) => (index ? [", ", open(other)] : [open(other)]))) : null,
+          project.views.length ? fact("Data of the project", el("div", {}, project.views.map((entry) => el("div", {}, entry.origin === "generated"
+            ? el("a", { href: "#", title: "What was drawn, and the request it was drawn from", text: viewLabel(entry), onclick: (event) => { event.preventDefault(); showPopulation(project, model, view, entry); } })
+            : viewLabel(entry) + (entry.origin === "bound" ? " · from a CSV" : ""))))) : null,
           model.note ? fact("Note", model.note) : null, fact("Recorded", (model.recorded_at || "").replace("T", " ").replace("Z", "")),
           fact(model.revisions.length > 1 ? "Revisions, all the same model" : "Revision", el("span", { class: "mono" }, model.revisions.map((id) => el("div", { text: id.slice(0, 16) }))))))));
   }
@@ -985,7 +1052,12 @@
     const mine = kept.designs.filter((design) => model.revisions.includes(design.revision));
     const holder = el("div", { class: "sampling" });
     const population = el("select", {}, project.views.map((entry) => el("option", { value: entry.id,
-      text: (entry.names[0] || entry.id.slice(0, 17)) + (entry.subjects ? ` · ${entry.subjects} subjects, ${entry.records} records` : "") })));
+      text: viewLabel(entry) + (entry.subjects ? `, ${entry.records} records` : "") })), newPopulationOption());
+    population.onchange = () => {
+      if (population.value !== NEW_POPULATION) return;
+      population.selectedIndex = 0;
+      newPopulation(project, model, view, { then: { label: "Decide on it", run: (chosen) => { view.onDesignDraft(chosen, request.text()); document.getElementById("lightbox").close(); view.onChanged(); } } });
+    };
     if (view.designView) population.value = view.designView;
     const request = m.requestBox({ title: "Decision request", text: view.designRequest || start.request, project: project.id, revision: model.id,
       onChange: (text) => view.onDesignDraft(population.value, text) });

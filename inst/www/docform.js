@@ -149,7 +149,7 @@
         el("span", { class: "chip " + (report.passed ? "sea" : "bad"), text: report.passed ? "MANTRA accepts this document" : "Not yet a document MANTRA accepts" }),
         report.layers.filter((layer) => layerNames[layer.layer]).map((layer) => el("span", { class: "df-layer " + layer.state, title: layer.reason || null,
           text: layerNames[layer.layer] + (layer.state === "passed" ? " ✓" : layer.state === "failed" ? " ✗" : " –") })),
-        loose.length ? el("ul", { class: "bad-text" }, loose.slice(0, 8).map((line) => el("li", { text: line }))) : null);
+        loose.length ? el("ul", { class: report.passed ? "muted" : "bad-text" }, loose.slice(0, 8).map((line) => el("li", { text: line }))) : null);
       if (options.onChecked) options.onChecked(report.passed);
     }
 

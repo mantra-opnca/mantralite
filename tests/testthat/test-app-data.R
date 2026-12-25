@@ -88,3 +88,74 @@ test_that("the plotset that comes with the package is on the shelf and is not wr
   expect_identical(names(template$slots), "simulation")
   expect_identical(template$plotset$schema_version, "mantra.plotset/v1alpha1")
 })
+
+test_that("a virtual population is drawn by MANTRA and is a data view of the project", {
+  skip_on_cran()
+  root <- fixture_store()
+  workspace <- app_workspace(root)
+  pid <- workspace$projects[[1]]$id
+  path <- workspace$projects[[1]]$path
+  model_path <- file.path(Sys.getenv("MANTRA_ROOT", path.expand("~/mantra")), "fixtures", "neural_hybrid_ode.model.json")
+  skip_if_not(file.exists(model_path))
+  recorded <- unclass(mantra_project_add_model(model_path, path, name = "reads-covariates", progress = FALSE))
+  revision <- recorded$revision_id
+  code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)
+
+  # The start names every covariate the model reads, and gives no law it cannot know.
+  start <- app_population_start(workspace, pid, revision)
+  request <- jsonlite::fromJSON(start$request, simplifyVector = FALSE)
+  ids <- vapply(request$covariates, function(entry) entry$declaration$id, "")
+  expect_true("RENAL" %in% ids)
+
+  base <- Filter(function(model) identical(model$label, "base"), app_project_payload(workspace, pid)$tree$models)[[1]]
+  request <- jsonlite::fromJSON(app_population_start(workspace, pid, base$id)$request, simplifyVector = FALSE)
+  request$arms[[1]]$subjects <- 12L
+  weight <- list(declaration = list(id = "WT", value = list(type = "numeric", unit = "kg", lower = 30, upper = 150),
+    missingness = list(policy = "forbidden")), source = list(kind = "log_normal", median = 70, log_sd = 0.2))
+  request$covariates <- list(weight)
+  text <- function(request) as.character(jsonlite::toJSON(request, auto_unbox = TRUE, digits = NA))
+  expect_true(app_document_check(workspace, "virtual-population-request", text(request), pid, base$id)$passed)
+
+  drawn <- app_population(workspace, pid, base$id, text(request), "virtual")
+  view <- Filter(function(view) identical(view$id, drawn$view), app_project_payload(workspace, pid)$views)[[1]]
+  expect_equal(view$subjects, 12)
+  expect_identical(view$origin, "generated")
+  expect_equal(drawn$subjects, 12)
+  expect_true("WT" %in% vapply(drawn$covariates, function(row) row$covariate, ""))
+  expect_match(drawn$code, "mantra_generate_events(", fixed = TRUE)
+  expect_identical(code_of(app_population(workspace, pid, base$id, text(request), "virtual")), "VIEW_EXISTS")
+
+  # One seed gives the same events; another gives others.
+  digest <- function(id) app_view_entry(workspace, workspace$projects[[1]], id)$effective$digest$hex
+  again <- app_population(workspace, pid, base$id, text(request), "virtual-again")
+  expect_identical(digest(again$view), digest(drawn$view))
+  request$seed <- 99L
+  other <- app_population(workspace, pid, base$id, text(request), "virtual-other")
+  expect_false(identical(digest(other$view), digest(drawn$view)))
+  kept <- app_population_recorded(workspace, pid, drawn$view)
+  expect_equal(jsonlite::fromJSON(kept$request)$seed, 1)
+  expect_identical(kept$covariates, drawn$covariates)
+
+  # A covariate the model reads and the request does not give, in MANTRA's words.
+  request$covariates <- NULL
+  refusal <- tryCatch(app_population(workspace, pid, revision, text(request), "without"), mantra_app_refusal = identity)
+  expect_identical(refusal$code, "POPULATION_FAILED")
+  expect_match(conditionMessage(refusal), "RENAL|covariate|endpoint")
+
+  # Resampling reads a view the project lists, and no other.
+  weight$source <- list(kind = "resampled")
+  request$covariates <- list(weight)
+  expect_identical(code_of(app_population(workspace, pid, base$id, text(request), "resampled", resample = "view:none")), "UNKNOWN_ID")
+  whole <- app_population(workspace, pid, base$id, text(request), "resampled", resample = drawn$view)
+  expect_equal(whole$subjects, 12)
+})
+
+test_that("the covariates a model reads are found by every operation that names one", {
+  model <- list(a = list(op = "covariate", id = "WT"),
+    b = list(list(op = "categorical_covariate_equals", id = "SEX", value = "M"), list(op = "fixed", id = "CL")),
+    c = list(covariate = "SITE"))
+  read <- mantralite:::app_model_covariates(model)
+  expect_setequal(names(read), c("WT", "SEX", "SITE"))
+  expect_identical(read$SEX, list("M"))
+  expect_length(read$WT, 0L)
+})

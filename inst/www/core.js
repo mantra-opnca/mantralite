@@ -75,6 +75,7 @@ window.mantra = (function () {
         const done = await run();
         status.textContent = done.message || "Recorded.";
         if (done.code) { code.hidden = false; code.textContent = done.code; }
+        if (done.node) code.before(done.node);
         submit.remove();
       } catch (error) { status.className = "bad-text"; status.textContent = error.message; submit.disabled = false; }
     };

@@ -414,6 +414,18 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("post", "api/v1/p/<pid>/bind", function(request, response, pid, body) {
       app_bind(workspace, pid, field(body, "source"), field(body, "binding"), field(body, "name"))
     }),
+    list("get", "api/v1/p/<pid>/rev/<revision>/population", function(request, response, pid, revision) {
+      app_population_start(workspace, pid, utils::URLdecode(revision))
+    }),
+    list("get", "api/v1/p/<pid>/view/<view>/population", function(request, response, pid, view) {
+      app_population_recorded(workspace, pid, utils::URLdecode(view))
+    }),
+    list("post", "api/v1/p/<pid>/population", function(request, response, pid, body) {
+      project <- app_project(workspace, pid)
+      app_need_cli("Drawing a virtual population")
+      app_job_start(workspace, "Drawing a virtual population", "app_population",
+        list(pid, field(body, "revision"), field(body, "request"), field(body, "name"), field(body, "resample")), project = project$id)
+    }),
     list("get", "api/v1/p/<pid>/rev/<revision>/uncertainty-sources", function(request, response, pid, revision) {
       app_uncertainty_sources(workspace, pid, utils::URLdecode(revision))
     }),

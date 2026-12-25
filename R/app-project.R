@@ -169,7 +169,8 @@ app_project_payload <- function(workspace, pid) {
       figures = app_figure_summaries(listing$figures),
       views = lapply(listing$views, function(view) {
         list(id = view$view_id, names = as.list(names_of[[view$view_id]]),
-          subjects = view$effective$subject_count, records = view$effective$record_count)
+          subjects = view$effective$subject_count, records = view$effective$record_count,
+          origin = app_view_origin(app_view_data(listing, view)))
       })
     )
   })

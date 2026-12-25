@@ -7,7 +7,17 @@
   used.
 * `mantra_parameters()` reads the parameter estimates of a fit, uncertainty or SIR result as a
   data frame, and `mantra_table()` formats a result with 'flextable'.
-* `mantra_app()` opens a browser application for reading a model, a fit and a run bundle.
+* `mantra_app()` opens a browser application for a directory of MANTRA projects, and for a model,
+  a fit and a run bundle.
+    * A project is one tree: a run is listed under its model or under the run it read, a fit's kept
+      estimates under that fit, and a changed model under the model it was made from, with what
+      changed. Revisions of the same bytes are one model.
+    * An imported model can be given the parent a person says it had, recorded as asserted.
+    * A change to a model is a form over MANTRA's operations, checked against the model.
+    * A plotset is recorded once and drawn on any run. A change to one run's figures leaves the
+      others.
+    * A virtual population is drawn by MANTRA from a request and added to the project as data.
+    * Projects are found by `mantra project find`, so listing them needs the executable.
 * A run bundle names `mantralite`, its version and the R call as its frontend.
 * A command's status, warnings and error message come from the outcome record MANTRA writes, and
   compatibility from the build's command surface, which `mantra_cli_info()` shows with its commit.
