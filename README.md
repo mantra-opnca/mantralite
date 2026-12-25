@@ -65,7 +65,8 @@ the ones this package was generated from is used, with one warning naming the di
 - `mantra_cli_info()` names the build found. A build whose commands and arguments are not the ones
   this package was generated from is used, and the commands that differ are named once per session.
 - `mantra_solver(device = "cuda")` is passed to the executable, which computes on the device or
-  says why it cannot. The native package has no device back end and always refuses it.
+  says why it cannot. The result's `device` attribute, also printed, says how much the device
+  computed. The native package has no device back end and always refuses it.
 
 Differences in behaviour are declared in `tools/check-parity.R` (`lite_behaviours`), each held by a
 test in `tests/testthat/test-disparities.R`.

@@ -7,7 +7,7 @@ test_that("the outcome record and the exit status give success, failure or error
   record <- '{"status": "%s", "failures": {}, "warnings": ["one\\n  and its second line", "two"], "error": []}'
   ok <- outcome(sprintf(record, "success"), 0L)
   expect_identical(ok, list(status = "success",
-    warnings = list("one\n  and its second line", "two"), error = NULL))
+    warnings = list("one\n  and its second line", "two"), error = NULL, device = NULL))
   expect_identical(outcome(sprintf(record, "partial"), 0L)$status, "success")
   # A run bundle whose status is `failed` exits with 0, and the native package keeps its report.
   expect_identical(outcome(sprintf(record, "failure"), 0L)$status, "success")

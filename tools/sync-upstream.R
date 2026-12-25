@@ -23,7 +23,23 @@ if (!file.exists(file.path(upstream, "DESCRIPTION"))) {
 # change upstream that removes the text a substitution relies on is noticed here.
 substitutions <- list(
   "R/invoke.R" = list(
-    c('utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")')
+    c('utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")'),
+    # What a device computed (`lite_behaviours`, check-parity.R), from the outcome record: on
+    # every kind of result, and printed. The native package never has one.
+    c("argv = args[-1]))", "argv = args[-1], device = result$device))"),
+    c("    argv = args[-1]\n  )", "    argv = args[-1],\n    device = result$device\n  )"),
+    c("#'   when a bundle was written, `bundle` (its manifest).",
+      paste0(
+        "#'   when a bundle was written, `bundle` (its manifest). A run on a device\n",
+        "#'   (`mantra_solver(device = \"cuda\")`) also has `device`: its `name`, `items_on_device`, the\n",
+        "#'   `items_on_host` by reason, and the seconds it took to start and to solve."
+      )),
+    c("  bundle <- attr(x, \"bundle\")\n",
+      paste0(
+        "  device <- device_line(attr(x, \"device\"))\n",
+        "  if (!is.null(device)) cat(\"  device:\", device, \"\\n\")\n",
+        "  bundle <- attr(x, \"bundle\")\n"
+      ))
   ),
   "R/document.R" = list(),
   "R/model_map.R" = list(),

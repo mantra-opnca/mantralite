@@ -37,7 +37,7 @@ lite_behaviours <- list(
   list(
     where = c("mantra_solver", "device"),
     native = "`device = \"cuda\"` is always refused: the package has no device back end",
-    lite = "`device = \"cuda\"` is passed on, and refused only when the executable refuses it",
+    lite = "`device = \"cuda\"` is passed on, and refused only when the executable refuses it; the result's `device` attribute says what the device computed",
     test = "a device is refused only by the executable"
   )
 )

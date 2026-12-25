@@ -48,7 +48,8 @@ read_new_lines <- function(path, offset) {
 #
 # Returns `status` as the in-process library gives it: `error`, `failure` (the command ran and
 # exits with status 1, such as a bundle that does not verify) or `success`; the `warnings`; and
-# the `error` message, its causes on one line.
+# the `error` message, its causes on one line; and `device`, what a device computed of the run,
+# when one was asked for and opened.
 read_outcome <- function(path, exit_status) {
   if (!file.exists(path)) {
     how <- if (is.na(exit_status)) {
@@ -67,7 +68,19 @@ read_outcome <- function(path, exit_status) {
       error = paste(unlist(record$error), collapse = ": ")))
   }
   list(status = if (identical(exit_status, 0L)) "success" else "failure",
-    warnings = record$warnings, error = NULL)
+    warnings = record$warnings, error = NULL, device = record$device)
+}
+
+# What a device computed, on one line: how many of the items, and why the others were not.
+device_line <- function(device) {
+  if (is.null(device)) return(NULL)
+  host <- unlist(device$items_on_host)
+  line <- sprintf("%s, %d of %d items", device$name, device$items_on_device,
+    device$items_on_device + sum(host))
+  if (length(host)) {
+    line <- paste0(line, "; on the host: ", paste0(host, " (", names(host), ")", collapse = ", "))
+  }
+  line
 }
 
 # Runs `args` (`mantra` first) with the installed executable and returns, as JSON, the outcome,
@@ -159,8 +172,9 @@ rust_run <- function(args, version, call, progress = NULL) {
       status = outcome$status,
       stdout = if (is.null(stdout)) list() else list(stdout),
       warnings = as.list(outcome$warnings),
-      error = outcome$error
+      error = outcome$error,
+      device = outcome$device
     ),
-    auto_unbox = TRUE, null = "null"
+    auto_unbox = TRUE, null = "null", digits = NA
   ))
 }

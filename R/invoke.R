@@ -257,7 +257,9 @@ read_text <- function(path) {
 #' @param call The R call recorded in a run bundle's environment.
 #' @return A `mantra_result`: the command's report read from the JSON the CLI writes, with
 #'   attributes `json` (the exact text), `command`, `argv` (the equivalent CLI arguments) and,
-#'   when a bundle was written, `bundle` (its manifest).
+#'   when a bundle was written, `bundle` (its manifest). A run on a device
+#'   (`mantra_solver(device = "cuda")`) also has `device`: its `name`, `items_on_device`, the
+#'   `items_on_host` by reason, and the seconds it took to start and to solve.
 #' @export
 mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry = NULL,
                        progress = NULL, call = sys.call()) {
@@ -317,7 +319,7 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
   if (identical(kind, "text") && !identical(values[["format"]], "json")) {
     text <- paste(result$stdout, collapse = "\n")
     return(structure(text, class = c(class_name, "mantra_text"), json = text, command = command,
-      argv = args[-1]))
+      argv = args[-1], device = result$device))
   }
   text <- if (!is.null(report_path) && file.exists(report_path)) {
     read_text(report_path)
@@ -329,7 +331,7 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
   # A stored file that is not one JSON document (NDJSON draws, a CSV) is its text.
   if (identical(kind, "artifact") && !is.null(text) && !jsonlite::validate(text)) {
     return(structure(text, class = c(class_name, "mantra_text"), json = text, command = command,
-      argv = args[-1]))
+      argv = args[-1], device = result$device))
   }
   report <- if (is.null(text)) list() else jsonlite::fromJSON(text, simplifyVector = FALSE)
   if (!is.list(report)) report <- list(report)
@@ -338,7 +340,8 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
     class = c(class_name, "mantra_result"),
     json = text,
     command = command,
-    argv = args[-1]
+    argv = args[-1],
+    device = result$device
   )
   # A document edit (issue #384) is the draft it wrote: it passes on to the next edit as
   # `draft`, and to a command that reads the document, exported through the gate.
@@ -394,6 +397,8 @@ print.mantra_result <- function(x, ...) {
   } else {
     cat("  entries:", length(x), "\n")
   }
+  device <- device_line(attr(x, "device"))
+  if (!is.null(device)) cat("  device:", device, "\n")
   bundle <- attr(x, "bundle")
   if (!is.null(bundle)) cat("  bundle:", attr(bundle, "dir"), sprintf("(%s)", bundle$status), "\n")
   invisible(x)

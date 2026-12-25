@@ -30,7 +30,9 @@ mantra_run(
 \value{
 A \code{mantra_result}: the command's report read from the JSON the CLI writes, with
 attributes \code{json} (the exact text), \code{command}, \code{argv} (the equivalent CLI arguments) and,
-when a bundle was written, \code{bundle} (its manifest).
+when a bundle was written, \code{bundle} (its manifest). A run on a device
+(\code{mantra_solver(device = "cuda")}) also has \code{device}: its \code{name}, \code{items_on_device}, the
+\code{items_on_host} by reason, and the seconds it took to start and to solve.
 }
 \description{
 The engine of every \verb{mantra_*} command function, exported for scripting: \code{values} holds the

@@ -9,6 +9,21 @@ test_that("a device is refused only by the executable", {
     expect_identical(attr(result, "argv"), c("--device", "cuda", "units", "kg"))
   })
 
+  # What the device computed is on the result, and none is there without one.
+  withr::with_options(list(mantralite.executable = fake_mantra()), {
+    device <- attr(result, "device")
+    expect_identical(device$items_on_device, 45L)
+    expect_identical(device$items_on_host, list(`step limit` = 3L))
+    expect_identical(device$start_seconds, 0.3871234)
+    expect_output(print(result), "device: cuda (a card), 45 of 48 items; on the host: 3 (step limit)",
+      fixed = TRUE)
+    host <- suppressWarnings(mantra_units("kg"))
+    expect_null(attr(host, "device"))
+    expect_no_match(capture.output(print(host)), "device")
+  })
+  device$items_on_host <- setNames(list(), character())
+  expect_identical(mantralite:::device_line(device), "cuda (a card), 45 of 45 items")
+
   # The installed one: a refusal is its own, word for word.
   skip_without_cli()
   skip_if_not("device" %in% vapply(
