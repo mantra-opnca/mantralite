@@ -145,7 +145,8 @@ app_bind <- function(workspace, pid, source, binding, name) {
 # simulation over parameter uncertainty takes one replicate from each draw.
 app_uncertainty_sources <- function(workspace, pid, revision) {
   project <- app_project(workspace, pid)
-  runs <- Filter(function(run) identical(run$revision_id, revision) && "parameter_uncertainty_report" %in% unlist(run$artifacts),
+  same <- app_same_model(workspace, project, revision)
+  runs <- Filter(function(run) run$revision_id %in% same && "parameter_uncertainty_report" %in% unlist(run$artifacts),
     app_project_payload(workspace, pid)$runs)
   list(sources = lapply(runs, function(run) {
     report <- tryCatch(read_json_file(app_run_artifact(workspace, project, run$attempt_id, "parameter_uncertainty_report")),

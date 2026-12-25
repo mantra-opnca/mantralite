@@ -53,9 +53,11 @@ app_submit <- function(workspace, pid, revision, view, command, name, args = NUL
   # A simulation of a fitted model reads the fit's estimates, and an uncertainty run reads the
   # fit it is the uncertainty of: the step keeps its own copy of them.
   rows <- app_run_table(workspace, project)
+  # Revisions of the same bytes are the same model, whichever of them the run was made with.
+  same <- app_same_model(workspace, project, revision)
   on_this_model <- function(attempt, what) {
     app_known(attempt, app_ids(rows, "attempt_id"), "run")
-    if (!identical(Filter(function(row) identical(row$attempt_id, attempt), rows)[[1]]$revision_id, revision)) {
+    if (!Filter(function(row) identical(row$attempt_id, attempt), rows)[[1]]$revision_id %in% same) {
       app_stop(400L, "BAD_VALUE", sprintf("%s is read on the model it was run on. Choose that model, or keep the estimates as a model first.", what))
     }
   }

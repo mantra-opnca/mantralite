@@ -1,5 +1,5 @@
 # What mantra_app() shows of one project: its models with their lineage, its runs, comparisons,
-# decisions, plotsets and figures. Every value is one a `mantra project` report holds; this
+# decisions, plotsets and figures. `R/app-lineage.R` says how the models are related. Every value is one a `mantra project` report holds; this
 # file arranges them for the page and computes nothing.
 
 app_short <- function(id) {
@@ -125,7 +125,10 @@ app_project_payload <- function(workspace, pid) {
     for (run in listing$runs) {
       kept[[run$attempt_id]] <- as.list(vapply(run$artifacts, function(artifact) or_default(artifact$kind, ""), ""))
     }
-    runs <- lapply(rows, function(row) c(app_run_row(row, selected), list(artifacts = or_default(kept[[row$attempt_id]], list()))))
+    reads <- app_run_reads(listing)
+    runs <- lapply(rows, function(row) {
+      c(app_run_row(row, selected), list(artifacts = or_default(kept[[row$attempt_id]], list()), reads = reads[[row$attempt_id]]))
+    })
     by_revision <- split(runs, vapply(runs, function(run) or_default(run$revision_id, ""), ""))
     edges <- list()
     nodes <- lapply(listing$revisions, function(revision) {
@@ -153,7 +156,7 @@ app_project_payload <- function(workspace, pid) {
       id = project$id, name = project$name, relative = project$relative,
       project_id = project$project_id, created_at = project$created_at,
       generation = listing$refs$generation,
-      models = nodes, edges = edges, runs = runs,
+      models = nodes, edges = edges, runs = runs, tree = app_models(listing, runs, names_of),
       comparisons = lapply(listing$comparisons, app_comparison_summary, names_of = names_of),
       decisions = lapply(listing$decisions, function(decision) {
         list(id = decision$decision_id, names = as.list(names_of[[decision$decision_id]]),
