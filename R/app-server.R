@@ -414,9 +414,6 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("post", "api/v1/p/<pid>/bind", function(request, response, pid, body) {
       app_bind(workspace, pid, field(body, "source"), field(body, "binding"), field(body, "name"))
     }),
-    list("get", "api/v1/p/<pid>/run/<attempt>/preview", function(request, response, pid, attempt) {
-      app_run_preview(workspace, pid, utils::URLdecode(attempt))
-    }),
     list("get", "api/v1/p/<pid>/rev/<revision>/uncertainty-sources", function(request, response, pid, revision) {
       app_uncertainty_sources(workspace, pid, utils::URLdecode(revision))
     }),

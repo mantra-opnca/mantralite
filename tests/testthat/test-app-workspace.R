@@ -1,40 +1,45 @@
-# The workspace routes of mantra_app(): the project walk and the request checks need no
-# executable; reading a project is checked against MANTRA's own project fixture.
+# The workspace routes of mantra_app(): the request checks need no executable; finding and
+# reading projects is MANTRA's, checked against its own project fixture.
 
-project_dir <- function(root, name, id = name) {
-  dir <- file.path(root, name)
-  dir.create(file.path(dir, "manifests", "revisions"), recursive = TRUE)
-  writeLines(sprintf(
-    '{"schema_version": "mantra.project/v1alpha1", "project_id": "%s", "name": "%s"}', id, name
-  ), file.path(dir, "project.json"))
-  writeLines('{"refs": {}}', file.path(dir, "refs.json"))
-  dir
-}
-
-test_that("the projects under a directory are found, and a store's own directories are not entered", {
+test_that("the projects under a directory are MANTRA's list of them, each with an id of its own", {
+  skip_on_cran()
   root <- withr::local_tempdir()
-  project_dir(root, "alpha")
-  project_dir(file.path(root, "studies"), "beta")
-  project_dir(file.path(root, "studies"), "beta-copy", id = "beta")
-  # Not projects: an archive, a hidden directory, a store's objects, another tool's file.
-  archive <- project_dir(root, "archived")
-  writeLines("{}", file.path(archive, "archive.json"))
-  project_dir(file.path(root, ".hidden"), "gamma")
-  project_dir(file.path(root, "alpha", "objects"), "inner")
+  store <- mantralite:::app_workspace(fixture_store())$projects[[1]]$path
+  dir.create(file.path(root, "studies"))
+  copy <- function(name) {
+    file.copy(store, root, recursive = TRUE)
+    file.rename(file.path(root, basename(store)), file.path(root, name))
+  }
+  copy("alpha")
+  copy(file.path("studies", "alpha-again"))
+  # A project of a MANTRA to come, and another tool's file of the same name.
+  dir.create(file.path(root, "later"))
+  writeLines('{"schema_version": "mantra.project/v99", "project_id": "later", "name": "later"}', file.path(root, "later", "project.json"))
   dir.create(file.path(root, "other"))
   writeLines('{"name": "not mantra"}', file.path(root, "other", "project.json"))
 
-  found <- mantralite:::app_find_projects(root)
-  expect_identical(vapply(found, function(project) project$relative, ""),
-    c("alpha", file.path("studies", "beta"), file.path("studies", "beta-copy")))
-  expect_identical(vapply(found, function(project) project$id, ""), c("alpha", "beta", "beta-copy"))
-
   workspace <- mantralite:::app_workspace(root)
-  payload <- mantralite:::app_workspace_payload(workspace)
-  expect_length(payload$projects, 3L)
-  expect_identical(payload$projects[[1]]$counts$revisions, 0L)
+  projects <- mantralite:::app_workspace_payload(workspace)$projects
+  expect_identical(vapply(projects, function(project) project$relative, ""),
+    c("alpha", "later", file.path("studies", "alpha-again")))
+  ids <- vapply(projects, function(project) project$id, "")
+  expect_identical(ids[[3]], paste0(ids[[1]], "-copy"))
+  expect_identical(vapply(projects, function(project) project$opens, TRUE), c(TRUE, FALSE, TRUE))
+  expect_type(projects[[2]]$reason, "character")
+  expect_identical(projects[[1]]$counts$revisions,
+    length(list.files(file.path(root, "alpha", "manifests", "revisions"), pattern = "[.]json$")))
+  refusal <- tryCatch(mantralite:::app_project(workspace, "later"), mantra_app_refusal = identity)
+  expect_identical(refusal$code, "NOT_OPENED")
   expect_error(mantralite:::app_project(workspace, "../alpha"), class = "mantra_app_refusal")
   expect_error(mantralite:::app_project(workspace, root), class = "mantra_app_refusal")
+})
+
+test_that("without the executable a workspace has no projects and says why", {
+  local_mocked_bindings(mantra_cli_available = function(...) FALSE,
+    mantra_cli_info = function(...) list(available = FALSE, reason = "it was not found"), .package = "mantralite")
+  payload <- mantralite:::app_workspace_payload(mantralite:::app_workspace(withr::local_tempdir()))
+  expect_length(payload$projects, 0L)
+  expect_identical(payload$cli$reason, "it was not found")
 })
 
 test_that("a proxy's host is answered only when it was allowed", {
@@ -82,12 +87,18 @@ test_that("a guarded route answers in the envelope, and a refusal keeps its stat
 
 test_that("mantra_app()'s first argument is a workspace, a bundle or a report", {
   root <- withr::local_tempdir()
-  project_dir(root, "alpha")
   expect_identical(mantralite:::app_open(root)$workspace, normalizePath(root))
   bundle <- extdata("bundle")
   expect_identical(mantralite:::app_open(bundle)$bundle, bundle)
   expect_identical(mantralite:::app_open(extdata("simple.fit.json"))$result, extdata("simple.fit.json"))
   expect_error(mantralite:::app_open(file.path(root, "absent")), "path")
+  withr::local_dir(root)
+  expect_null(mantralite:::app_open(NULL)$workspace)
+  expect_null(mantralite:::app_open(NULL, result = extdata("simple.fit.json"))$workspace)
+})
+
+test_that("the working directory is the workspace where it holds a project", {
+  root <- fixture_store()
   withr::local_dir(root)
   expect_identical(mantralite:::app_open(NULL)$workspace, normalizePath(root))
   expect_null(mantralite:::app_open(NULL, result = extdata("simple.fit.json"))$workspace)
@@ -144,12 +155,14 @@ test_that("a starter plotset is drawn on a run, collected, and drawn on another 
   collected <- mantralite:::app_collect(workspace, pid, first$plotset, "workspace")
   expect_true(file.exists(file.path(root, ".mantralite", "plotsets", paste0(sub("^workspace:", "", collected$id), ".json"))))
   second <- mantralite:::app_draw(workspace, pid, collected$id, list(fit = fits[[2]]$attempt_id))
-  expect_false(identical(second$name, first$name))
+  # Collected and drawn in the project it came from, it is still the one plotset.
+  expect_identical(second$name, first$name)
 
   figures <- mantralite:::app_project_payload(workspace, pid)$figures
   by_plotset <- table(vapply(figures, function(figure) figure$plotset, ""))
   expect_true(all(c(first$name, second$name) %in% names(by_plotset)))
-  expect_identical(by_plotset[[first$name]], written(first))
+  expect_identical(by_plotset[[first$name]], written(first) + written(second))
+  expect_false(any(vapply(figures, function(figure) identical(figure$plotset, first$name) && figure$superseded, TRUE)))
   # A figure the app serves is the file MANTRA exports.
   figure <- figures[[1]]
   served <- mantralite:::app_figure_file(workspace, pid, figure$id)

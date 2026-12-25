@@ -120,7 +120,7 @@ app_open <- function(path, result = NULL, model = NULL, events = NULL, bundle = 
   opened <- list(workspace = NULL, result = result, bundle = bundle)
   if (is.null(path)) {
     nothing <- is.null(result) && is.null(model) && is.null(events) && is.null(bundle)
-    if (nothing && length(app_find_projects(getwd(), max_depth = 2L, limit = 500L))) {
+    if (nothing && length(app_find_projects(getwd(), max_depth = 2L))) {
       opened$workspace <- normalizePath(getwd())
     }
     return(opened)

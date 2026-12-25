@@ -97,7 +97,7 @@ app_plotset_summary <- function(plotset, names_of) {
   list(
     id = plotset$plotset_id, name = plotset$name, names = as.list(names_of[[plotset$plotset_id]]),
     description = plotset$description, recorded_at = plotset$recorded_at,
-    sources = plotset$sources,
+    sources = plotset$sources, inputs = lapply(names(plotset$sources), function(source) list(slot = source, source = source, required = FALSE)),
     plots = lapply(plotset$plots, function(plot) list(name = plot$name, builder = plot$builder)),
     omitted = plotset$omitted
   )

@@ -1,10 +1,10 @@
-# The plotset shelf of mantra_app(). In MANTRA a plotset is recorded in one project and its
-# `sources` name that project's runs (jprybylski/mantra#466), so a plotset kept for other runs
-# is kept here as a template: the plotset document with its sources as named slots. Drawing a
-# template binds each slot to a run, gives the plotset a name of its own for that run, and has
-# MANTRA check, record and draw it. Two shelves: the workspace's, in `.mantralite/plotsets`
-# beside its projects, and the user's, in the R user data directory. Either is written only
-# when the user collects a plotset.
+# The plotset shelf of mantra_app(), and the drawing of plotsets. A plotset is recorded in a
+# project once and drawn on any of its runs: each drawing binds the plotset's sources to the runs
+# it is given (`mantra project render-plotset --bind`), and a figure records the runs it was bound
+# to. A plotset is not carried from one project to another by MANTRA, so one kept for other
+# projects is kept here as a template: the plotset document with its sources as named slots. Two
+# shelves: the workspace's, in `.mantralite/plotsets` beside its projects, and the user's, in the
+# R user data directory. Either is written only when the user collects a plotset.
 
 template_schema <- "mantralite.plotset-template/v1"
 
@@ -23,20 +23,27 @@ app_slug <- function(text) {
   if (nzchar(slug)) slug else "plotset"
 }
 
-# The inputs of `mantra project starter-plotset`, read from the command catalog: every argument
-# that names a run is a slot (`vpc_request` names a document).
-app_starter_kinds <- function() {
-  arguments <- tryCatch(command_arguments("project starter-plotset"), error = function(error) list())
-  ids <- vapply(arguments, function(argument) or_default(argument$id, ""), "")
-  kind <- arguments[ids == "kind"]
-  kinds <- unlist(or_default(kind[[1]]$possible_values, kind[[1]]$values))
-  if (is.list(kinds)) kinds <- vapply(kinds, function(value) or_default(value$name, ""), "")
-  list(
-    kinds = or_default(as.character(kinds), "fit-diagnostics"),
-    slots = setdiff(ids, c("project", "kind", "plotset_name", "output", "vpc_request", "")),
-    # A starter that takes a simulation draws a visual predictive check from a request.
-    vpc_request = if ("vpc_request" %in% ids) app_vpc_request_default
-  )
+# The starter plotsets, each with the inputs of its own: what `mantra project starter-kinds` says.
+# `slot` is the input's argument of mantra_project_starter_plotset(), `source` the name its run
+# has in the plotset.
+app_starter_kinds <- function(workspace = NULL) {
+  held <- if (!is.null(workspace)) workspace$cache[["starter-kinds"]]
+  if (!is.null(held)) return(held)
+  if (!mantra_cli_available()) return(list())
+  slot <- function(flag) gsub("-", "_", sub("^--", "", flag), fixed = TRUE)
+  kinds <- lapply(unclass(app_quiet(mantra_project_starter_kinds(progress = FALSE)))$kinds, function(kind) {
+    inputs <- lapply(kind$inputs, function(input) {
+      list(slot = slot(input$flag), source = input$source, required = isTRUE(input$required),
+        description = input$description, together_with = lapply(input$together_with, slot))
+    })
+    runs <- Filter(function(input) !is.null(input$source), inputs)
+    list(kind = kind$kind, description = kind$description, plotset_name = kind$plotset_name, inputs = runs,
+      # A visual predictive check is drawn from a request, which is a document and not a run.
+      vpc_request = if (length(runs) < length(inputs)) app_vpc_request_default)
+  })
+  names(kinds) <- vapply(kinds, function(kind) kind$kind, "")
+  if (!is.null(workspace)) workspace$cache[["starter-kinds"]] <- kinds
+  kinds
 }
 
 # A visual predictive check request to start from: the observed records against the simulated
@@ -58,13 +65,10 @@ app_vpc_request_default <- paste(
 )
 
 app_shelf <- function(workspace) {
-  starters <- app_starter_kinds()
-  items <- lapply(starters$kinds, function(kind) {
-    list(id = paste0("starter:", kind), shelf = "mantra", name = kind, starter = TRUE,
-      description = "A starter plotset MANTRA writes for the runs it is given.",
-      slots = as.list(starters$slots), required = list("fit"), plots = list(),
-      vpc_request = starters$vpc_request)
-  })
+  items <- unname(lapply(app_starter_kinds(workspace), function(kind) {
+    list(id = paste0("starter:", kind$kind), shelf = "mantra", name = kind$kind, starter = TRUE,
+      description = kind$description, inputs = kind$inputs, plots = list(), vpc_request = kind$vpc_request)
+  }))
   dirs <- app_shelf_dirs(workspace)
   for (shelf in names(dirs)) {
     for (path in sort(list.files(dirs[[shelf]], pattern = "[.]json$", full.names = TRUE))) {
@@ -73,8 +77,8 @@ app_shelf <- function(workspace) {
       items[[length(items) + 1L]] <- list(
         id = paste0(shelf, ":", sub("[.]json$", "", basename(path))), shelf = shelf,
         name = template$name, starter = FALSE, description = template$description,
-        origin = template$origin, slots = as.list(names(template$slots)),
-        required = list(),
+        origin = template$origin,
+        inputs = lapply(names(template$slots), function(slot) list(slot = slot, source = slot, required = FALSE)),
         plots = lapply(template$plotset$plots, function(plot) {
           list(name = plot$name, builder = plot$builder)
         })
@@ -136,6 +140,67 @@ app_plot_names <- function(plot, key) {
   unique(found)
 }
 
+# What a plotset draws, without the runs it names, its own names and what the project stamped
+# on it: two plotsets with one content are one plotset.
+app_plotset_content <- function(document) {
+  sources <- sort(names(document$sources))
+  for (field in c("schema_version", "plotset_id", "recorded_at", "agent", "sources", "supersedes", "name", "description", "destination")) {
+    document[[field]] <- NULL
+  }
+  ordered <- function(value) {
+    if (!is.list(value)) return(value)
+    if (!is.null(names(value))) value <- value[order(names(value), method = "radix")]
+    lapply(value, ordered)
+  }
+  as.character(app_plotset_json(ordered(c(document[lengths(document) > 0L], list(sources = as.list(sources))))))
+}
+
+# The plotsets of a project as they stand: the last recorded under each name.
+app_current_plotsets <- function(listing) {
+  recorded <- vapply(listing$plotsets, function(plotset) or_default(plotset$recorded_at, ""), "")
+  current <- list()
+  for (plotset in listing$plotsets[order(recorded, method = "radix")]) current[[plotset$name]] <- plotset
+  current
+}
+
+# The rule of a source no run is given for yet. It names no run, so a plot that reads the source
+# is drawn only where the source is bound.
+app_unbound_rule <- function(source) list(kind = "ref", name = paste0("choose-", app_slug(source)))
+
+# Records a plotset in a project, or finds it there: the name it is recorded under. A plotset
+# with this content already recorded is that plotset; a name another plotset has gets a number,
+# unless the person gave the name.
+app_record_plotset <- function(workspace, project, document, name, given, path) {
+  current <- app_current_plotsets(app_listing(workspace, project))
+  content <- app_plotset_content(document)
+  same <- Filter(function(plotset) identical(app_plotset_content(plotset), content), current)
+  if (given) same <- same[intersect(names(same), name)]
+  if (length(same)) return(list(name = names(same)[1], recorded = NULL))
+  if (given) {
+    # The name's plotset is replaced: its own runs stay its own, so its figures are found again.
+    before <- current[[name]]$sources
+    for (source in intersect(names(before), names(document$sources))) document$sources[[source]] <- before[[source]]
+  } else {
+    free <- name
+    count <- 1L
+    while (free %in% names(current)) free <- paste(name, count <- count + 1L, sep = "-")
+    name <- free
+  }
+  document$name <- name
+  writeLines(app_plotset_json(document), path, useBytes = TRUE)
+  check <- unclass(app_quiet(mantra_project_validate_plotset(path, project$path, progress = FALSE)))
+  if (!isTRUE(check$valid)) {
+    problems <- vapply(check$problems, function(problem) {
+      if (is.character(problem)) problem else paste(unlist(problem), collapse = ": ")
+    }, "")
+    app_stop(422L, "INVALID_PLOTSET", paste(c("MANTRA does not accept this plotset for these runs.", problems),
+      collapse = " "))
+  }
+  list(name = name, recorded = unclass(app_quiet(mantra_project_add_plotset(path, project$path, name = name, progress = FALSE))))
+}
+
+# Draws a plotset on runs of a project. `template` is a starter of MANTRA's, a plotset of the
+# shelf, or one the project holds (`plotset:<name>`); `bindings` names an attempt for each input.
 app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_request = NULL, theme = NULL) {
   project <- app_project(workspace, pid)
   app_need_cli("Drawing a plotset")
@@ -144,31 +209,27 @@ app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_reques
     app_stop(400L, "NO_BINDINGS", "Name a run for each of the plotset's sources.")
   }
   for (slot in names(bindings)) app_known(bindings[[slot]], attempts, "run")
-  # The plotset is named for the run it is drawn on: the run's own name, or its model's with
-  # the end of the run's id.
-  label <- function() {
-    listing <- app_listing(workspace, project)
-    names_of <- app_ref_names(listing)
-    first <- bindings[[1]]
-    if (length(names_of[[first]])) return(app_slug(names_of[[first]][1]))
-    row <- Filter(function(row) identical(row$attempt_id, first), app_run_table(workspace, project))
-    model <- if (length(row)) names_of[[row[[1]]$revision_id]][1]
-    app_slug(paste(c(model, sub("^.*-", "", first)), collapse = "-"))
+  template <- or_default(template, "")
+  given <- is.character(name) && length(name) == 1L && nzchar(name)
+  known_slots <- function(slots) {
+    unknown <- setdiff(names(bindings), slots)
+    if (length(unknown)) app_stop(400L, "BAD_SLOT", paste("Not a source of this plotset:", unknown[1]))
   }
   scratch <- tempfile("mantralite-plotset-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   path <- file.path(scratch, "plotset.json")
   code <- character()
-  left_out <- list()
-  if (startsWith(or_default(template, ""), "starter:")) {
-    kind <- sub("^starter:", "", template)
-    starters <- app_starter_kinds()
-    if (!kind %in% starters$kinds) app_stop(404L, "NO_TEMPLATE", "MANTRA has no such starter plotset.")
-    unknown <- setdiff(names(bindings), starters$slots)
-    if (length(unknown)) app_stop(400L, "BAD_SLOT", paste("Not a source of this plotset:", unknown[1]))
-    name <- app_slug(or_default(name, paste(kind, label(), sep = "-")))
-    arguments <- c(list(project = project$path, kind = kind, plotset_name = name, output = path,
+  held <- NULL
+  if (startsWith(template, "starter:")) {
+    kind <- app_starter_kinds(workspace)[[sub("^starter:", "", template)]]
+    if (is.null(kind)) app_stop(404L, "NO_TEMPLATE", "MANTRA has no such starter plotset.")
+    slots <- vapply(kind$inputs, function(input) input$slot, "")
+    known_slots(slots)
+    missing <- setdiff(slots[vapply(kind$inputs, function(input) input$required, TRUE)], names(bindings))
+    if (length(missing)) app_stop(400L, "MISSING_SLOT", sprintf("This plotset needs a run for: %s.", paste(gsub("_", " ", missing), collapse = ", ")))
+    base <- if (given) app_slug(name) else kind$plotset_name
+    arguments <- c(list(project = project$path, kind = kind$kind, plotset_name = base, output = path,
       progress = FALSE), bindings)
     if (is.character(vpc_request) && length(vpc_request) == 1L && nzchar(trimws(vpc_request))) {
       tryCatch(jsonlite::fromJSON(vpc_request, simplifyVector = FALSE), error = function(error) {
@@ -178,72 +239,81 @@ app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_reques
       writeLines(vpc_request, arguments$vpc_request, useBytes = TRUE)
     }
     app_quiet(do.call(mantra_project_starter_plotset, arguments))
+    document <- read_json_file(path)
+    # The starter's description names the run it was written from; this one serves others too.
+    document$description <- kind$description
     code <- sprintf("mantra_project_starter_plotset(%s, kind = %s, %s, plotset_name = %s, output = \"plotset.json\")",
-      quote_r(project$path), quote_r(kind),
+      quote_r(project$path), quote_r(kind$kind),
       paste(c(sprintf("%s = %s", names(bindings), vapply(bindings, quote_r, "")),
         if (!is.null(arguments$vpc_request)) "vpc_request = \"vpc-request.json\""), collapse = ", "),
-      quote_r(name))
+      quote_r(base))
+    # From here the runs go by the names the plotset has for them.
+    names(bindings) <- vapply(names(bindings), function(slot) kind$inputs[[match(slot, slots)]]$source, "")
+  } else if (startsWith(template, "plotset:")) {
+    held <- app_current_plotsets(app_listing(workspace, project))[[sub("^plotset:", "", template)]]
+    if (is.null(held)) app_stop(404L, "NO_TEMPLATE", "This project has no such plotset.")
+    known_slots(names(held$sources))
+    document <- held
   } else {
-    held <- read_json_file(app_shelf_path(workspace, template))
-    if (!identical(held$schema_version, template_schema)) {
-      app_stop(404L, "NO_TEMPLATE", "The shelf has no such plotset.")
-    }
-    unknown <- setdiff(names(bindings), names(held$slots))
-    if (length(unknown)) app_stop(400L, "BAD_SLOT", paste("Not a source of this plotset:", unknown[1]))
-    document <- held$plotset
-    # A plot is drawn when every source it names has a run; the others are left out, and said.
-    unbound <- setdiff(names(held$slots), names(bindings))
-    needs <- lapply(document$plots, function(plot) intersect(app_plot_sources(plot), unbound))
-    left_out <- lapply(which(lengths(needs) > 0L), function(index) {
-      list(name = document$plots[[index]]$name, builder = document$plots[[index]]$builder,
-        reason = paste("no run was given for", paste(gsub("_", " ", needs[[index]]), collapse = ", ")))
+    kept <- read_json_file(app_shelf_path(workspace, template))
+    if (!identical(kept$schema_version, template_schema)) app_stop(404L, "NO_TEMPLATE", "The shelf has no such plotset.")
+    known_slots(names(kept$slots))
+    document <- kept$plotset
+    document$sources <- lapply(stats::setNames(names(kept$slots), names(kept$slots)), function(slot) {
+      if (is.null(bindings[[slot]])) app_unbound_rule(slot) else list(kind = "attempt", attempt = bindings[[slot]])
     })
-    document$plots <- document$plots[lengths(needs) == 0L]
-    if (!length(document$plots)) {
-      app_stop(400L, "MISSING_SLOT", paste("Every plot of this plotset needs a run for one of:",
-        paste(gsub("_", " ", unbound), collapse = ", ")))
-    }
-    # MANTRA refuses a document no plot reads, so those of the plots left out go with them.
-    read <- unique(unlist(lapply(document$plots, app_plot_names, key = "document")))
-    document$documents <- document$documents[intersect(names(document$documents), read)]
-    if (!length(document$documents)) document$documents <- NULL
-    document$sources <- lapply(bindings, function(attempt) list(kind = "attempt", attempt = attempt))
-    name <- app_slug(or_default(name, paste(held$name, label(), sep = "-")))
-    document$name <- name
-    writeLines(jsonlite::toJSON(document, auto_unbox = TRUE, null = "null", digits = NA), path, useBytes = TRUE)
-    code <- sprintf("# plotset.json: the shelf plotset `%s` with its sources bound to %s", held$name,
-      paste(sprintf("%s = %s", names(bindings), unlist(bindings)), collapse = ", "))
+    base <- app_slug(or_default(if (given) name, kept$name))
+    code <- sprintf("# plotset.json: the shelf plotset `%s`", kept$name)
   }
-  # The theme chosen for new figures, where it is not the plotset's own already.
-  if (is.character(theme) && length(theme) == 1L && nzchar(theme)) {
-    if (!theme %in% vapply(app_themes(workspace, pid)$themes, function(entry) entry$id, "")) {
-      app_stop(404L, "NO_THEME", "This project has no such theme.")
-    }
-    document <- read_json_file(path)
-    if (!identical(or_default(document$theme$base, "light"), theme)) {
-      document$theme$base <- theme
-      writeLines(jsonlite::toJSON(document, auto_unbox = TRUE, null = "null", digits = NA), path, useBytes = TRUE)
-      code <- c(code, sprintf("# plotset.json: its theme's base set to %s", quote_r(theme)))
-    }
+  # A plot is drawn when every source it names has a run; the others are left out, and said.
+  unbound <- setdiff(names(document$sources), names(bindings))
+  needs <- lapply(document$plots, function(plot) intersect(app_plot_sources(plot), unbound))
+  left_out <- lapply(which(lengths(needs) > 0L), function(index) {
+    list(name = document$plots[[index]]$name, builder = document$plots[[index]]$builder,
+      reason = paste("no run was given for", paste(gsub("_", " ", needs[[index]]), collapse = ", ")))
+  })
+  drawable <- document$plots[lengths(needs) == 0L]
+  if (!length(drawable)) {
+    app_stop(400L, "MISSING_SLOT", paste("Every plot of this plotset needs a run for one of:",
+      paste(gsub("_", " ", unbound), collapse = ", ")))
   }
-  check <- unclass(app_quiet(mantra_project_validate_plotset(path, project$path, progress = FALSE)))
-  if (!isTRUE(check$valid)) {
-    problems <- vapply(check$problems, function(problem) {
-      if (is.character(problem)) problem else paste(unlist(problem), collapse = ": ")
-    }, "")
-    app_stop(422L, "INVALID_PLOTSET", paste(c("MANTRA does not accept this plotset for these runs.", problems),
-      collapse = " "))
-  }
-  recorded <- unclass(app_quiet(mantra_project_add_plotset(path, project$path, name = name, progress = FALSE)))
-  drawn <- unclass(app_quiet(mantra_project_render_plotset(name, project$path, progress = FALSE)))
-  list(
-    plotset = recorded$plotset_id, name = name, omitted = c(recorded$omitted, left_out), report = drawn,
-    code = paste(c(code,
+  recorded <- NULL
+  if (is.null(held)) {
+    # The theme chosen for new figures, where it is not the plotset's own already.
+    if (is.character(theme) && length(theme) == 1L && nzchar(theme)) {
+      if (!theme %in% vapply(app_themes(workspace, pid)$themes, function(entry) entry$id, "")) {
+        app_stop(404L, "NO_THEME", "This project has no such theme.")
+      }
+      if (!identical(or_default(document$theme$base, "light"), theme)) {
+        document$theme$base <- theme
+        code <- c(code, sprintf("# plotset.json: its theme's base set to %s", quote_r(theme)))
+      }
+    }
+    entry <- app_record_plotset(workspace, project, document, base, given, path)
+    recorded <- entry$recorded
+    name <- entry$name
+    code <- if (is.null(recorded)) sprintf("# the project already holds this plotset, as `%s`", name) else c(code,
       sprintf("mantra_project_validate_plotset(\"plotset.json\", %s)", quote_r(project$path)),
-      sprintf("mantra_project_add_plotset(\"plotset.json\", %s, name = %s)", quote_r(project$path), quote_r(name)),
-      sprintf("mantra_project_render_plotset(%s, %s)", quote_r(name), quote_r(project$path))),
-      collapse = "\n")
+      sprintf("mantra_project_add_plotset(\"plotset.json\", %s, name = %s)", quote_r(project$path), quote_r(name)))
+  } else {
+    name <- held$name
+  }
+  read <- unique(unlist(lapply(drawable, app_plot_sources)))
+  bound <- vapply(bindings[intersect(names(bindings), read)], identity, "")
+  plots <- if (length(left_out)) vapply(drawable, function(plot) plot$name, "")
+  drawn <- unclass(app_quiet(mantra_project_render_plotset(name, project$path, plots = plots, bindings = bound, progress = FALSE)))
+  list(
+    plotset = or_default(recorded$plotset_id, drawn$plotset_id), name = name, runs = as.list(bound),
+    omitted = c(or_default(recorded$omitted, document$omitted), left_out), report = drawn,
+    code = paste(c(code, app_render_code(name, project, plots, bound)), collapse = "\n")
   )
+}
+
+app_render_code <- function(name, project, plots, bound) {
+  several <- function(values) if (length(values) == 1L) quote_r(values) else paste0("c(", paste(vapply(values, quote_r, ""), collapse = ", "), ")")
+  sprintf("mantra_project_render_plotset(%s, %s%s%s)", quote_r(name), quote_r(project$path),
+    if (length(plots)) paste0(", plots = ", several(unname(plots))) else "",
+    if (length(bound)) paste0(", bindings = ", several(paste0(names(bound), "=", bound))) else "")
 }
 
 # ---- A figure's settings ----
@@ -307,18 +377,49 @@ app_plot_settings <- function(arguments, options) {
   list(values = values, kept = kept)
 }
 
+# The figures drawn with a figure: those of its plotset that stand now and read the same run for
+# every source they share with it. A plotset serves several runs, and a change to a figure drawn
+# on one run is a change to the figures of that run.
+app_figure_drawing <- function(figures, entry) {
+  runs_of <- function(figure) {
+    stats::setNames(vapply(figure$sources, function(source) or_default(source$attempt_id, source$run_id), ""),
+      vapply(figure$sources, function(source) source$name, ""))
+  }
+  mine <- runs_of(entry)
+  replaced <- unlist(lapply(figures, function(figure) figure$supersedes))
+  Filter(function(figure) {
+    if (identical(figure$figure_id, entry$figure_id)) return(TRUE)
+    if (!identical(figure$plotset$plotset_name, entry$plotset$plotset_name)) return(FALSE)
+    if (!is.null(figure$superseded_by) || figure$figure_id %in% replaced) return(FALSE)
+    runs <- runs_of(figure)
+    shared <- intersect(names(runs), names(mine))
+    length(shared) > 0L && identical(unname(runs[shared]), unname(mine[shared]))
+  }, figures)
+}
+
 app_figure_plot <- function(workspace, project, figure) {
   listing <- app_listing(workspace, project)
   app_known(figure, vapply(listing$figures, function(entry) entry$figure_id, ""), "figure")
   entry <- Filter(function(entry) identical(entry$figure_id, figure), listing$figures)[[1]]
-  # The plotset as it is recorded now under the figure's plotset name.
-  named <- Filter(function(plotset) identical(plotset$name, entry$plotset$plotset_name), listing$plotsets)
-  if (!length(named)) app_stop(404L, "NO_PLOTSET", "The plotset this figure was drawn from is no longer recorded.")
-  recorded <- vapply(named, function(plotset) or_default(plotset$recorded_at, ""), "")
-  plotset <- named[[which.max(rank(recorded, ties.method = "first"))]]
+  # The plotset as the figures of this drawing have it: the last recorded of those they were
+  # drawn from. A change made to another run's figures is recorded under the same name, and is
+  # not this drawing's.
+  drawing <- app_figure_drawing(listing$figures, entry)
+  from <- unlist(lapply(drawing, function(figure) figure$plotset$plotset_id))
+  held <- Filter(function(plotset) plotset$plotset_id %in% from, listing$plotsets)
+  if (!length(held)) app_stop(404L, "NO_PLOTSET", "The plotset this figure was drawn from is no longer recorded.")
+  recorded <- vapply(held, function(plotset) or_default(plotset$recorded_at, ""), "")
+  plotset <- held[[which.max(rank(recorded, ties.method = "first"))]]
   at <- match(entry$plotset$plot, vapply(plotset$plots, function(plot) plot$name, ""))
   if (is.na(at)) app_stop(404L, "NO_PLOT", "The plotset no longer has this plot.")
-  list(entry = entry, plotset = plotset, at = at)
+  list(entry = entry, plotset = plotset, at = at, drawing = drawing,
+    current = app_current_plotsets(listing)[[plotset$name]])
+}
+
+# A figure's bindings as `render-plotset` takes them: each as it was given, so the new figure
+# supersedes the one with the same.
+app_figure_bindings <- function(entry) {
+  vapply(entry$plotset$bindings, function(rule) as.character(or_default(rule$attempt, or_default(rule$run, rule$name))), "")
 }
 
 # The patches of a plot or a plotset as one, a `null` kept as the removal it asks for.
@@ -417,6 +518,8 @@ app_figure_settings <- function(workspace, pid, figure) {
   empty <- structure(list(), names = character())
   mine <- if (!is.null(themes$own)) Filter(function(entry) identical(entry$name, themes$own$name), known)
   builders <- vapply(found$plotset$plots, function(other) other$builder, "")
+  plots_named <- vapply(found$plotset$plots, function(other) other$name, "")
+  plots_drawn <- unique(vapply(found$drawing, function(other) other$plotset$plot, ""))
   list(
     figure = figure, plot = plot$name, builder = plot$builder, plotset = found$plotset$name,
     current = is.null(found$entry$superseded_by),
@@ -425,11 +528,11 @@ app_figure_settings <- function(workspace, pid, figure) {
       c(option, list(value = if (isTRUE(set[[option$id]])) TRUE else as.list(set[[option$id]])))
     }),
     size = or_default(plot$size, found$plotset$size), own_size = !is.null(plot$size),
-    plots = length(found$plotset$plots), same_builder = sum(builders == plot$builder),
+    plots = length(plots_drawn), same_builder = sum(builders[plots_named %in% plots_drawn] == plot$builder),
     theme = list(
       base = if (length(mine)) mine[[length(mine)]]$id else themes$base,
       plotset_base = themes$base, own_base = length(mine) > 0L, bases = known,
-      plots = length(found$plotset$plots),
+      plots = length(plots_drawn),
       controls = lapply(shape$controls, function(control) c(control, list(value = app_theme_at(theme, control$path)))),
       footer_fields = shape$footer_fields, footer = or_default(theme$footer$fields, list()),
       fields = shape[c("typography", "colors")],
@@ -660,14 +763,28 @@ app_figure_edit <- function(workspace, pid, figure, values = NULL, size = NULL, 
   # The settings are tried before they are recorded: a plotset whose plot cannot be drawn
   # would stay recorded that way.
   app_quiet(mantra_project_add_plotset(path, project$path, name = document$name, progress = FALSE))
-  drawn <- unclass(app_quiet(mantra_project_render_plotset(document$name, project$path, progress = FALSE)))
+  # Each figure is drawn again with its own bindings, and only the figures the change reaches:
+  # this one, or those drawn with it.
+  wide <- identical(scope, "plotset") || identical(options_scope, "builder")
+  reached <- if (wide) found$drawing else list(found$entry)
+  by_runs <- split(reached, vapply(reached, function(entry) paste(c(names(app_figure_bindings(entry)), app_figure_bindings(entry)), collapse = " "), ""))
+  drawn <- list(plots = list())
+  rendered <- character()
+  for (group in by_runs) {
+    bound <- app_figure_bindings(group[[1]])
+    plots <- unique(vapply(group, function(entry) entry$plotset$plot, ""))
+    said <- unclass(app_quiet(mantra_project_render_plotset(document$name, project$path, plots = plots,
+      bindings = if (length(bound)) bound, progress = FALSE)))
+    drawn$plots <- c(drawn$plots, said$plots)
+    rendered <- c(rendered, app_render_code(document$name, project, plots, bound))
+  }
   mine <- Filter(function(entry) identical(entry$plot, plot$name), drawn$plots)
   if (!length(mine) || !or_default(mine[[1]]$outcome, "") %in% c("written", "unchanged")) {
     said <- if (length(mine)) mine[[1]][setdiff(names(mine[[1]]), c("plot", "outcome", "sources"))]
     reason <- if (length(said)) unlist(said) else "MANTRA gave no reason."
-    # Put back what was recorded, so the plotset still draws.
+    # Put back what was recorded under the name, so the plotset still draws.
     writeLines(app_plotset_json(local({
-      before <- found$plotset
+      before <- found$current
       for (field in c("plotset_id", "recorded_at", "agent", "supersedes")) before[[field]] <- NULL
       before
     })), path, useBytes = TRUE)
@@ -684,7 +801,7 @@ app_figure_edit <- function(workspace, pid, figure, values = NULL, size = NULL, 
       sprintf("# plotset.json: the plotset `%s` with the plot `%s` as: mantra plot %s %s", document$name, plot$name, plot$builder,
         paste(vapply(plot$arguments, function(item) if (is.character(item)) item else paste0("<", names(item)[1], ">"), ""), collapse = " ")),
       sprintf("mantra_project_add_plotset(\"plotset.json\", %s, name = %s)", quote_r(project$path), quote_r(document$name)),
-      sprintf("mantra_project_render_plotset(%s, %s)", quote_r(document$name), quote_r(project$path)), sep = "\n")
+      paste(rendered, collapse = "\n"), sep = "\n")
   )
 }
 

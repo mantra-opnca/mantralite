@@ -1,60 +1,38 @@
-# The workspace of mantra_app(): a directory, and the MANTRA projects under it. A project is a
-# directory holding a `project.json` of schema `mantra.project/...`. The page names a project by
-# the id this file issues and never by a path. The command line has no command that finds
-# projects (jprybylski/mantra#467), so the walk is here.
+# The workspace of mantra_app(): a directory, and the MANTRA projects `mantra project find` lists
+# under it. The page names a project by the id this file issues and never by a path.
 
+# Directories a search for data files does not enter: a project's own, and those of other tools.
 app_skipped_directories <- c(
   "objects", "manifests", "jobs", "steps", "index", "cache", "node_modules", "renv", "packrat",
   "target", "_check", "__pycache__"
 )
 
-app_project_file <- function(directory) {
-  path <- file.path(directory, "project.json")
-  if (!file.exists(path) || file.exists(file.path(directory, "archive.json"))) return(NULL)
-  document <- tryCatch(read_json_file(path), error = function(error) NULL)
-  if (!is.list(document) || !grepl("^mantra[.]project/", or_default(document$schema_version, ""))) {
-    return(NULL)
-  }
-  document
-}
-
-# Breadth first, not into a project, a store's own directories or a hidden directory, and not
-# past `limit` directories: a workspace opened on a home directory still answers.
-app_find_projects <- function(root, max_depth = 4L, limit = 5000L) {
+# The projects under a directory, with what each holds. None without the executable, which is
+# what reads them. MANTRA reports every `project.json` it meets with whether it opens: one that
+# does not open is listed with the reason where it is MANTRA's, and left out where it is another
+# tool's file.
+app_find_projects <- function(root, max_depth = 4L) {
+  if (!mantra_cli_available()) return(list())
   root <- normalizePath(root, mustWork = TRUE)
-  found <- list()
-  level <- root
-  visited <- 0L
-  for (depth in seq_len(max_depth + 1L) - 1L) {
-    following <- character()
-    for (directory in level) {
-      visited <- visited + 1L
-      if (visited > limit) break
-      document <- app_project_file(directory)
-      if (!is.null(document)) {
-        found[[length(found) + 1L]] <- list(path = directory, document = document)
-        next
-      }
-      children <- list.dirs(directory, full.names = TRUE, recursive = FALSE)
-      names <- basename(children)
-      following <- c(following, children[!startsWith(names, ".") & !names %in% app_skipped_directories])
-    }
-    if (!length(following) || visited > limit) break
-    level <- sort(following)
-  }
-  paths <- vapply(found, function(entry) entry$path, "")
-  found <- found[order(paths)]
+  found <- unclass(app_quiet(mantra_project_find(root, max_depth = max_depth, progress = FALSE)))$projects
+  found <- Filter(function(entry) isTRUE(entry$opens) || app_is_project(entry$path), found)
+  found <- found[order(vapply(found, function(entry) entry$path, ""))]
   ids <- character()
   lapply(found, function(entry) {
-    id <- gsub("[^A-Za-z0-9_-]", "-", or_default(entry$document$project_id, basename(entry$path)))
+    path <- normalizePath(entry$path, mustWork = FALSE)
+    id <- gsub("[^A-Za-z0-9_-]", "-", or_default(entry$project_id, basename(path)))
     # A copied project keeps its id: the second and later take a suffix, in path order.
     while (id %in% ids) id <- paste0(id, "-copy")
     ids <<- c(ids, id)
-    relative <- if (identical(entry$path, root)) "." else substring(entry$path, nchar(root) + 2L)
-    list(id = id, path = entry$path, relative = relative,
-      name = or_default(entry$document$name, basename(entry$path)),
-      project_id = entry$document$project_id, created_at = entry$document$created_at)
+    list(id = id, path = path, relative = if (identical(path, root)) "." else substring(path, nchar(root) + 2L),
+      name = or_default(entry$name, basename(path)), project_id = entry$project_id,
+      opens = isTRUE(entry$opens), reason = entry$reason, counts = entry$manifests)
   })
+}
+
+app_is_project <- function(directory) {
+  document <- tryCatch(read_json_file(file.path(directory, "project.json")), error = function(error) NULL)
+  is.list(document) && grepl("^mantra[.]project/", or_default(document$schema_version, ""))
 }
 
 app_workspace <- function(root = NULL, scratch = tempfile("mantralite-files-")) {
@@ -77,6 +55,9 @@ app_rescan <- function(workspace) {
 app_project <- function(workspace, pid) {
   project <- if (is.character(pid) && length(pid) == 1L) workspace$projects[[pid]]
   if (is.null(project)) app_stop(404L, "NO_PROJECT", "This workspace has no such project.")
+  if (identical(project$opens, FALSE)) {
+    app_stop(409L, "NOT_OPENED", paste("MANTRA does not open this project:", or_default(project$reason, "it gave no reason.")))
+  }
   project
 }
 
@@ -125,16 +106,6 @@ app_run_table <- function(workspace, project) {
   })
 }
 
-# How many manifests of each kind a project holds, read from its store without the command
-# line, so the workspace lists projects where the executable is missing.
-app_project_counts <- function(project) {
-  kinds <- c("revisions", "runs", "attempts", "comparisons", "decisions", "plotsets", "figures")
-  counts <- lapply(kinds, function(kind) {
-    length(list.files(file.path(project$path, "manifests", kind), pattern = "[.]json$"))
-  })
-  stats::setNames(counts, kinds)
-}
-
 app_workspace_payload <- function(workspace, loose = NULL) {
   cli <- mantra_cli_info()
   list(
@@ -143,7 +114,7 @@ app_workspace_payload <- function(workspace, loose = NULL) {
     name = if (is.null(workspace$root)) NULL else basename(workspace$root),
     projects = unname(lapply(workspace$projects, function(project) {
       list(id = project$id, name = project$name, relative = project$relative,
-        created_at = project$created_at, counts = app_project_counts(project))
+        opens = project$opens, reason = project$reason, counts = project$counts)
     })),
     loose = loose,
     cli = list(available = cli$available, path = cli$path, version = cli$version,

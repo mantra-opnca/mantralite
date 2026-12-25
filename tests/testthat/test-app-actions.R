@@ -177,14 +177,13 @@ test_that("a shelf plotset draws the plots its bound sources allow, and a moved 
   first <- app_draw(workspace, pid, "starter:fit-diagnostics", list(fit = fit))
   collected <- app_collect(workspace, pid, first$plotset, "workspace")
 
-  # The same plotset with a second source, a plot that needs it and a document only that plot reads.
+  # The same plotset with a second source and a plot that needs it.
   path <- app_shelf_path(workspace, collected$id)
   template <- read_json_file(path)
   kept <- length(template$plotset$plots)
   template$slots$simulation <- list(was = NULL)
-  template$plotset$documents$only_theirs <- list(note = "read by the plot below")
-  template$plotset$plots[[kept + 1L]] <- list(name = "needs-simulation", builder = "vpc",
-    arguments = list(list(source = "simulation"), "--request", list(document = "only_theirs")))
+  template$plotset$plots[[kept + 1L]] <- list(name = "needs-simulation", builder = "envelope",
+    arguments = list(list(source = "simulation")))
   writeLines(jsonlite::toJSON(template, auto_unbox = TRUE, null = "null", digits = NA), path)
 
   partial <- app_draw(workspace, pid, collected$id, list(fit = fit), name = "partial")
@@ -329,9 +328,9 @@ test_that("a simulation over parameter uncertainty takes one replicate from each
   workspace <- app_workspace(root)
   run <- Filter(function(run) "parameter_uncertainty_simulation_report" %in% unlist(run$artifacts), app_project_payload(workspace, pid)$runs)
   expect_length(run, 1L)
-  preview <- app_run_preview(workspace, pid, run[[1]]$attempt_id)
-  expect_identical(vapply(preview$figures, function(figure) figure$name, ""), c("envelope", "trajectories", "records"))
-  expect_true(all(vapply(preview$figures, function(figure) is.null(figure$error), TRUE)))
+  drawn <- app_draw(workspace, pid, "mantralite:simulation", list(simulation = run[[1]]$attempt_id))
+  expect_identical(vapply(drawn$report$plots, function(plot) plot$plot, ""), c("envelope", "trajectories", "records"))
+  expect_true(all(vapply(drawn$report$plots, function(plot) identical(plot$outcome, "written"), TRUE)))
 })
 
 test_that("a plot's arguments are read against its builder's options, the inputs kept as they are", {
@@ -421,4 +420,49 @@ test_that("a list of operations is a contract of its own, checked against the mo
   expect_true(check('[{"kind": "set_initial", "parameter": "CL", "value": 9.5}]')$passed)
   expect_false(check('[{"kind": "set_initial", "parameter": "NOT_THERE", "value": 9.5}]')$passed)
   expect_false(check('[{"kind": "set_initial"}]')$passed)
+})
+
+test_that("one plotset serves several runs, and a change to one run's figures leaves the others", {
+  skip_on_cran()
+  root <- fixture_store()
+  withr::local_envvar(R_USER_DATA_DIR = withr::local_tempdir())
+  workspace <- app_workspace(root)
+  pid <- workspace$projects[[1]]$id
+  payload <- app_project_payload(workspace, pid)
+  fits <- vapply(Filter(function(run) is.numeric(run$objective) && identical(run$command, "fit"), payload$runs), function(run) run$attempt_id, "")
+  expect_gte(length(fits), 2L)
+  before <- length(payload$plotsets)
+  code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)
+  expect_identical(code_of(app_draw(workspace, pid, "starter:covariate-frem", list(fit = fits[[1]]))), "MISSING_SLOT")
+  expect_identical(code_of(app_draw(workspace, pid, "starter:fit-diagnostics", list(frem_report = fits[[1]]))), "BAD_SLOT")
+
+  one <- app_draw(workspace, pid, "starter:fit-diagnostics", list(fit = fits[[1]]))
+  two <- app_draw(workspace, pid, paste0("plotset:", one$name), list(fit = fits[[2]]))
+  expect_identical(two$name, one$name)
+  expect_identical(two$plotset, one$plotset)
+  again <- app_draw(workspace, pid, "starter:fit-diagnostics", list(fit = fits[[1]]))
+  expect_identical(again$name, one$name)
+  expect_true(all(vapply(again$report$plots, function(plot) identical(plot$outcome, "unchanged"), TRUE)))
+  expect_length(app_project_payload(workspace, pid)$plotsets, before + 1L)
+
+  ids <- function(drawn) vapply(drawn$report$plots, function(plot) plot$figure_id, "")
+  standing <- function() {
+    figures <- app_project_payload(workspace, pid)$figures
+    vapply(Filter(function(figure) !figure$superseded, figures), function(figure) figure$id, "")
+  }
+  expect_true(all(c(ids(one), ids(two)) %in% standing()))
+
+  # A page for one run's figure, then for another figure of the other run, then a theme for all
+  # of the second run's: the first run keeps what it was given and is drawn no differently.
+  wide <- app_figure_edit(workspace, pid, ids(one)[[1]], size = list(width = 640))
+  expect_identical(wide$supersedes, ids(one)[[1]])
+  expect_true(all(ids(two) %in% standing()))
+  app_figure_edit(workspace, pid, ids(two)[[2]], size = list(width = 800))
+  expect_true(all(c(wide$figure, ids(one)[-1], ids(two)[[1]]) %in% standing()))
+  expect_equal(app_figure_settings(workspace, pid, wide$figure)$size$width, 640)
+  expect_false(isTRUE(all.equal(app_figure_settings(workspace, pid, ids(two)[[1]])$size$width, 640)))
+  dark <- app_figure_edit(workspace, pid, ids(two)[[1]], theme = list(base = "dark"), scope = "plotset")
+  expect_length(dark$also, length(ids(two)) - 1L)
+  expect_true(all(c(wide$figure, ids(one)[-1]) %in% standing()))
+  expect_identical(app_figure_settings(workspace, pid, wide$figure)$theme$base, "light")
 })

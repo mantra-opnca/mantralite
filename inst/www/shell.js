@@ -49,14 +49,14 @@
       onTab: (tab, focus) => { state.focusTab = Boolean(focus); m.go({ tab }); },
       onDigits: (digits) => { state.digits = digits; redraw(); },
       onRun: (run) => { state.run = run; redraw(); },
-      onPlotset: (name) => { state.plotset = name; redraw(); },
+      onPlotset: (chosen) => { state.plotset = chosen; redraw(); },
       onFigureScope: (scope) => { state.figureScope = scope; redraw(); },
       flash: state.flash, earlier: state.earlier, designRequest: state.designRequest, designView: state.designView,
       onDesign: (message) => { state.flash = message; state.designRequest = null; redraw(); },
       onDesignDraft: (designView, request) => { state.designView = designView; state.designRequest = request; },
       onEarlier: (show) => { state.earlier = show; redraw(); },
       onShelf: async (message) => { state.shelf = await api("shelf"); state.flash = message || null; redraw(); },
-      onDrawn: async (name, message) => { state.project = await load(project.id); state.plotset = name; state.flash = message || null; redraw(); },
+      onDrawn: async (drawn, message) => { state.project = await load(project.id); state.plotset = drawn; state.flash = message || null; redraw(); },
     };
   }
 
@@ -92,13 +92,14 @@
       el("div", {}, el("div", { class: "eyebrow", text: workspace.root ? "Workspace" : "No workspace" }),
         el("h1", {}, workspace.name || "mantralite", " ", el("em", { text: workspace.projects.length === 1 ? "one project." : workspace.projects.length + " projects." })),
         workspace.root ? el("div", { class: "mono muted", style: "margin-top: 8px", text: workspace.root }) : null),
-      workspace.projects.length ? el("div", { class: "cards" }, workspace.projects.map((project) => el("button", { type: "button", class: "card", onclick: () => m.go({ project: project.id }) },
+      workspace.projects.length ? el("div", { class: "cards" }, workspace.projects.map((project) => el("button", { type: "button", class: "card", disabled: !project.opens, onclick: () => m.go({ project: project.id }) },
         el("span", { class: "serif", style: "font-size: 1.2rem", text: project.name }),
         el("span", { class: "mono muted", text: project.relative }),
-        el("span", { class: "muted", text: [count(project, "revisions", "models"), count(project, "runs", "runs"), count(project, "figures", "figures"), count(project, "plotsets", "plotsets")].join(" · ") }))))
-        : el("p", { class: "empty", text: "No MANTRA project (a directory with a project.json) was found under this directory. Start one with mantra_project_init()." }),
+        !project.opens ? el("span", { class: "bad-text", text: "MANTRA does not open it: " + (project.reason || "it gave no reason") })
+        : el("span", { class: "muted", text: [count(project, "revisions", "models"), count(project, "runs", "runs"), count(project, "figures", "figures"), count(project, "plotsets", "plotsets")].join(" · ") }))))
+        : !workspace.cli.available ? null : el("p", { class: "empty", text: "No MANTRA project (a directory with a project.json) was found under this directory. Start one with mantra_project_init()." }),
       workspace.loose ? el("div", {}, el("a", { class: "btn", href: "result.html", text: "Open the result this session was started with" })) : null,
-      !workspace.cli.available ? el("div", { class: "notice", text: "Reading a project needs the MANTRA command line: " + (workspace.cli.reason || "it was not found") + "." }) : null));
+      !workspace.cli.available ? el("div", { class: "notice", text: "Finding and reading projects needs the MANTRA command line: " + (workspace.cli.reason || "it was not found") + "." }) : null));
   }
 
   // A redraw replaces the panes. What had the keyboard's focus is found again by what it was:

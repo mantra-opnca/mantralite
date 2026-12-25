@@ -562,7 +562,7 @@
       const several = settings.plots > 1;
       const reach = (value, text, checked) => { const radio = el("input", { type: "radio", name: "fig-reach", value }); radio.checked = checked; return el("label", { class: "keep" }, radio, el("span", { text })); };
       const one = reach("figure", "This figure", true);
-      const every = reach("plotset", `All ${settings.plots} figures of ${settings.plotset}`, false);
+      const every = reach("plotset", `All ${settings.plots} figures of ${settings.plotset} drawn on these runs`, false);
       const scope = () => (several && every.querySelector("input").checked ? "plotset" : "figure");
       const alike = el("input", { type: "checkbox" });
       const themeHint = el("span", { class: "hint" });
@@ -725,25 +725,54 @@
 
   // A simulation over parameter uncertainty has no recorded figures yet (MANTRA's builders do
   // not read its report from a project): MANTRA draws the simulation inside it as a preview.
-  function previews(project, model) {
-    const runs = model.runs.filter((run) => (run.artifacts || []).includes("parameter_uncertainty_simulation_report"));
-    if (!runs.length) return null;
-    return runs.map((run) => {
-      const wall = el("div", { class: "wall" }, el("div", { class: "skel", style: "min-height: 9rem" }));
-      api(`p/${project.id}/run/${encodeURIComponent(run.attempt_id)}/preview`).then((drawn) => {
-        m.set(wall, drawn.figures.map((figure) => el("div", { class: "figure" },
-          figure.url ? el("a", { class: "print", href: new URL(figure.url, document.baseURI), target: "_blank", rel: "noopener", "aria-label": "Open " + figure.name },
-            el("img", { src: new URL(figure.url, document.baseURI), alt: `Simulation over parameter uncertainty: ${figure.name}, drawn by MANTRA`, loading: "lazy" }))
-            : el("p", { class: "muted", text: figure.error }),
-          el("div", { class: "cap" }, el("b", { text: figure.name }), el("span", { class: "chip", text: "preview" })))));
-      }, (error) => m.set(wall, el("p", { class: "muted", text: error.message })));
-      return el("section", { class: "previews" },
-        el("div", { class: "bar2", style: "border-top: 1px solid var(--border); padding-top: 14px" },
-          el("h2", { class: "serif", style: "font-size: 1.1rem" }, "Over parameter ", el("em", { text: "uncertainty" })),
-          el("span", { class: "muted", text: runLabel(project, run.attempt_id) + " · every replicate at its own draw of the parameters" })),
-        el("p", { class: "hint", text: "Previews: MANTRA cannot yet record a figure of this kind of run in the project, so these are drawn from the simulation inside its report and are not kept." }),
-        wall);
+  // A plotset serves several runs, so its figures are told apart by the run they were drawn on:
+  // the one most of the plotset's figures read. A figure that does not read it goes with those
+  // it shares a run with.
+  function drawings(project, pool) {
+    const sets = new Map();
+    for (const figure of pool) sets.set(figure.plotset, [...(sets.get(figure.plotset) || []), figure]);
+    return [...sets].flatMap(([plotset, figures]) => {
+      const count = new Map();
+      for (const figure of figures) for (const source of figure.sources) count.set(source.name, (count.get(source.name) || 0) + 1);
+      const main = [...count].sort((a, b) => b[1] - a[1])[0];
+      const runs = new Map(), rest = [];
+      for (const figure of figures) {
+        const source = main && figure.sources.find((entry) => entry.name === main[0]);
+        if (source) runs.set(source.attempt_id, [...(runs.get(source.attempt_id) || []), figure]); else rest.push(figure);
+      }
+      for (const figure of rest) {
+        const beside = [...runs.values()].find((group) => group.some((other) => other.sources.some((source) => figure.sources.some((mine) => mine.attempt_id === source.attempt_id)))) || [...runs.values()][0];
+        if (beside) beside.push(figure); else runs.set("", [figure]);
+      }
+      return [...runs].map(([run, group]) => ({ key: plotset + "@" + run, plotset, run, figures: group, label: plotset + (runs.size > 1 && run ? " · " + runLabel(project, run) : "") }));
     });
+  }
+  // A simulation nothing is drawn of yet is offered its figures.
+  function undrawn(project, model, view) {
+    const drawn = new Set(project.figures.flatMap((figure) => figure.sources.map((source) => source.attempt_id)));
+    const runs = model.runs.filter((run) => run.command === "simulate" && run.execution_state === "completed" && !drawn.has(run.attempt_id));
+    const item = ((view.shelf && view.shelf.items) || []).find((entry) => entry.id === "mantralite:simulation");
+    if (!runs.length || !item || !view.writable) return null;
+    return runs.map((run) => {
+      const status = el("span", { class: "muted", role: "status" });
+      return el("div", { class: "bar2" }, el("span", {}, "Nothing is drawn of ", el("b", { text: runLabel(project, run.attempt_id) }), " yet."),
+        el("button", { type: "button", class: "btn small", text: "Draw the simulation", onclick: (event) => drawPlotset(project, view, item.id, { simulation: run.attempt_id }, "", event.currentTarget, status) }), status);
+    });
+  }
+  async function drawPlotset(project, view, template, bindings, request, button, status) {
+    button.disabled = true; status.textContent = "MANTRA is drawing…";
+    try {
+      const task = await api(`p/${project.id}/draw`, { template, bindings, vpc_request: request, theme: m.stored("figure-theme:" + project.id, "") });
+      const drawn = await m.wait(task, (state) => { status.textContent = `MANTRA is drawing… ${Math.round(state.elapsed)} s`; });
+      const plots = (drawn.report && drawn.report.plots) || [];
+      const failed = plots.filter((plot) => plot.outcome === "failed");
+      const same = plots.length && plots.every((plot) => plot.outcome === "unchanged");
+      status.textContent = `${drawn.name}: ` + (same ? "already drawn on these runs, nothing changed" : `${plots.filter((plot) => plot.outcome !== "failed").length} drawn`) +
+        (failed.length ? `, ${failed.length} not: ` + failed.map((plot) => `${plot.plot} (${plot.reason})`).join("; ") : "") +
+        ((drawn.omitted || []).length ? `. Omitted: ` + drawn.omitted.map((plot) => `${plot.name} (${plot.reason})`).join("; ") : "");
+      view.onDrawn({ name: drawn.name, runs: Object.values(drawn.runs || {}) }, status.textContent);
+    } catch (error) { status.textContent = error.message; }
+    button.disabled = false;
   }
   function figures(panel, project, model, view, withShelf) {
     const mine = attemptsOf(model);
@@ -752,10 +781,11 @@
     const ofModel = live.filter((figure) => figure.sources.some((source) => mine.has(source.attempt_id)));
     const scope = view.figureScope === "project" || !ofModel.length ? "project" : "model";
     const pool = scope === "model" ? ofModel : live;
-    const sets = [...new Set(pool.map((figure) => figure.plotset))];
-    const current = sets.includes(view.plotset) ? view.plotset : sets[0];
-    const shown = pool.filter((figure) => figure.plotset === current);
-    const recorded = project.plotsets.find((plotset) => plotset.name === current);
+    const sets = drawings(project, pool);
+    const asked = view.plotset || {};
+    const current = sets.find((set) => set.key === asked.key) || sets.find((set) => set.plotset === asked.name && (asked.runs || []).includes(set.run)) || sets[0];
+    const shown = current ? current.figures : [];
+    const recorded = current && project.plotsets.filter((plotset) => plotset.name === current.plotset).pop();
     const note = el("div", { class: "notice", role: "status", hidden: !view.flash, text: view.flash || "" });
     const collect = async (shelf) => {
       try { const kept = await api(`p/${project.id}/collect`, { plotset: recorded.id, shelf }); view.onShelf(`Collected as ${kept.name} on the ${shelf === "user" ? "personal" : "workspace"} shelf.`); }
@@ -766,8 +796,8 @@
         el("div", { class: "seg", role: "group", "aria-label": "Whose figures" },
           el("button", { type: "button", "aria-pressed": String(scope === "model"), disabled: !ofModel.length, text: "This model · " + ofModel.length, onclick: () => view.onFigureScope("model") }),
           el("button", { type: "button", "aria-pressed": String(scope === "project"), text: "Whole project · " + live.length, onclick: () => view.onFigureScope("project") })),
-        sets.map((name) => el("button", { type: "button", class: "btn small" + (name === current ? "" : " quiet"), "aria-pressed": String(name === current),
-          text: name + " · " + pool.filter((figure) => figure.plotset === name).length, onclick: () => view.onPlotset(name) })),
+        sets.map((set) => el("button", { type: "button", class: "btn small" + (set === current ? "" : " quiet"), "aria-pressed": String(set === current),
+          text: set.label + " · " + set.figures.length, onclick: () => view.onPlotset({ key: set.key }) })),
         earlier ? el("button", { type: "button", class: "btn small quiet", "aria-pressed": String(Boolean(view.earlier)), title: "Figures a later state of the same figure superseded",
           text: (view.earlier ? "Hide " : "Show ") + earlier + " earlier", onclick: () => view.onEarlier(!view.earlier) }) : null,
         el("span", { class: "spacer" }),
@@ -777,7 +807,7 @@
       note,
       shown.length ? el("div", { class: "wall" }, shown.map((figure) => figureCard(project, figure, view)))
         : el("p", { class: "empty", text: "No figure is recorded yet. Draw a plotset from the shelf on one of this model's runs." }),
-      scope === "model" || !ofModel.length ? previews(project, model) : null,
+      scope === "model" || !ofModel.length ? undrawn(project, model, view) : null,
       withShelf ? [el("div", { class: "bar2", style: "border-top: 1px solid var(--border); padding-top: 14px" },
         el("h2", { class: "serif", style: "font-size: 1.1rem" }, "Plotset ", el("em", { text: "shelf" })),
         el("span", { class: "muted", text: "draw any of these on a run of " + model.label })), shelf(project, model, view)] : null);
@@ -792,39 +822,35 @@
     const any = wanted && project.runs.find((run) => run.command.includes(wanted));
     return any ? any.attempt_id : "";
   }
+  // The plotsets the project holds come first: drawn on another run, they stay one plotset.
   function shelf(project, model, view) {
-    const items = (view.shelf && view.shelf.items) || [];
+    const held = new Map(project.plotsets.map((plotset) => [plotset.name, plotset]));
+    const items = [...held.values()].reverse().map((plotset) => ({ id: "plotset:" + plotset.name, name: plotset.name, starter: false, held: true, inputs: plotset.inputs, plots: plotset.plots, description: plotset.description }))
+      .concat((view.shelf && view.shelf.items) || []);
     if (!items.length) return el("p", { class: "empty", text: "The shelf is empty." });
     return el("div", { class: "shelf" }, items.map((item) => {
       const selects = new Map();
-      const pick = (slot, required) => {
-        const select = el("select", {}, el("option", { value: "", text: required ? "choose a run" : "none" }),
+      const said = (slot) => slot.replace(/_/g, " ");
+      const pick = (input) => {
+        const slot = input.slot;
+        const select = el("select", { title: input.description || null }, el("option", { value: "", text: input.required ? "choose a run" : "none" }),
           project.runs.map((run) => el("option", { value: run.attempt_id, text: runLabel(project, run.attempt_id) })));
-        select.value = required || !item.starter ? guess(project, model, slot) : "";
+        select.value = input.required || !item.starter ? guess(project, model, slot) : "";
         // A starter's simulation is this model's own latest one, when it has one.
-        if (slot === "simulation") { const sims = model.runs.filter((run) => run.command === "simulate" && run.execution_state === "completed"); if (sims.length) select.value = sims[sims.length - 1].attempt_id; }
+        if (item.id === "starter:fit-diagnostics" && slot === "simulation") { const sims = model.runs.filter((run) => run.command === "simulate" && run.execution_state === "completed"); if (sims.length) select.value = sims[sims.length - 1].attempt_id; }
         if (!select.value) select.value = "";
         selects.set(slot, select);
-        return el("label", {}, slot.replace(/_/g, " "), select);
+        // The runs an input is read with; the VPC request has a box of its own.
+        const beside = (input.together_with || []).filter((other) => other !== "vpc_request");
+        return el("label", {}, said(slot), select, beside.length ? el("span", { class: "hint", text: "With " + beside.map(said).join(", ") + "." }) : null);
       };
       const status = el("div", { class: "muted", role: "status", style: "font-size: var(--text-xs)" });
-      const button = el("button", { type: "button", class: "btn small", text: "Draw on " + model.label });
-      button.onclick = async () => {
+      const button = el("button", { type: "button", class: "btn small", disabled: !view.writable, text: "Draw on " + model.label });
+      button.onclick = () => {
         const bindings = {};
         for (const [slot, select] of selects) if (select.value) bindings[slot] = select.value;
-        button.disabled = true; status.textContent = "MANTRA is drawing…";
-        try {
-          const simulated = Object.keys(bindings).some((slot) => slot.includes("simulation"));
-          const task = await api(`p/${project.id}/draw`, { template: item.id, bindings, vpc_request: item.vpc_request && simulated ? request.text() : "", theme: m.stored("figure-theme:" + project.id, "") });
-          const drawn = await m.wait(task, (state) => { status.textContent = `MANTRA is drawing… ${Math.round(state.elapsed)} s`; });
-          const plots = (drawn.report && drawn.report.plots) || [];
-          const failed = plots.filter((plot) => plot.outcome === "failed");
-          status.textContent = `${drawn.name}: ${plots.filter((plot) => plot.outcome !== "failed").length} drawn` +
-            (failed.length ? `, ${failed.length} not: ` + failed.map((plot) => `${plot.plot} (${plot.reason})`).join("; ") : "") +
-            ((drawn.omitted || []).length ? `. Omitted: ` + drawn.omitted.map((plot) => `${plot.name} (${plot.reason})`).join("; ") : "");
-          view.onDrawn(drawn.name, status.textContent);
-        } catch (error) { status.textContent = error.message; }
-        button.disabled = false;
+        const simulated = Object.keys(bindings).some((slot) => slot.includes("simulation"));
+        drawPlotset(project, view, item.id, bindings, item.vpc_request && simulated ? request.text() : "", button, status);
       };
       // A starter that is given a simulation draws a VPC from a request: one to start from for
       // each endpoint of the fitted model, to be changed here.
@@ -843,12 +869,12 @@
       const vpc = item.vpc_request ? el("details", { ontoggle: (event) => { if (event.target.open) { request.open(); if (!offered.length) offer(); } } },
         el("summary", { class: "muted", style: "font-size: var(--text-xs); cursor: pointer", text: "VPC request" }), endpoint, request.node,
         el("div", { class: "muted", style: "font-size: var(--text-xs)", text: "Used when a simulation is given." })) : null;
-      const required = item.starter ? item.required || [] : [], optional = (item.slots || []).filter((slot) => !required.includes(slot));
+      const required = (item.inputs || []).filter((input) => input.required), optional = (item.inputs || []).filter((input) => !input.required);
       return el("div", { class: "card" },
         el("div", { class: "head" }, el("b", { text: item.name }), el("span", { class: "muted", style: "font-size: var(--text-xs)", text: item.plots.length ? item.plots.length + " plots" : "" })),
-        el("div", { class: "muted", style: "font-size: var(--text-xs)", text: item.starter ? "MANTRA starter" : (item.shelf === "user" ? "My shelf" : item.shelf === "mantralite" ? "Comes with mantralite" : "Workspace shelf") + (item.origin ? " · from " + item.origin.project : "") }),
-        required.map((slot) => pick(slot, true)),
-        !item.starter ? optional.map((slot) => pick(slot, false)) : optional.length ? el("details", {}, el("summary", { class: "muted", style: "font-size: var(--text-xs); cursor: pointer", text: optional.length + " more sources" }), optional.map((slot) => pick(slot, false))) : null,
+        el("div", { class: "muted", style: "font-size: var(--text-xs)", title: item.description || null, text: item.held ? "Recorded in this project" : item.starter ? "MANTRA starter" : (item.shelf === "user" ? "My shelf" : item.shelf === "mantralite" ? "Comes with mantralite" : "Workspace shelf") + (item.origin ? " · from " + item.origin.project : "") }),
+        required.map(pick),
+        !item.starter ? optional.map(pick) : optional.length ? el("details", {}, el("summary", { class: "muted", style: "font-size: var(--text-xs); cursor: pointer", text: optional.length + (optional.length === 1 ? " more source" : " more sources") }), optional.map(pick)) : null,
         vpc, button, status);
     }));
   }
