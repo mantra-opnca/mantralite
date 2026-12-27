@@ -1,7 +1,7 @@
-mantra-r: 2d43b84a444601c4b367bee219efc5cc234ecb85
-mantra: 9de60839777b23d19afae24e26e8a1d3b24cab80
+mantra-r: 76f5ddd85ea06a20b670d14284047a6b42727651
+mantra: b59188029055d4deabe97edacc41d36cbea378ac
 mantra-tree: clean
 cli-version: 0.1.0
 catalog-schema: mantra.command-spec/v1alpha1
-catalog-surface: sha256:0ff9aea54cd2544e5487fde7daf340ab1437503413de9420ad8a2ae6d8cc48b2
+catalog-surface: sha256:e7f7551f174c6b91997210812d65ebba4bde057ff62298d22654844c72267081
 catalog-commands: 267

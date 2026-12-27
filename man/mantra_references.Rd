@@ -215,6 +215,8 @@ Prybylski, John (2026). opnca: Batch Tensor Noncompartmental Pharmacokinetic Ana
 
 Owen, Art B. (2023). Practical quasi-Monte Carlo integration. https://artowen.su.domains/mc/practicalqmc.pdf
 
+Penas, David R.; González, Patricia; Egea, Jose A.; Doallo, Ramón; Banga, Julio R. (2017). Parameter estimation in large-scale systems biology models: a parallel and self-adaptive cooperative strategy. BMC Bioinformatics 18:52. https://doi.org/10.1186/s12859-016-1452-4
+
 LAPKB (pharmsol) (2026). pharmsol (Rust library; source file src/data/error_model.rs). GitHub: LAPKB/pharmsol. https://github.com/LAPKB/pharmsol/tree/pharmsol-v0.31.0
 
 Piironen, Juho; Vehtari, Aki (2017). Sparsity information and regularization in the horseshoe and other shrinkage priors. Electronic Journal of Statistics 11(2):5018-5051. https://doi.org/10.1214/17-EJS1337SI

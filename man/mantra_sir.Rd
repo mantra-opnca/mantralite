@@ -9,6 +9,7 @@ mantra_sir(
   events,
   fit_result,
   request = NULL,
+  mode_search_start = NULL,
   threads = NULL,
   capture_failures = FALSE,
   output = NULL,
@@ -28,6 +29,8 @@ mantra_sir(
 \item{fit_result}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit-result}). Required.}
 
 \item{request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--request}). Reads \code{sir-request} (\code{mantra_document_show()}).}
+
+\item{mode_search_start}{A string (\code{--mode-search-start}). One of \code{cold}, \code{fitted-modes}. Where every conditional-mode search starts, in place of the request's \code{mode_search_start}. \code{fitted-modes} takes fewer steps near the fit; its values agree with \code{cold} to the search's tolerance, except where a subject has several modes and the start decides which one is found (validation/sir/README.md)}
 
 \item{threads}{A whole number (\code{--threads}).}
 
