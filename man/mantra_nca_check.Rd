@@ -57,12 +57,14 @@ An NCA predictive check (issue #87, \code{docs/nca-check.md}): one NCA recipe, d
 Published methods this command runs, each claim checked in the work cited
 (\code{docs/references/README.md} in the MANTRA repository):
 \itemize{
-\item \code{nca-check}: \code{pknca} (software precedent), \code{opnca} (software precedent); \code{mantra_references("nca-check")}.
+\item \code{nca-check}: \code{acharya2016} (software precedent), \code{pknca} (software precedent), \code{opnca} (software precedent); \code{mantra_references("nca-check")}.
 \item \code{sample-quantiles}: \code{hyndman1996} (origin), \code{hyndman1996} (variant implemented), \code{hyndman1996} (advocacy); \code{mantra_references("sample-quantiles")}.
 }
 }
 
 \references{
+Acharya, Chayan; Hooker, Andrew C.; Türkyılmaz, Gülbeyaz Yıldız; Jönsson, Siv; Karlsson, Mats O. (2016). A diagnostic tool for population models using non-compartmental analysis: The ncappc package for R. Computer Methods and Programs in Biomedicine 127:83-93. https://doi.org/10.1016/j.cmpb.2016.01.013
+
 Denney, Bill; Buckeridge, Clare; Rodriguez, Gerardo Jose (2015). PKNCA: Perform Pharmacokinetic Non-Compartmental Analysis. CRAN: Contributed Packages. https://doi.org/10.32614/cran.package.pknca
 
 Prybylski, John (2026). opnca: Batch Tensor Noncompartmental Pharmacokinetic Analysis in Rust. https://doi.org/10.5281/zenodo.25209795

@@ -149,6 +149,33 @@
     const requestField = el("details", { class: "df-request", ontoggle: (event) => { if (event.target.open) request.open(); } },
       el("summary", { class: "muted", text: "Request document" }), request.node,
       el("p", { class: "hint", text: "What this command is asked to do. MANTRA checks it as it is filled in; the step keeps its own copy." }));
+    // What an event-time model's run can be told beside its data. Other models have none of it.
+    const EVENT_FIELDS = {
+      entry_law: ["Entry law", "not declared", "Whose random effects subjects with a delayed entry have: those of the subjects who entered, or of the population they survived from. MANTRA refuses such a subject without a law, and a law no subject needs."],
+      follow_up_ends_at: ["Follow-up ends at", "no endpoint", "The endpoint whose event ends a subject's follow-up. Later records of the other endpoints are kept as excluded."],
+    };
+    const eventBox = el("div", { hidden: true });
+    let eventOptions = [];
+    const adaptEvents = () => {
+      for (const option of eventOptions) {
+        const taken = option.commands.includes(command.value);
+        const fromFit = option.id === "entry_law" && command.value === "simulate" && from.value !== "";
+        option.field.hidden = !taken;
+        option.select.disabled = fromFit;
+        if (!taken || fromFit) option.select.value = "";
+        option.field.querySelector(".hint").textContent = fromFit ? "A simulation of a fit takes the law the fit was made under." : EVENT_FIELDS[option.id][2];
+      }
+      eventBox.hidden = !eventOptions.some((option) => !option.field.hidden);
+    };
+    api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/run-options`).then((found) => {
+      eventOptions = found.options.filter((option) => EVENT_FIELDS[option.id]).map((option) => {
+        const [label, none, hint] = EVENT_FIELDS[option.id];
+        const select = el("select", {}, el("option", { value: "", text: none }), option.choices.map((choice) => el("option", { value: choice, text: choice.replace(/_/g, " ") })));
+        return { ...option, select, field: m.field(label, select, hint) };
+      });
+      m.set(eventBox, eventOptions.map((option) => option.field));
+      adaptEvents();
+    }, () => {});
     let asked = null, reads = new Set(["design-sampling", "screen-models", "fit-pipeline"]);
     m.documents().then((catalog) => { reads = new Set(catalog.contracts.flatMap((entry) => entry.consumers.filter((use) => use.argument === "request").map((use) => use.command))); adapt(); }, () => {});
     const adapt = () => {
@@ -170,18 +197,19 @@
       if (simulate && !args.value) args.value = "--replicates 200 --seed 1";
       if (uncertain && (!args.value || args.value === "--replicates 200 --seed 1")) args.value = "--draws 200";
       tell();
+      adaptEvents();
       name.placeholder = (simulate ? "sim-" : command.value + "-") + model.label;
     };
-    from.onchange = () => { from.dataset.touched = "1"; tell(); };
+    from.onchange = () => { from.dataset.touched = "1"; tell(); adaptEvents(); };
     command.onchange = adapt;
     if (preset) command.value = preset.command || preset;
     adapt();
     m.form("Run " + model.label, "MANTRA writes a step for this model on a data view and runs it as a detached job under the project. It keeps running if this application is closed.",
-      [m.field("Command", command), fromField, requestField, m.field("Data view", data), m.field("Step name", name, "Letters, digits, dots, dashes and underscores."),
+      [m.field("Command", command), fromField, eventBox, requestField, m.field("Data view", data), m.field("Step name", name, "Letters, digits, dots, dashes and underscores."),
         m.field("Further arguments", args, "Passed to the command as written, split at spaces. Optional.")],
       "Submit", async () => {
         const done = await api(`p/${project.id}/submit`, { revision: model.id, view: data.value, command: command.value, name: name.value,
-          args: args.value.trim() ? args.value.trim().split(/\s+/) : [], fit: fromField.hidden || from.value.startsWith("pu:") ? "" : from.value,
+          args: [...eventOptions.filter((option) => option.select.value).flatMap((option) => [option.flag, option.select.value]), ...(args.value.trim() ? args.value.trim().split(/\s+/) : [])], fit: fromField.hidden || from.value.startsWith("pu:") ? "" : from.value,
           uncertainty: !fromField.hidden && from.value.startsWith("pu:") ? from.value.slice(3) : "", request: requestField.hidden || !requestField.open ? "" : request.text() });
         view.onChanged();
         return { message: "Submitted as " + done.receipt.attempt_id + ". It is listed under this model while it runs.", code: done.code };
@@ -837,10 +865,10 @@
         el("button", { type: "button", class: "btn small", text: "Draw the simulation", onclick: (event) => drawPlotset(project, view, item.id, { simulation: run.attempt_id }, "", event.currentTarget, status) }), status);
     });
   }
-  async function drawPlotset(project, view, template, bindings, request, button, status) {
+  async function drawPlotset(project, view, template, bindings, request, button, status, coordinates) {
     button.disabled = true; status.textContent = "MANTRA is drawing…";
     try {
-      const task = await api(`p/${project.id}/draw`, { template, bindings, vpc_request: request, theme: m.stored("figure-theme:" + project.id, "") });
+      const task = await api(`p/${project.id}/draw`, { template, bindings, coordinates, vpc_request: request, theme: m.stored("figure-theme:" + project.id, "") });
       const drawn = await m.wait(task, (state) => { status.textContent = `MANTRA is drawing… ${Math.round(state.elapsed)} s`; });
       const plots = (drawn.report && drawn.report.plots) || [];
       const failed = plots.filter((plot) => plot.outcome === "failed");
@@ -900,13 +928,45 @@
     const any = wanted && project.runs.find((run) => run.command.includes(wanted));
     return any ? any.attempt_id : "";
   }
+  // Traces of a posterior sample's draws, one figure for each coordinate chosen: offered where
+  // the project holds a sample. A sample's coordinates are its own, so they are read from the run.
+  function posteriorCard(project, model, view) {
+    const samples = project.runs.filter((run) => (run.artifacts || []).includes("posterior_draws"));
+    if (!samples.length) return null;
+    const run = el("select", {}, samples.map((entry) => el("option", { value: entry.attempt_id, text: runLabel(project, entry.attempt_id) })));
+    const own = samples.find((entry) => attemptsOf(model).has(entry.attempt_id));
+    if (own) run.value = own.attempt_id;
+    const coordinates = el("select", { multiple: true, size: 5 });
+    const status = el("div", { class: "muted", role: "status", style: "font-size: var(--text-xs)" });
+    const button = el("button", { type: "button", class: "btn small", text: "Draw the traces" });
+    const adapt = () => { button.disabled = !view.writable || !coordinates.selectedOptions.length; };
+    const load = async () => {
+      const wanted = run.value;
+      m.set(coordinates); adapt();
+      try {
+        const found = await api(`p/${project.id}/run/${encodeURIComponent(wanted)}/coordinates`);
+        if (run.value !== wanted) return;
+        m.set(coordinates, found.coordinates.map((name) => el("option", { value: name, text: name })));
+        status.textContent = found.qualified ? "" : "MANTRA did not qualify this sample. Its figures say so.";
+      } catch (error) { status.textContent = error.message; }
+      adapt();
+    };
+    run.onchange = load; coordinates.onchange = adapt;
+    button.onclick = () => drawPlotset(project, view, "posterior-trace", { sample: run.value }, "", button, status, [...coordinates.selectedOptions].map((option) => option.value));
+    load();
+    return el("div", { class: "card" },
+      el("div", { class: "head" }, el("b", { text: "posterior traces" })),
+      el("div", { class: "muted", style: "font-size: var(--text-xs)", text: "Comes with mantralite" }),
+      el("label", {}, "sample", run), el("label", {}, "coordinates", coordinates, el("span", { class: "hint", text: "Select one or more: each is a figure." })), button, status);
+  }
   // The plotsets the project holds come first: drawn on another run, they stay one plotset.
   function shelf(project, model, view) {
     const held = new Map(project.plotsets.map((plotset) => [plotset.name, plotset]));
     const items = [...held.values()].reverse().map((plotset) => ({ id: "plotset:" + plotset.name, name: plotset.name, starter: false, held: true, inputs: plotset.inputs, plots: plotset.plots, description: plotset.description }))
       .concat((view.shelf && view.shelf.items) || []);
-    if (!items.length) return el("p", { class: "empty", text: "The shelf is empty." });
-    return el("div", { class: "shelf" }, items.map((item) => {
+    const posterior = posteriorCard(project, model, view);
+    if (!items.length && !posterior) return el("p", { class: "empty", text: "The shelf is empty." });
+    return el("div", { class: "shelf" }, posterior, items.map((item) => {
       const selects = new Map();
       const said = (slot) => slot.replace(/_/g, " ");
       const pick = (input) => {

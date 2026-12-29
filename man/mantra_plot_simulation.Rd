@@ -8,6 +8,7 @@ mantra_plot_simulation(
   source,
   subject = NULL,
   replicate = NULL,
+  values = NULL,
   layout = NULL,
   color_by = NULL,
   facet_by = NULL,
@@ -28,6 +29,8 @@ mantra_plot_simulation(
 \item{subject}{A string (\code{--subject}).}
 
 \item{replicate}{A whole number (\code{--replicate}).}
+
+\item{values}{A string (\code{--values}). CLI default \code{observations}. One of \code{observations}, \code{predictions}. Draw the simulated observations, or the predictions, which carry no residual noise and which a sample scheduled without a value (\code{generate-events}) has as well}
 
 \item{layout}{A string (\code{--layout}). CLI default \code{panels}. One of \code{panels}, \code{overlay}. Several endpoints in a panel each, or overlaid in their own colours}
 

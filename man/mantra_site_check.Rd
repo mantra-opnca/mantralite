@@ -12,7 +12,7 @@ mantra_site_check(
 )
 }
 \arguments{
-\item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. The execution profile (\code{mantra.execution-profile/v1alpha1}). Reads \code{execution-profile} (\code{mantra_document_show()}).}
+\item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. The execution profile: a \code{mantra.execution-profile/v1alpha1} document, or a \code{.lua} file that gives one, whose resolved settings the report then prints. Reads \code{execution-profile} (\code{mantra_document_show()}).}
 
 \item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 

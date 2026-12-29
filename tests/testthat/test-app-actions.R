@@ -466,3 +466,123 @@ test_that("one plotset serves several runs, and a change to one run's figures le
   expect_true(all(c(wide$figure, ids(one)[-1]) %in% standing()))
   expect_identical(app_figure_settings(workspace, pid, wide$figure)$theme$base, "light")
 })
+
+# An event-time endpoint as a model package has it, with or without a delayed entry.
+timed_model <- function(..., others = list(list(id = "CONC", likelihood = list(kind = "proportional_normal")))) {
+  list(endpoints = c(others, list(list(id = "EVENT", likelihood = list(kind = "time_to_event", ...)))))
+}
+
+test_that("an entry law and the end of follow-up are offered only to the models and commands they apply to", {
+  expect_identical(app_event_options(list(endpoints = list(list(id = "CONC", likelihood = list(kind = "additive_normal"))))), list())
+  by_id <- function(options) stats::setNames(options, vapply(options, function(option) option$id, ""))
+
+  delayed <- by_id(app_event_options(timed_model(entry = "ENTRY")))
+  expect_setequal(names(delayed), c("entry_law", "follow_up_ends_at"))
+  expect_identical(delayed$entry_law$flag, "--entry-law")
+  expect_setequal(unlist(delayed$entry_law$choices), c("entrant_population", "origin_population"))
+  expect_setequal(unlist(delayed$entry_law$commands), c("fit", "simulate", "evaluate-population"))
+  expect_identical(unlist(delayed$follow_up_ends_at$commands), "simulate")
+  expect_identical(unlist(delayed$follow_up_ends_at$choices), "EVENT")
+
+  # Without a delayed entry there is no law to declare; alone, an event has no other record to end.
+  expect_identical(names(by_id(app_event_options(timed_model()))), "follow_up_ends_at")
+  expect_identical(names(by_id(app_event_options(timed_model(entry = "ENTRY", others = list())))), "entry_law")
+})
+
+test_that("an event option a run does not take is refused before a step is written", {
+  options <- app_event_options(timed_model(entry = "ENTRY"))
+  code_of <- function(...) tryCatch(app_check_event_arguments(...), mantra_app_refusal = function(refusal) refusal$code)
+  expect_null(code_of(c("--entry-law", "origin_population"), "fit", options))
+  expect_null(code_of(c("--seed", "1", "--entry-law=entrant_population", "--follow-up-ends-at", "EVENT"), "simulate", options))
+  expect_null(code_of(c("--max-iterations", "5"), "fit", list()))
+  expect_identical(code_of(c("--entry-law", "somebody"), "fit", options), "BAD_VALUE")
+  expect_identical(code_of("--entry-law", "fit", options), "BAD_VALUE")
+  expect_identical(code_of(c("--entry-law", "origin_population", "--entry-law=origin_population"), "fit", options), "BAD_VALUE")
+  expect_identical(code_of(c("--follow-up-ends-at", "EVENT"), "fit", options), "BAD_VALUE")
+  expect_identical(code_of(c("--follow-up-ends-at", "CONC"), "simulate", options), "BAD_VALUE")
+  expect_identical(code_of(c("--entry-law", "origin_population"), "fit", list()), "BAD_VALUE")
+})
+
+# A project of the test's own with one of MANTRA's models and its data, opened in the app.
+project_of <- function(model, events, env = parent.frame()) {
+  skip_without_cli()
+  source_root <- Sys.getenv("MANTRA_ROOT", path.expand("~/mantra"))
+  skip_if_not(all(file.exists(file.path(source_root, c(model, events)))), "needs a MANTRA checkout (MANTRA_ROOT)")
+  root <- withr::local_tempdir(.local_envir = env)
+  path <- file.path(root, "own")
+  mantra_project_init(path, "own", progress = FALSE)
+  suppressWarnings(mantra_project_add_model(file.path(source_root, model), path, name = "base", progress = FALSE))
+  suppressWarnings(mantra_project_add_data(file.path(source_root, events), path, name = "study", progress = FALSE))
+  workspace <- app_workspace(root)
+  pid <- workspace$projects[[1]]$id
+  payload <- app_project_payload(workspace, pid)
+  list(root = root, source = source_root, path = workspace$projects[[1]]$path, workspace = workspace, pid = pid,
+    revision = payload$models[[1]]$id, view = payload$views[[1]]$id)
+}
+
+ended <- function(own) {
+  for (attempt in seq_len(240)) {
+    jobs <- app_project_jobs(app_workspace(own$root), own$pid)$jobs
+    if (length(jobs) && !jobs[[1]]$state %in% c("running", "queued")) break
+    Sys.sleep(0.5)
+  }
+  jobs[[1]]
+}
+
+test_that("a run of subjects with a delayed entry is submitted under the law it is given", {
+  skip_on_cran()
+  own <- project_of("validation/tte_processes/fixtures/entrant.model.json", "validation/tte_processes/fixtures/entrant.events.json")
+  offered <- app_run_options(own$workspace, own$pid, own$revision)$options
+  expect_identical(vapply(offered, function(option) option$id, ""), "entry_law")
+  refused <- tryCatch(app_submit(own$workspace, own$pid, own$revision, own$view, "simulate", "bad", list("--entry-law", "nobody")),
+    mantra_app_refusal = identity)
+  expect_identical(refused$code, "BAD_VALUE")
+  expect_false(dir.exists(file.path(own$path, "steps", "bad")))
+
+  submitted <- app_submit(own$workspace, own$pid, own$revision, own$view, "simulate", "sim",
+    list("--entry-law", "entrant_population", "--replicates", "1", "--seed", "1"))
+  analysis <- read_json_file(file.path(own$path, "steps", "sim", "source", "analysis.json"))
+  expect_identical(unlist(analysis$arguments)[1:2], c("--entry-law", "entrant_population"))
+  expect_match(submitted$code, '"--entry-law", "entrant_population"', fixed = TRUE)
+  expect_identical(ended(own)$state, "completed")
+})
+
+test_that("the traces of a posterior sample are drawn, one figure for each coordinate chosen", {
+  skip_on_cran()
+  own <- project_of("validation/basic/fixtures/simple_initial.model.json", "validation/basic/fixtures/simple_population.events.json")
+  withr::local_envvar(R_USER_DATA_DIR = withr::local_tempdir())
+  given <- file.path(own$source, "crates", "mantra-cli", "tests", "fixtures")
+  mantra_project_new_step("nuts", c("--optimizer", "nuts", "--population-objective", "bayesian-joint-continuous"),
+    own$path, own$revision, own$view, "fit", requests = c(
+      paste0("population_prior=", file.path(given, "probe_population_prior.json")),
+      paste0("sampling_request=", file.path(given, "probe_sampling.json"))), progress = FALSE)
+  mantra_project_submit(file.path(own$path, "steps", "nuts"), progress = FALSE)
+  job <- ended(own)
+  expect_identical(job$state, "completed")
+  workspace <- app_workspace(own$root)
+  run <- app_project_payload(workspace, own$pid)$runs[[1]]
+  # What the page offers the traces by.
+  expect_true("posterior_draws" %in% unlist(run$artifacts))
+  found <- app_run_coordinates(workspace, own$pid, run$attempt_id)
+  expect_true(all(c("log_CL", "log_V") %in% unlist(found$coordinates)))
+  expect_false(found$qualified)
+
+  draw <- function(coordinates) app_draw(workspace, own$pid, "posterior-trace", list(sample = run$attempt_id), coordinates = coordinates)
+  code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)
+  expect_identical(code_of(draw(NULL)), "MISSING")
+  expect_identical(code_of(draw("log_NONE")), "BAD_VALUE")
+  drawn <- draw(list("log_CL", "log_V"))
+  expect_identical(vapply(drawn$report$plots, function(plot) plot$outcome, ""), c("written", "written"))
+  # Drawn like any other figure: it has settings, its coordinate among them.
+  figure <- Filter(function(figure) identical(figure$plot, "trace-log-cl"), app_project_payload(workspace, own$pid)$figures)[[1]]
+  options <- app_figure_settings(workspace, own$pid, figure$id)$options
+  coordinate <- Filter(function(option) identical(option$id, "coordinate"), options)[[1]]
+  expect_identical(unlist(coordinate$value), "log_CL")
+})
+
+test_that("the settings of a figure have the builders' newer options", {
+  ids <- function(builder) vapply(app_builder_options(builder), function(option) option$id, "")
+  expect_true("percentiles" %in% ids("vpc"))
+  expect_true("values" %in% ids("envelope"))
+  expect_true("values" %in% ids("simulation"))
+})

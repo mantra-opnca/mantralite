@@ -9,6 +9,7 @@ mantra_plot_envelope(
   lower = NULL,
   upper = NULL,
   minimum = NULL,
+  values = NULL,
   layout = NULL,
   color_by = NULL,
   facet_by = NULL,
@@ -31,6 +32,8 @@ mantra_plot_envelope(
 \item{upper}{A number (\code{--upper}). CLI default \code{0.95}.}
 
 \item{minimum}{A whole number (\code{--minimum}). CLI default \code{10}. Times with fewer simulated values have no envelope point and are named}
+
+\item{values}{A string (\code{--values}). CLI default \code{observations}. One of \code{observations}, \code{predictions}. Draw the simulated observations, or the predictions, which carry no residual noise and which a sample scheduled without a value (\code{generate-events}) has as well}
 
 \item{layout}{A string (\code{--layout}). CLI default \code{panels}. One of \code{panels}, \code{overlay}. Several endpoints in a panel each, or overlaid in their own colours}
 
@@ -65,7 +68,7 @@ is the one the CLI writes for \code{--output}, and a bundle the one it writes fo
 An argument left \code{NULL} keeps the CLI's default.
 }
 \details{
-Quantiles of the simulated observations pooled at each distinct time: a ribbon and the median (not a VPC: no binning and no observed statistic)
+Quantiles of the simulated observations (or predictions) pooled at each distinct time: a ribbon and the median (not a VPC: no binning and no observed statistic)
 }
 \section{Credit}{
 

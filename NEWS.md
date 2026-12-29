@@ -25,6 +25,20 @@
 * `mantra_solver(device = "cuda")` asks the executable to compute on a CUDA device. Only the
   executable refuses it; the native package, built without a device back end, always does. The
   result's `device` attribute says how many items the device computed, and why any were not.
+* The interface includes model averaging (`mantra_average_models()`), PBPK models
+  (`mantra_pbpk_compile()` and five others), Model Master File evidence (`mantra_mmf_check()`,
+  `mantra_mmf_build()`, `mantra_mmf_verify()`), the posterior and the Pareto archive of a QSP
+  calibration (`mantra_qsp_posterior()`, `mantra_qsp_pareto()`), model sources with Lua modules
+  (`mantra_model_expand()`), and figures of posterior draws and of multi-objective decisions
+  (`mantra_plot_posterior_trace()`, `mantra_plot_decision()`).
+* `entry_law` declares whose random effects subjects with a delayed entry have, and
+  `mantra_simulate(follow_up_ends_at = )` names the endpoint whose event ends follow-up. The
+  application's form for a run has both for the event-time models they apply to.
+* `mantra_plot_simulation()` and `mantra_plot_envelope()` draw predictions with
+  `values = "predictions"`, and `mantra_plot_vpc(percentiles = TRUE)` draws each subject's percentile
+  in the comparison of a derived-metric check.
+* The commands that write a bundle take `model_source`, the source a model was expanded from.
+* The application draws the traces of a posterior sample, one figure for each coordinate chosen.
 * Vignettes describe a first fit, parameter tables and launching the application. The help pages of
   the main commands have examples. A synthetic oral study and a script that builds a project from it
   are in `extdata/study`.

@@ -7,6 +7,7 @@
 mantra_evaluate_population(
   model,
   events,
+  entry_law = NULL,
   exclude_zero_variance_records = FALSE,
   capture_failures = FALSE,
   unidentifiable_eta_policy = NULL,
@@ -22,6 +23,7 @@ mantra_evaluate_population(
   expected_curvature = FALSE,
   output = NULL,
   bundle = NULL,
+  model_source = NULL,
   overwrite = FALSE,
   solver = NULL,
   solver_telemetry = NULL,
@@ -32,6 +34,8 @@ mantra_evaluate_population(
 \item{model}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{model-package} (\code{mantra_document_show()}).}
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
+
+\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have (issue #401): \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
 
 \item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point (issue #312): a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
 
@@ -62,6 +66,8 @@ mantra_evaluate_population(
 \item{output}{A path the command writes (\code{--output}).}
 
 \item{bundle}{A path the command writes (\code{--bundle}). Writes a run bundle whose \code{population_evaluation} artifact is the evaluation (issue #176), so a project step can run the command}
+
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 

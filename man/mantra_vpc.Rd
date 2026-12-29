@@ -25,7 +25,7 @@ mantra_vpc(
 
 \item{simulation}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--simulation}). Required. The simulation of the fitted model on these events: a report or a run bundle, with or without parameter uncertainty}
 
-\item{request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--request}). Required. The \code{mantra.vpc-request/v1alpha1}. Reads \code{vpc-request}, \code{categorical-vpc-request}, \code{state-occupancy-vpc-request}, \code{survival-vpc-request}, \code{derived-metric-vpc-request} (\code{mantra_document_show()}).}
+\item{request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--request}). Required. The \code{mantra.vpc-request/v1alpha1}. Reads \code{vpc-request}, \code{categorical-vpc-request}, \code{state-occupancy-vpc-request}, \code{survival-vpc-request}, \code{event-process-vpc-request}, \code{derived-metric-vpc-request} (\code{mantra_document_show()}).}
 
 \item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). The fit the simulation is of: a fit result (\code{estimates.json}) or a fit's run bundle. Without it the simulation must be of the package as given}
 
@@ -50,7 +50,7 @@ is the one the CLI writes for \code{--output}, and a bundle the one it writes fo
 An argument left \code{NULL} keeps the CLI's default.
 }
 \details{
-A visual predictive check (issue #87, \code{docs/vpc.md}): the observed records against a simulation of the model on the same design, every denominator kept. The request's schema says which check: \code{mantra.vpc-request/v1alpha1} (percentiles of a continuous endpoint, binned or binless, stratified, prediction- or reference-corrected), \code{mantra.categorical-vpc-request/v1alpha1} (the proportion in each category of a discrete endpoint), \code{mantra.survival-vpc-request/v1alpha1} (Kaplan-Meier curves of event times), \code{mantra.derived-metric-vpc-request/v1alpha1} or \code{v1alpha2} (metrics derived from each subject's records; \code{v1alpha2} adds composite item scores, issue #422) or \code{mantra.state-occupancy-vpc-request/v1alpha1} (a hidden-Markov chain's decoded states, against each replicate's decoded or drawn states). Reads artifacts only: make the simulation with \verb{mantra simulate MODEL EVENTS --fit FIT --replicates N --seed S}. Draw it with \verb{mantra plot vpc}
+A visual predictive check (issue #87, \code{docs/vpc.md}): the observed records against a simulation of the model on the same design, every denominator kept. The request's schema says which check: \code{mantra.vpc-request/v1alpha1} (percentiles of a continuous endpoint, binned or binless, stratified, prediction- or reference-corrected), \code{mantra.categorical-vpc-request/v1alpha1} (the proportion in each category of a discrete endpoint), \code{mantra.survival-vpc-request/v1alpha1} (Kaplan-Meier curves of event times), \code{mantra.event-process-vpc-request/v1alpha1} (a \code{time_to_event} endpoint's delayed, repeated, assessed or competing events, issue #401), \code{mantra.derived-metric-vpc-request/v1alpha1} to \code{v1alpha3} (metrics derived from each subject's records; \code{v1alpha2} adds composite item scores, issue #422, and \code{v1alpha3} a comparison of each subject with its own simulations, issue #486) or \code{mantra.state-occupancy-vpc-request/v1alpha1} (a hidden-Markov chain's decoded states, against each replicate's decoded or drawn states). Reads artifacts only: make the simulation with \verb{mantra simulate MODEL EVENTS --fit FIT --replicates N --seed S}. Draw it with \verb{mantra plot vpc}
 }
 \section{Credit}{
 
@@ -65,6 +65,8 @@ Published methods this command runs, each claim checked in the work cited
 \item \code{categorical-vpc}: \code{tidyvpc} (software precedent); \code{mantra_references("categorical-vpc")}.
 \item \code{kernel-proportion}: \code{rcoreteam_bandwidth} (software precedent); \code{mantra_references("kernel-proportion")}.
 \item \code{penalized-multinomial-logit}: \code{eilers1996} (origin), \code{tidyvpc} (software precedent); \code{mantra_references("penalized-multinomial-logit")}.
+\item \code{event-process-vpc}: \code{turnbull1976} (origin); \code{mantra_references("event-process-vpc")}.
+\item \code{derived-metric-comparison}: \code{acharya2016} (software precedent); \code{mantra_references("derived-metric-comparison")}.
 \item \code{sample-quantiles}: \code{hyndman1996} (origin), \code{hyndman1996} (variant implemented), \code{hyndman1996} (advocacy); \code{mantra_references("sample-quantiles")}.
 \item \code{composite-score}: \code{ueckert2014} (pharmacometric introduction), \code{ueckert2014} (advocacy), \code{ueckert2018} (pharmacometric introduction); \code{mantra_references("composite-score")}.
 }
@@ -107,6 +109,10 @@ Jamsen, Kris M.; Patel, Kashyap; Nieforth, Keith; Kirkpatrick, Carl M. J. (2018)
 Barriere, Olivier; Rich, Benjamin; Craig, James; Mouksassi, Samer (2020). tidyvpc: VPC Percentiles and Prediction Intervals. CRAN: Contributed Packages. https://doi.org/10.32614/cran.package.tidyvpc
 
 Eilers, Paul H. C.; Marx, Brian D. (1996). Flexible smoothing with B-splines and penalties. Statistical Science 11(2):89-121. https://doi.org/10.1214/ss/1038425655
+
+Turnbull, Bruce W. (1976). The Empirical Distribution Function with Arbitrarily Grouped, Censored and Truncated Data. Journal of the Royal Statistical Society Series B: Statistical Methodology 38(3):290-295. https://doi.org/10.1111/j.2517-6161.1976.tb01597.x
+
+Acharya, Chayan; Hooker, Andrew C.; Türkyılmaz, Gülbeyaz Yıldız; Jönsson, Siv; Karlsson, Mats O. (2016). A diagnostic tool for population models using non-compartmental analysis: The ncappc package for R. Computer Methods and Programs in Biomedicine 127:83-93. https://doi.org/10.1016/j.cmpb.2016.01.013
 
 Ueckert, Sebastian; Plan, Elodie L.; Ito, Kaori; Karlsson, Mats O.; Corrigan, Brian; Hooker, Andrew C. (2014). Improved Utilization of ADAS-Cog Assessment Data Through Item Response Theory Based Pharmacometric Modeling. Pharmaceutical Research 31(8):2152-2165. https://doi.org/10.1007/s11095-014-1315-5
 

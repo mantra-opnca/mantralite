@@ -144,7 +144,7 @@ reference:
 
   - title: Covariates and model selection
   - subtitle: Screening and search
-    contents: [mantra_screen_covariates, mantra_search_covariates, mantra_screen_models]
+    contents: [mantra_screen_covariates, mantra_search_covariates, mantra_screen_models, mantra_average_models]
   - subtitle: Full models and posterior selection
     contents: starts_with("mantra_postre_")
   - subtitle: Full random effects models
@@ -167,10 +167,16 @@ reference:
   - title: Systems pharmacology and aggregate data
   - subtitle: QSP
     contents: starts_with("mantra_qsp_")
+  - subtitle: PBPK
+    contents: starts_with("mantra_pbpk_")
   - subtitle: Model reduction
     contents: starts_with("mantra_reduce_")
   - subtitle: Aggregate data
     contents: starts_with("mantra_aggregate_")
+
+  - title: Model Master Files
+    desc: Functions that assess Model Master File evidence against a plan, write the packet and verify it.
+    contents: starts_with("mantra_mmf_")
 
   - title: Documents
     desc: Functions that show the contract of a JSON request document, create a draft and check a file.

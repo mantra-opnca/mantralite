@@ -31,7 +31,7 @@ mantra_project_starter_plotset(
 
 \item{simulation}{A string (\code{--simulation}). A simulation of the fitted model on the fit's events (\code{simulate --fit}), recorded in the project}
 
-\item{vpc_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--vpc-request}). A VPC request, kept in the plotset as a document. Reads \code{vpc-request}, \code{categorical-vpc-request}, \code{state-occupancy-vpc-request}, \code{survival-vpc-request}, \code{derived-metric-vpc-request} (\code{mantra_document_show()}).}
+\item{vpc_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--vpc-request}). A VPC request, kept in the plotset as a document. Reads \code{vpc-request}, \code{categorical-vpc-request}, \code{state-occupancy-vpc-request}, \code{survival-vpc-request}, \code{event-process-vpc-request}, \code{derived-metric-vpc-request} (\code{mantra_document_show()}).}
 
 \item{frem_report}{A string (\code{--frem-report}). \code{covariate-frem}: the run \verb{mantra frem report --bundle} wrote}
 

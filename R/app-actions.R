@@ -35,6 +35,56 @@ r_call <- function(.fn, ...) {
   sprintf("%s(%s)", .fn, paste0(labels, shown, collapse = ", "))
 }
 
+# What a run of an event-time model can be told beside its data: the entry law, where an endpoint
+# has a delayed entry, and the endpoint whose event ends follow-up, where there are others for it
+# to end. Which commands take each, and an entry law's names, are the command catalog's. MANTRA
+# refuses a law that no subject needs, so neither is set unless it is asked for.
+app_event_options <- function(model) {
+  timed <- Filter(function(endpoint) identical(endpoint$likelihood$kind, "time_to_event"), model$endpoints)
+  delayed <- any(vapply(timed, function(endpoint) !is.null(endpoint$likelihood$entry), TRUE))
+  offered <- list(
+    entry_law = if (delayed) character(),
+    follow_up_ends_at = if (length(timed) && length(model$endpoints) > 1L) app_ids(timed, "id")
+  )
+  options <- lapply(names(offered), function(id) {
+    if (is.null(offered[[id]])) return(NULL)
+    takes <- list()
+    for (command in app_step_commands) {
+      found <- Filter(function(argument) identical(argument$id, id),
+        tryCatch(command_arguments(command), error = function(error) list()))
+      if (length(found)) takes[[command]] <- found[[1]]
+    }
+    if (!length(takes)) return(NULL)
+    choices <- if (length(offered[[id]])) offered[[id]] else app_choices(takes[[1]])
+    list(id = id, flag = paste0("--", takes[[1]]$long), commands = as.list(names(takes)), choices = as.list(choices))
+  })
+  Filter(Negate(is.null), options)
+}
+
+app_run_options <- function(workspace, pid, revision) {
+  project <- app_project(workspace, pid)
+  app_need_cli("Reading a model")
+  listing <- app_listing(workspace, project)
+  app_known(revision, app_ids(listing$revisions, "revision_id"), "model")
+  list(options = app_event_options(app_model_object(project, listing, revision)$model))
+}
+
+# An event option among a step's arguments is one its command and model take, with a value they
+# have: a step is not written for one MANTRA would only refuse when it runs.
+app_check_event_arguments <- function(args, command, options) {
+  for (flag in c("--entry-law", "--follow-up-ends-at")) {
+    at <- which(args == flag | startsWith(args, paste0(flag, "=")))
+    if (!length(at)) next
+    if (length(at) > 1L) app_stop(400L, "BAD_VALUE", sprintf("`%s` is given more than once.", flag))
+    option <- Filter(function(entry) identical(entry$flag, flag) && command %in% unlist(entry$commands), options)
+    if (!length(option)) app_stop(400L, "BAD_VALUE", sprintf("`%s` does not apply to `mantra %s` of this model.", flag, command))
+    value <- if (identical(args[at], flag)) args[at + 1L] else substring(args[at], nchar(flag) + 2L)
+    if (!value %in% unlist(option[[1]]$choices)) {
+      app_stop(400L, "BAD_VALUE", sprintf("`%s` is one of: %s.", flag, paste(unlist(option[[1]]$choices), collapse = ", ")))
+    }
+  }
+}
+
 # A step for a revision on a view, submitted as MANTRA's detached job.
 app_submit <- function(workspace, pid, revision, view, command, name, args = NULL, fit = NULL, request = NULL,
                        uncertainty = NULL) {
@@ -48,6 +98,7 @@ app_submit <- function(workspace, pid, revision, view, command, name, args = NUL
   }
   name <- app_ref_name(app_text(name, "a name for the step"), "A step's name")
   args <- as.character(unlist(args))
+  app_check_event_arguments(args, command, app_event_options(app_model_object(project, listing, revision)$model))
   step <- file.path(project$path, "steps", name)
   if (dir.exists(step)) app_stop(409L, "STEP_EXISTS", sprintf("This project already has a step named `%s`.", name))
   # A simulation of a fitted model reads the fit's estimates, and an uncertainty run reads the

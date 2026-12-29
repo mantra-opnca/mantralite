@@ -27,7 +27,7 @@ mantra_job_submit(
 
 \item{dry_run}{\code{TRUE} or \code{FALSE} (\code{--dry-run}). CLI default \code{false}. Print the request as it would be submitted (\code{mantra.request-preview/v1alpha1}) and create nothing: every option with its value and whether it is the default, the inputs by digest, the runtime policy, the destination, and what the command would refuse. A \code{fit} is resolved as far as it resolves before its first evaluation}
 
-\item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--profile}). Run the job at the site this execution profile describes (\code{mantra.execution-profile/v1alpha1}, \code{docs/remote-execution.md}): its inputs are staged there and its site's manager runs it under the same supervisor. Returns when the manager has answered; \verb{job sync} brings its records back and \verb{job retrieve} its result. Reads \code{execution-profile} (\code{mantra_document_show()}).}
+\item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--profile}). Run the job at the site this execution profile describes (\code{mantra.execution-profile/v1alpha1}, or a \code{.lua} file that gives one and may choose the job's queue and resources; \code{docs/remote-execution.md}): its inputs are staged there and its site's manager runs it under the same supervisor. Returns when the manager has answered; \verb{job sync} brings its records back and \verb{job retrieve} its result. Reads \code{execution-profile} (\code{mantra_document_show()}).}
 
 \item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 

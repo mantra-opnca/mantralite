@@ -199,9 +199,40 @@ app_record_plotset <- function(workspace, project, document, name, given, path) 
   list(name = name, recorded = unclass(app_quiet(mantra_project_add_plotset(path, project$path, name = name, progress = FALSE))))
 }
 
+# The coordinates a posterior sample has draws of, by the names its sampler reports: what a
+# posterior trace is drawn of.
+app_run_coordinates <- function(workspace, pid, attempt) {
+  project <- app_project(workspace, pid)
+  stage <- read_json_file(app_run_artifact(workspace, project, attempt, "fit_stage_result"))
+  if (!identical(stage$payload$kind, "posterior_sample")) {
+    app_stop(400L, "NO_SAMPLE", "This run is not a posterior sample.")
+  }
+  sample <- stage$payload$result
+  list(coordinates = as.list(c(unlist(sample$parameters), app_ids(sample$auxiliary, "name"))),
+    qualified = isTRUE(sample$qualification$qualified))
+}
+
+# A plotset of posterior traces: one plot for each coordinate, as a sample's names are its own
+# and a plotset kept beforehand could not have them.
+app_posterior_plotset <- function(attempt, coordinates) {
+  slugs <- make.unique(vapply(coordinates, app_slug, "", USE.NAMES = FALSE), sep = "-")
+  list(
+    schema_version = "mantra.plotset/v1alpha1", name = "posterior-traces",
+    description = "The retained draws of a posterior sample, by chain",
+    theme = list(base = "light"), size = list(width = 720, height = 480, dpi = 192),
+    formats = list("svg", "png"), sources = list(sample = list(kind = "attempt", attempt = attempt)),
+    plots = lapply(seq_along(coordinates), function(index) {
+      list(name = paste0("trace-", slugs[[index]]), builder = "posterior-trace",
+        arguments = list(list(source = "sample"), "--coordinate", coordinates[[index]]))
+    })
+  )
+}
+
 # Draws a plotset on runs of a project. `template` is a starter of MANTRA's, a plotset of the
-# shelf, or one the project holds (`plotset:<name>`); `bindings` names an attempt for each input.
-app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_request = NULL, theme = NULL) {
+# shelf, one the project holds (`plotset:<name>`), or `posterior-trace` with the `coordinates` to
+# draw; `bindings` names an attempt for each input.
+app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_request = NULL, theme = NULL,
+                     coordinates = NULL) {
   project <- app_project(workspace, pid)
   app_need_cli("Drawing a plotset")
   attempts <- vapply(app_run_table(workspace, project), function(row) row$attempt_id, "")
@@ -249,6 +280,15 @@ app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_reques
       quote_r(base))
     # From here the runs go by the names the plotset has for them.
     names(bindings) <- vapply(names(bindings), function(slot) kind$inputs[[match(slot, slots)]]$source, "")
+  } else if (identical(template, "posterior-trace")) {
+    known_slots("sample")
+    coordinates <- unique(as.character(unlist(coordinates)))
+    if (!length(coordinates)) app_stop(400L, "MISSING", "Choose at least one coordinate.")
+    unknown <- setdiff(coordinates, unlist(app_run_coordinates(workspace, pid, bindings$sample)$coordinates))
+    if (length(unknown)) app_stop(400L, "BAD_VALUE", sprintf("This sample has no coordinate `%s`.", unknown[1]))
+    document <- app_posterior_plotset(bindings$sample, coordinates)
+    base <- if (given) app_slug(name) else document$name
+    code <- sprintf("# plotset.json: a posterior-trace plot of each of %s", paste(coordinates, collapse = ", "))
   } else if (startsWith(template, "plotset:")) {
     held <- app_current_plotsets(app_listing(workspace, project))[[sub("^plotset:", "", template)]]
     if (is.null(held)) app_stop(404L, "NO_TEMPLATE", "This project has no such plotset.")
@@ -322,6 +362,13 @@ app_render_code <- function(name, project, plots, bound) {
 # patches. Changing them records the plotset again under its name with that plot changed, and
 # MANTRA draws only what changed; the new figure supersedes the earlier one, which stays.
 
+# The values a flag takes, where the command catalog lists them.
+app_choices <- function(argument) {
+  vapply(argument$possible_values, function(value) {
+    if (is.list(value)) or_default(value$name, "") else as.character(value)
+  }, "")
+}
+
 # The options of a `mantra plot` builder a person sets: its flags, as the command catalog has
 # them. Files (a model, an event document) are not chosen from a page, and the output is
 # MANTRA's own.
@@ -335,9 +382,7 @@ app_builder_options <- function(builder) {
       type = if (identical(argument$action, "set_true")) "flag" else or_default(argument$value_type, "string"),
       multiple = identical(argument$action, "append"),
       default = if (length(argument$default_values)) paste(unlist(argument$default_values), collapse = ", "),
-      choices = as.list(vapply(argument$possible_values, function(value) {
-        if (is.list(value)) or_default(value$name, "") else as.character(value)
-      }, "")),
+      choices = as.list(app_choices(argument)),
       help = argument$help)
   })
 }

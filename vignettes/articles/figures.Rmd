@@ -130,5 +130,7 @@ create one, and the [app walkthrough](app-tour.html#look-at-the-figures) shows t
 | Shrinkage | `mantra_plot_shrinkage()` | `fit$diagnostics` |
 | Objective by iteration | `mantra_plot_trace()` | Fit |
 | Visual predictive check | `mantra_plot_vpc()` | `mantra_vpc()` |
+| Posterior draws by chain | `mantra_plot_posterior_trace()` | Fit by `nuts` or `metropolis-gibbs` |
+| Candidates of a multi-objective decision | `mantra_plot_decision()` | `mantra_design()` with a `pareto` combination |
 | Estimates and intervals | `mantra_plot_forest()` | `mantra_uncertainty()` |
 | Model structure | `mantra_plot_model_map()` | Model |

@@ -448,6 +448,12 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("get", "api/v1/p/<pid>/rev/<revision>/uncertainty-sources", function(request, response, pid, revision) {
       app_uncertainty_sources(workspace, pid, utils::URLdecode(revision))
     }),
+    list("get", "api/v1/p/<pid>/rev/<revision>/run-options", function(request, response, pid, revision) {
+      app_run_options(workspace, pid, utils::URLdecode(revision))
+    }),
+    list("get", "api/v1/p/<pid>/run/<attempt>/coordinates", function(request, response, pid, attempt) {
+      app_run_coordinates(workspace, pid, utils::URLdecode(attempt))
+    }),
     list("get", "api/v1/documents", function(request, response) app_document_catalog(workspace)),
     list("post", "api/v1/document/<key>/view", function(request, response, key, body) {
       app_document_view(workspace, key, field(body, "at"), field(body, "choose"))
@@ -531,7 +537,8 @@ app_routes <- function(state, workspace = app_workspace()) {
       project <- app_project(workspace, pid)
       app_need_cli("Drawing a plotset")
       app_job_start(workspace, "Drawing a plotset", "app_draw",
-        list(pid, field(body, "template"), field(body, "bindings"), field(body, "name"), field(body, "vpc_request"), field(body, "theme")), project = project$id)
+        list(pid, field(body, "template"), field(body, "bindings"), field(body, "name"), field(body, "vpc_request"), field(body, "theme"),
+          field(body, "coordinates")), project = project$id)
     })
   )
   c(lapply(loose, function(route) c(route, list(FALSE))), lapply(enveloped, function(route) c(route, list(TRUE))))

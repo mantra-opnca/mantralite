@@ -15,6 +15,7 @@ mantra_sir(
   output = NULL,
   uncertainty_output = NULL,
   bundle = NULL,
+  model_source = NULL,
   overwrite = FALSE,
   solver = NULL,
   solver_telemetry = NULL,
@@ -41,6 +42,8 @@ mantra_sir(
 \item{uncertainty_output}{A path the command writes (\code{--uncertainty-output}).}
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
+
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 

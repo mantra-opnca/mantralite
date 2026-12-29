@@ -12,6 +12,7 @@ mantra_plot_vpc(
   unit = NULL,
   y_scale = NULL,
   view = NULL,
+  percentiles = FALSE,
   against = NULL,
   labels = NULL,
   color_by = NULL,
@@ -28,7 +29,7 @@ mantra_plot_vpc(
 )
 }
 \arguments{
-\item{source}{A path, or a data frame (written as CSV) (positional). Required. A \code{mantra.vpc-summary/v1alpha1}, or a categorical, Kaplan-Meier or derived-metric check's summary. Reads \code{vpc-summary} (\code{mantra_document_show()}).}
+\item{source}{A path, or a data frame (written as CSV) (positional). Required. A \code{mantra.vpc-summary/v1alpha1}, or a categorical, Kaplan-Meier, event-process or derived-metric check's summary. Reads \code{vpc-summary} (\code{mantra_document_show()}).}
 
 \item{points}{\code{TRUE} or \code{FALSE} (\code{--points}). CLI default \code{false}. The compared records themselves, beneath the statistics}
 
@@ -38,9 +39,11 @@ mantra_plot_vpc(
 
 \item{unit}{A string (\code{--unit}). The endpoint's unit (the time unit is the events')}
 
-\item{y_scale}{A string (\code{--y-scale}). CLI default \code{linear}. One of \code{linear}, \code{log10}. The y axis of a continuous check (issue #395): \code{log10} draws a concentration on a log scale; a percentile, interval bound or record at or below zero is then not drawn and is counted in a note, never clipped. Refused with \code{--censored-fraction} and for a categorical, Kaplan-Meier or derived-metric check}
+\item{y_scale}{A string (\code{--y-scale}). CLI default \code{linear}. One of \code{linear}, \code{log10}. The y axis of a continuous check (issue #395): \code{log10} draws a concentration on a log scale; a percentile, interval bound or record at or below zero is then not drawn and is counted in a note, never clipped. Refused with \code{--censored-fraction} and for a categorical, Kaplan-Meier, event-process or derived-metric check}
 
 \item{view}{A string (\code{--view}). For a derived-metric check, the view drawn, by name (the first where absent)}
+
+\item{percentiles}{\code{TRUE} or \code{FALSE} (\code{--percentiles}). CLI default \code{false}. For a derived-metric check's \code{comparison} view: each subject's percentile among its own simulations, instead of the statistics across subjects}
 
 \item{against}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--against}). A second summary of the same check under another model (issue #380): the two are drawn side by side, a column per model and a row per stratum. Refused unless request, observed events, endpoint and strata are the same. Reads \code{vpc-summary} (\code{mantra_document_show()}).}
 
@@ -86,6 +89,7 @@ Published methods this command runs, each claim checked in the work cited
 \itemize{
 \item \code{vpc}: \code{holford2005} (pharmacometric introduction), \code{karlsson2008} (advocacy), \code{karlsson2008} (variant implemented); \code{mantra_references("vpc")}.
 \item \code{categorical-vpc}: \code{tidyvpc} (software precedent); \code{mantra_references("categorical-vpc")}.
+\item \code{event-process-vpc}: \code{turnbull1976} (origin); \code{mantra_references("event-process-vpc")}.
 }
 }
 
@@ -95,6 +99,8 @@ Holford, Nick (2005). The Visual Predictive Check – Superiority to Standard Di
 Karlsson, Mats O.; Holford, Nick (2008). A Tutorial on Visual Predictive Checks. PAGE 17 (2008) Abstr 1434. https://www.page-meeting.org/?abstract=1434
 
 Barriere, Olivier; Rich, Benjamin; Craig, James; Mouksassi, Samer (2020). tidyvpc: VPC Percentiles and Prediction Intervals. CRAN: Contributed Packages. https://doi.org/10.32614/cran.package.tidyvpc
+
+Turnbull, Bruce W. (1976). The Empirical Distribution Function with Arbitrarily Grouped, Censored and Truncated Data. Journal of the Royal Statistical Society Series B: Statistical Methodology 38(3):290-295. https://doi.org/10.1111/j.2517-6161.1976.tb01597.x
 }
 \seealso{
 \code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"plot vpc"}.

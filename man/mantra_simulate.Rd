@@ -7,6 +7,8 @@
 mantra_simulate(
   model,
   events,
+  entry_law = NULL,
+  follow_up_ends_at = NULL,
   replicates = NULL,
   seed = NULL,
   segmentation_request = NULL,
@@ -31,6 +33,7 @@ mantra_simulate(
   held_request = NULL,
   output = NULL,
   bundle = NULL,
+  model_source = NULL,
   overwrite = FALSE,
   solver = NULL,
   solver_telemetry = NULL,
@@ -41,6 +44,10 @@ mantra_simulate(
 \item{model}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{model-package} (\code{mantra_document_show()}).}
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
+
+\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have (issue #401): \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
+
+\item{follow_up_ends_at}{A string (\code{--follow-up-ends-at}). The \code{time_to_event} endpoint whose event ends a subject's follow-up (issue #401), as death does: each record of another endpoint after the drawn event is kept in the report as excluded, with that reason}
 
 \item{replicates}{A whole number (\code{--replicates}). CLI default \code{1}.}
 
@@ -89,6 +96,8 @@ mantra_simulate(
 \item{output}{A path the command writes (\code{--output}).}
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
+
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
