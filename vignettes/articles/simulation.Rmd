@@ -1,0 +1,141 @@
+---
+title: "Simulation and exposure"
+description: "Simulating the study design, drawing a virtual population and calculating exposure after repeated dosing."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+```{r, include = FALSE}
+invisible(mantra_bind_data("study.csv", binding = "binding.json", output = "events.json"))
+invisible(file.copy("base.model.json", "final.model.json"))
+invisible(mantra_model_apply("final.model.json", '{"kind": "add_peripheral",
+  "clearance": {"id": "Q", "value": 2, "unit": "L/h", "domain": "positive"},
+  "volume": {"id": "VP", "value": 30, "unit": "L", "domain": "positive"}}'))
+invisible(mantra_model_add_covariate_effect("final.model.json", "CL_i", "WT",
+  form = "power", reference = 70, coefficient = "WT_CL=0.5:1:real"))
+fit <- mantra_fit("final.model.json", "events.json", max_iterations = 200, threads = 2)
+stopifnot(fit$converged)
+# The model with the fit's estimates as its values, as the projects article makes it.
+invisible({
+  mantra_project_init("kept", name = "kept")
+  mantra_project_add_data("events.json", "kept", name = "trial")
+  mantra_project_add_model("final.model.json", "kept", name = "final")
+  mantra_project_new_step("fit", project = "kept", revision = "final", view = "trial", command = "fit",
+    args = c("--max-iterations", "200", "--threads", "2"))
+  attempt <- mantra_project_submit("kept/steps/fit", wait = TRUE)
+  mantra_project_transfer("kept", from_attempt = attempt$attempt_id, to = "final", name = "at-estimates")
+  mantra_project_extract(project = "kept", revision = "at-estimates", model_file = "estimated.model.json")
+})
+```
+
+The synthetic oral study used single doses. This article simulates five daily doses of 100 mg from the final model, which has two compartments and an
+effect of body weight on clearance. The parameters were estimated beforehand, and the converged fit is named `fit`.
+
+## Original study design
+
+```{r}
+again <- mantra_simulate("final.model.json", "events.json", fit = fit,
+  replicates = 20, seed = 11, threads = 2)
+length(again$records)
+str(again$records[[1]][c("replicate", "subject", "time", "prediction", "simulated_observation")])
+```
+
+With `fit = fit`, the simulation uses the estimates. The initial values in the model file are used if the argument is omitted. The seed makes the result
+reproducible. `prediction` includes the simulated random effects of the participant, and `simulated_observation` also includes residual error.
+
+## Virtual population
+
+The request below specifies 100 participants, the dosing regimen, the sampling times and a distribution of body weight.
+
+```{r, comment = ""}
+cat(readLines("population.request.json"), sep = "\n")
+```
+
+```{r}
+people <- mantra_generate_events("population.request.json",
+  model = "final.model.json", output = "daily.json",
+  report_output = "daily-report.json")
+```
+
+The realised covariate values should be reviewed before the simulation.
+
+```{r}
+drawn <- mantra_population_covariates("daily-report.json")
+drawn[1, c("covariate", "source", "values", "mean", "sd", "minimum", "maximum")]
+```
+
+Covariates can also be resampled from study participants, which preserves the relationships between covariates. In that case, the source of the covariate is
+`resampled` in the request, and the event document is supplied with the `resample_from` argument.
+
+## Repeated dosing
+
+```{r}
+daily <- mantra_simulate("final.model.json", "daily.json", fit = fit,
+  replicates = 1, seed = 12, threads = 2)
+rows <- as.data.frame(do.call(rbind, lapply(daily$records, function(record) {
+  c(time = record$time, prediction = record$prediction)
+})))
+bands <- aggregate(prediction ~ time, rows, quantile, probs = c(0.05, 0.5, 0.95))
+tail(bands, 3)
+```
+
+The table lists the 5th, 50th and 95th percentiles of the predictions at the last three times, in mg/L.
+
+```{r}
+spec <- mantra_plot_trajectories(daily, limit = 30)
+drawing <- mantra_plot_render(spec, format = "svg", output = "daily.svg")
+```
+
+```{r, echo = FALSE}
+figure("daily.svg", "Simulated concentrations of 30 virtual people over five daily doses: a peak after each dose and a small build-up.")
+```
+
+The records in a virtual population are times at which to calculate a prediction. They are not measurements and should not be used in a fit.
+
+## Exposure
+
+`mantra_metrics()` calculates exposure from the trajectory predicted by the model. It reads the parameter values from the model file and has no `fit`
+argument, so the estimates must first be written to a model. The file `estimated.model.json` was created with `mantra_project_transfer()`, as described in
+[Projects](projects.html#keep-the-estimates-as-a-model).
+
+The request specifies the area under the curve and the maximum concentration between 96 and 120 hours, after the fifth dose.
+
+```{r}
+request <- list(
+  schema_version = "mantra.derived-metric-request/v1alpha1",
+  target = list(endpoint = "DV"),
+  trajectory = list(kind = "continuous_prediction",
+    window = list(start = 96, end = 120), event_side = "after"),
+  metrics = list(
+    list(id = "auc_day_5", kind = "integral"),
+    list(id = "cmax_day_5", kind = "maximum")
+  )
+)
+typical <- mantra_metrics("estimated.model.json", "daily.json",
+  request = request, threads = 2)
+values <- do.call(rbind, lapply(typical$results, function(person) {
+  data.frame(subject = person$subject,
+    auc = person$metrics[[1]]$value, cmax = person$metrics[[2]]$value)
+}))
+head(values, 3)
+sapply(values[-1], quantile, probs = c(0.05, 0.5, 0.95))
+```
+
+The median AUC over the dosing interval was `r sprintf("%.1f", median(values$auc))` mg·h/L. These values are predictions with random effects of zero, so the variation is
+due only to body weight. To include the random effects, add the following element to the request.
+
+``` r
+population = list(kind = "population", draws = 2000,
+  quantiles = c(0.05, 0.5, 0.95), seed = 1)
+```
+
+The integral is calculated from the model and does not depend on the sampling times. `mantra_document_show("derived-metric-request")` lists the other
+metrics.
+
+## Parameter uncertainty
+
+The simulations above treat the estimates as known. A qualified uncertainty report with draws can be supplied with the `parameter_uncertainty_report`
+argument of `mantra_simulate()` and `mantra_metrics()`. For a choice between doses according to a declared criterion, see `mantra_design()` and the
+[Design tab](app-tour.html#choosing-a-dose) of the application.

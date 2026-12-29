@@ -47,6 +47,7 @@
       onFilter: (text) => { state.filter = text; redraw(); const input = document.getElementById("model-filter"); if (input) { input.focus(); input.setSelectionRange(text.length, text.length); } },
       onScope: (scope) => { state.scope = scope; redraw(); },
       onTab: (tab, focus) => { state.focusTab = Boolean(focus); m.go({ tab }); },
+      onSymbols: redraw,
       onDigits: (digits) => { state.digits = digits; redraw(); },
       onRun: (run) => { state.run = run; redraw(); },
       onPlotset: (chosen) => { state.plotset = chosen; redraw(); },

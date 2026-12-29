@@ -84,8 +84,11 @@ app_model <- function(state) {
   model <- state$model
   if (is.null(model)) return(NULL)
   text <- function(value) if (is.null(value)) NULL else as.character(value)
+  roles <- vapply(model$parameters, function(parameter) or_default(parameter$role, ""), "")
   summary <- list(
     id = model$id, schema_version = model$schema_version,
+    symbols = app_symbols(c(vapply(model$parameters, function(parameter) parameter$id, ""), app_model_cells(model)),
+      c(roles, rep(NA_character_, length(app_model_cells(model)))), model),
     parameters = lapply(model$parameters, function(parameter) {
       list(id = parameter$id, value = parameter$value, unit = parameter$unit$symbol,
         domain = text(parameter$domain), role = text(parameter$role))
@@ -121,6 +124,17 @@ app_model <- function(state) {
   summary
 }
 
+# The cells of a model's covariance matrices, as a transfer of estimates names them: with the
+# two effects in either order.
+app_model_cells <- function(model) {
+  unlist(lapply(model$random_effects, function(block) {
+    effects <- unlist(block$effects)
+    unlist(lapply(seq_along(effects), function(row) {
+      sprintf("omega(%s,%s)", effects[[row]], effects)
+    }))
+  }))
+}
+
 app_parameters <- function(state) {
   if (is.null(state$result)) return(NULL)
   tryCatch(mantra_parameters(state$result), error = function(error) NULL)
@@ -132,6 +146,7 @@ app_parameters_payload <- function(state) {
   result <- state$result
   list(
     rows = rows(as.data.frame(table)),
+    symbols = app_symbol_map(written_symbols(attr(table, "symbols"))),
     interval = attr(table, "interval"),
     objective = attr(table, "objective"),
     converged = result[["converged"]],
@@ -144,11 +159,14 @@ app_parameters_payload <- function(state) {
 # What an uncertainty report says of itself: whether it qualifies and why, the metric's
 # spectrum, the correlation of the estimates, and how the covariance was approximated. Nothing
 # is computed; a direction's loadings are listed largest first.
-app_uncertainty_payload <- function(report) {
+app_uncertainty_payload <- function(report, model = NULL) {
   if (!is.list(report) || is.null(report$qualification) && is.null(report$metric_spectrum)) return(NULL)
   spectrum <- report$metric_spectrum
   parameters <- unlist(spectrum$parameters)
+  descriptors <- lapply(report$parameter_summaries, function(summary) summary$descriptor)
   list(
+    symbols = app_symbols(vapply(descriptors, function(entry) entry$parameter, ""),
+      vapply(descriptors, function(entry) or_default(entry$kind, NA_character_), ""), model),
     status = report$status, diagnostics = report$diagnostics, qualification = report$qualification,
     spectrum = if (!is.null(spectrum)) list(
       operator = spectrum$operator, outcome = spectrum$outcome, positive = spectrum$positive,
@@ -178,7 +196,7 @@ app_uncertainty <- function(state) {
   candidates <- list(state$result, state$result[["uncertainty"]],
     if (!is.null(state$inputs$bundle)) read_json_file(file.path(state$inputs$bundle, "parameter-uncertainty.json")))
   for (candidate in candidates) {
-    payload <- app_uncertainty_payload(candidate)
+    payload <- app_uncertainty_payload(candidate, state$model)
     if (!is.null(payload)) return(payload)
   }
   NULL
@@ -329,7 +347,7 @@ app_code <- function(state) {
 }
 
 # The parameter table as a file, base64 in JSON so the page can offer it as a download.
-app_export <- function(state, response, format, digits) {
+app_export <- function(state, response, format, digits, symbols = FALSE) {
   table <- app_parameters(state)
   if (is.null(table)) return(app_error(response, 404L, "This result has no parameter table."))
   digits <- suppressWarnings(as.integer(digits))
@@ -345,7 +363,7 @@ app_export <- function(state, response, format, digits) {
       return(app_error(response, 409L, "A Word table needs the flextable package."))
     }
     path <- paste0(path, ".docx")
-    flextable::save_as_docx(mantra_table(table, digits = digits), path = path)
+    flextable::save_as_docx(mantra_table(table, digits = digits, symbols = isTRUE(symbols)), path = path)
     type <- "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     name <- "parameters.docx"
   } else {
@@ -380,7 +398,8 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("get", "api/v1/code", function(request, response) app_code(state)),
     list("get", "api/v1/export/parameters", function(request, response) {
       query <- request$query
-      app_export(state, response, or_default(query$format, "csv"), or_default(query$digits, 3L))
+      app_export(state, response, or_default(query$format, "csv"), or_default(query$digits, 3L),
+        symbols = identical(as.character(or_default(query$symbols, "")), "true"))
     })
   )
   # The routes of the workspace: each answers `{ok, data}` or `{ok, error: {code, message}}`.

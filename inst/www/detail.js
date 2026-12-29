@@ -7,7 +7,17 @@
   const KINDS = [
     ["Fixed effects", /^(structural|fixed_)/], ["Residual error", /^residual/],
     ["Random-effect variances", /^omega_variance/], ["Random-effect covariances", /^omega_covariance/],
+    ["Between-occasion variances", /^pi_variance/], ["Between-occasion covariances", /^pi_covariance/],
+    ["Between-period variances", /^rho_variance/], ["Between-period covariances", /^rho_covariance/],
   ];
+  // The rows of a parameter table by kind. A kind with no heading of its own is headed by its
+  // name, so every row the report has is shown.
+  function byKind(rows) {
+    const groups = KINDS.map(([label, pattern]) => [label, rows.filter((row) => pattern.test(row.kind || ""))]);
+    const others = rows.filter((row) => !KINDS.some(([, pattern]) => pattern.test(row.kind || "")));
+    for (const kind of new Set(others.map((row) => row.kind || ""))) groups.push([kind.replace(/_/g, " ") || "Other", others.filter((row) => (row.kind || "") === kind)]);
+    return groups.filter(([, found]) => found.length);
+  }
 
   function fail(node, error) {
     m.set(node, el("div", { class: "notice bad", role: "alert", text: error.message }));
@@ -378,7 +388,7 @@
       const inspection = data.inspection || {};
       const table = (title, heads, rows) => rows.length ? [el("h2", { class: "eyebrow", text: title }), el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, heads.map((head) => el("th", { scope: "col", text: head })))),
-        el("tbody", {}, rows.map((row) => el("tr", {}, row.map((cell, index) => index ? el("td", { text: cell === null || cell === undefined ? "" : String(cell) }) : el("th", { scope: "row", class: "name", text: m.parameterName(cell) })))))))] : null;
+        el("tbody", {}, rows.map((row) => el("tr", {}, row.map((cell, index) => index ? el("td", { text: cell === null || cell === undefined ? "" : String(cell) }) : el("th", { scope: "row", class: "name", text: cell })))))))] : null;
       m.set(panel,
         el("dl", { class: "facts" },
           fact("Model", data.id), fact("Schema", el("span", { class: "mono", text: data.schema_version })),
@@ -414,16 +424,16 @@
         bars = el("div", { class: "spectrum" }, spectrum.directions.flatMap((direction) => [
           el("span", { class: "mono", text: m.significant(direction.eigenvalue, 4) }),
           el("div", { class: "track" }, el("div", { class: "fill" + (direction.sign === "positive" ? "" : " neg"), style: `width: ${width(direction.eigenvalue)}%` })),
-          el("span", { class: "muted", text: direction.loadings.map((loading) => `${m.parameterName(loading.parameter)} ${m.significant(loading.value, 2)}`).join(" · ") })]));
+          el("span", { class: "muted", text: direction.loadings.map((loading) => `${loading.parameter} ${m.significant(loading.value, 2)}`).join(" · ") })]));
       }
       let grid = null;
       if (correlation && correlation.matrix) {
         const names = correlation.parameters, n = names.length;
         const tone = (value) => { const r = Number(value); return `color-mix(in srgb, ${r < 0 ? "var(--info)" : "var(--accent)"} ${Math.round(Math.min(1, Math.abs(r)) * 78)}%, transparent)`; };
         grid = el("div", { class: "corr", role: "table", "aria-label": "Correlation of the estimates", style: `grid-template-columns: max-content repeat(${n}, minmax(1.6rem, 2.6rem))` },
-          el("div", { class: "lab" }), names.map((name) => el("div", { class: "lab top", text: m.parameterName(name) })),
-          correlation.matrix.flatMap((row, i) => [el("div", { class: "lab", text: m.parameterName(names[i]) }),
-            ...row.map((value, j) => el("div", { class: "cell", style: "background: " + tone(value), title: `${m.parameterName(names[i])} × ${m.parameterName(names[j])}: ${m.significant(value, 3)}`,
+          el("div", { class: "lab" }), names.map((name) => el("div", { class: "lab top" }, m.parameter(name, data.symbols))),
+          correlation.matrix.flatMap((row, i) => [el("div", { class: "lab" }, m.parameter(names[i], data.symbols)),
+            ...row.map((value, j) => el("div", { class: "cell", style: "background: " + tone(value), title: `${names[i]} × ${names[j]}: ${m.significant(value, 3)}`,
               text: i === j ? "" : Math.abs(Number(value)) >= 0.3 ? Number(value).toFixed(2).replace("0.", ".") : "" }))]));
       }
       m.set(panel,
@@ -440,7 +450,7 @@
               fact("Numerical rank", spectrum.numerical_rank), fact("Condition number", m.significant(spectrum.condition_number, 4)),
               fact("Ridge", m.significant(spectrum.effective_relative_ridge, 3) || "0")] : null,
             fact("Draws", q.draws === null || q.draws === undefined ? "none requested" : typeof q.draws === "object" ? JSON.stringify(q.draws) : String(q.draws))))),
-        grid ? [el("h2", { class: "eyebrow", text: "Correlation of the estimates" }), grid, el("p", { class: "muted", text: correlation.method })] : null,
+        grid ? [el("div", { class: "bar2" }, el("h2", { class: "eyebrow", text: "Correlation of the estimates" }), el("span", { class: "spacer" }), m.symbolSwitch(view.onSymbols)), grid, el("p", { class: "muted", text: correlation.method })] : null,
         el("h2", { class: "eyebrow", text: "How it was computed" }),
         el("dl", { class: "facts" }, fact("Provider", provenance.provider), fact("Metric", provenance.metric && provenance.metric.kind), fact("Expectation", provenance.metric && provenance.metric.expectation),
           fact("Random effects", provenance.metric && provenance.metric.random_effect_treatment), fact("Chart", provenance.chart), fact("Covariance", provenance.covariance_approximation)),
@@ -453,7 +463,8 @@
   async function declared(panel, project, model, view) {
     m.set(panel, el("div", { class: "skel", style: "min-height: 14rem" }));
     try {
-      const written = (await api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/model`)).parameters || [];
+      const read = await api(`p/${project.id}/rev/${encodeURIComponent(model.id)}/model`);
+      const written = read.parameters || [], symbols = read.symbols;
       const carried = model.carried, open = opener(project, view);
       const fit = carried && m.runOf(project, carried.attempt);
       const from = fit && fit.model ? open(fit.model, fit) : carried && carried.attempt;
@@ -465,10 +476,11 @@
         el("div", { class: "notice" }, carried ? ["Values, not estimates of this model: they were taken from ", from, carried.converged === false ? ", which did not converge" : "", fit && fit.model ? [" of ", open(fit.model)] : "",
           ". Their uncertainty is that fit's. Run a fit of this model for estimates of its own."]
           : "Starting values: this model has not been fitted."),
+        el("div", { class: "bar2" }, el("span", { class: "spacer" }), m.symbolSwitch(view.onSymbols)),
         el("div", { class: "table-wrap" }, el("table", {},
           el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Parameter" }), el("th", { scope: "col", class: "num", text: "Value" }), el("th", { scope: "col", text: "Unit" }), carried ? el("th", { scope: "col", text: "From" }) : null)),
           el("tbody", {}, rows.map((entry) => { const unit = (about.get(entry.id) || {}).unit;
-            return el("tr", {}, el("th", { scope: "row", class: "name", text: m.parameterName(entry.id) }), el("td", { class: "num", text: m.significant(entry.value, view.digits) }),
+            return el("tr", {}, el("th", { scope: "row", class: "name" }, m.parameter(entry.id, symbols)), el("td", { class: "num", text: m.significant(entry.value, view.digits) }),
               el("td", { class: "muted", text: unit && unit !== "1" ? unit : "" }), carried ? el("td", { class: "muted", text: entry.source }) : null); })))));
     } catch (error) { fail(panel, error); }
   }
@@ -480,12 +492,10 @@
     try {
       const data = await api(`p/${project.id}/run/${encodeURIComponent(chosen.attempt_id)}/parameters`);
       const body = [];
-      for (const [label, pattern] of KINDS) {
-        const rows = data.rows.filter((row) => pattern.test(row.kind || ""));
-        if (!rows.length) continue;
+      for (const [label, rows] of byKind(data.rows)) {
         body.push(el("tr", { class: "group" }, el("td", { text: label }), el("td"), el("td"), el("td"), el("td")));
         for (const row of rows) body.push(el("tr", {},
-          el("th", { scope: "row", class: "name", text: m.parameterName(row.parameter) }),
+          el("th", { scope: "row", class: "name" }, m.parameter(row.parameter, data.symbols)),
           el("td", { class: "num fitv", text: m.significant(row.estimate, view.digits) }), el("td", { class: "muted", text: row.unit && row.unit !== "1" ? row.unit : "" }),
           el("td", { class: "num", text: m.significant(row.rse_percent, view.digits) }), el("td", { class: "num", text: m.significant(row.shrinkage_percent, view.digits) })));
       }
@@ -494,13 +504,14 @@
           fits.length > 1 ? el("select", { "aria-label": "Fit", onchange: (event) => view.onRun(event.target.value) }, fits.map((run) => el("option", { value: run.attempt_id, selected: run === chosen, text: runLabel(project, run.attempt_id) }))) : el("span", { class: "muted", text: runLabel(project, chosen.attempt_id) }),
           el("span", { class: "muted" }, data.objective && data.objective.name ? data.objective.name + " " : "", el("span", { class: "fitv", text: m.objective(chosen.objective) }), chosen.converged === false ? " · not converged" : " · converged"),
           el("span", { class: "spacer" }),
+          m.symbolSwitch(view.onSymbols),
           el("label", { class: "muted", for: "digits", text: "Digits" }),
           el("select", { id: "digits", onchange: (event) => view.onDigits(Number(event.target.value)) }, [2, 3, 4, 5].map((digits) => el("option", { value: digits, selected: digits === view.digits, text: digits })))),
         el("div", { class: "table-wrap" }, el("table", {},
           el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Parameter" }), el("th", { scope: "col", class: "num", text: "Estimate" }), el("th", { scope: "col", text: "Unit" }), el("th", { scope: "col", class: "num", text: "RSE %" }), el("th", { scope: "col", class: "num", text: "Shrinkage %" }))),
           el("tbody", {}, body))),
         data.uncertainty_unavailable ? el("div", { class: "notice", text: "This fit was kept without uncertainty." }) : null,
-        el("pre", { class: "code", text: data.code }));
+        el("pre", { class: "code", text: data.code + "\nmantra_table(fit" + (m.symbolsOn() ? ", symbols = TRUE" : "") + ")" }));
     } catch (error) { fail(panel, error); }
   }
 
@@ -951,7 +962,7 @@
     const mine = attemptsOf(model);
     const list = project.comparisons.filter((comparison) => mine.has(comparison.reference) || comparison.candidates.some((candidate) => mine.has(candidate.attempt_id)));
     const chosen = new Set(project.decisions.filter((decision) => !decision.superseded && decision.outcome && decision.outcome.kind === "selected").map((decision) => decision.outcome.attempt_id));
-    m.set(panel, el("div", { class: "actions" }, el("button", { type: "button", class: "btn", disabled: !view.writable, text: "New comparison", onclick: () => newComparison(project, model, view) })),
+    m.set(panel, el("div", { class: "actions" }, el("button", { type: "button", class: "btn", disabled: !view.writable, text: "New comparison", onclick: () => newComparison(project, model, view) }), list.length ? m.symbolSwitch(view.onSymbols) : null),
       list.length ? null : el("p", { class: "empty", text: "No comparison names a run of this model yet." }),
       list.map((comparison) => {
       const results = comparison.results;
@@ -976,7 +987,7 @@
           el("thead", {}, el("tr", {}, el("th", { scope: "col" }), results.map((result) => el("th", { scope: "col", class: "num", text: head(result) + (result.attempt_id === comparison.reference ? " · reference" : "") + (chosen.has(result.attempt_id) ? " · selected" : "") })))),
           el("tbody", {},
             el("tr", {}, el("th", { scope: "row", text: "Objective" }), results.map((result) => el("td", { class: cls(result), text: m.objective(result.objective) }))),
-            names.map((id) => el("tr", {}, el("th", { scope: "row", class: "name", text: m.parameterName(id) }), results.map((result) => el("td", { class: cls(result), text: m.significant(value(result, id)) }))))))));
+            names.map((id) => el("tr", {}, el("th", { scope: "row", class: "name" }, m.parameter(id, comparison.symbols)), results.map((result) => el("td", { class: cls(result), text: m.significant(value(result, id)) }))))))));
     }));
   }
 

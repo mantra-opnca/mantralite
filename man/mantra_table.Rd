@@ -17,6 +17,7 @@ mantra_table(x, ...)
   labels = NULL,
   caption = NULL,
   footnotes = TRUE,
+  symbols = FALSE,
   ...
 )
 
@@ -35,6 +36,14 @@ or by column (otherwise), such as \code{c(CL = "Clearance")}.}
 \item{caption}{A caption, or \code{NULL} for none.}
 
 \item{footnotes}{Whether to say below a parameter table what its columns are.}
+
+\item{symbols}{Whether to write the parameters that have a conventional symbol with it:
+\eqn{\omega^2}{omega^2} for a variance between subjects and \eqn{\omega}{omega} for a
+covariance, \eqn{\pi}{pi} likewise between occasions and \eqn{\rho}{rho} between periods, and
+\eqn{\sigma}{sigma} for a residual standard deviation. The subscript is the parameter that
+varies (\code{CL}) or the part of the error (\code{add}, \code{prop}, \code{log}). \code{FALSE}, the default, shows
+the names. Letters named by \code{omega}, \code{pi}, \code{rho} or \code{sigma} replace the usual ones, such as
+\code{c(pi = "\\u03b3")}. See Symbols.}
 }
 \value{
 A \code{flextable}.
@@ -54,11 +63,32 @@ display. Columns with no value are left out.
 
 The flextable package must be installed.
 }
+\section{Symbols}{
+
+A symbol is chosen from the model, not from a parameter's name: by the level its random effect
+is drawn at, the individual parameter that effect enters, and the place a residual parameter
+has in the likelihood. A parameter without a conventional symbol keeps its name: a fixed
+effect, a power or another parameter of a likelihood, a variance between groups. So do
+parameters that would otherwise read alike. A name in \code{labels} is used before a symbol.
+
+An uncertainty report read on its own does not hold its model. Its variances still have their
+symbols, from the report's own kinds, and a residual parameter has one if it is also named
+\code{SIGMA_...}. With \code{mantra_parameters(x, model = )} the model decides.
+}
+
 \examples{
 \dontshow{if (requireNamespace("flextable", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 fit <- mantra_read_result(
   system.file("extdata", "simple.fit.json", package = "mantralite"), "fit"
 )
-mantra_table(fit, labels = c(CL = "Clearance", V = "Volume"))
+
+# The parameters by name
+mantra_table(fit)
+
+# Variances and residual errors by symbol
+mantra_table(fit, symbols = TRUE)
+
+# Display names for the fixed effects, with symbols for the others
+mantra_table(fit, labels = c(CL = "Clearance", V = "Volume"), symbols = TRUE)
 \dontshow{\}) # examplesIf}
 }

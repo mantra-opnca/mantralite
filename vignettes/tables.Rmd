@@ -1,0 +1,150 @@
+---
+title: "Parameter tables"
+description: "Parameter estimates as a data frame and as a formatted table for Word and PowerPoint."
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Parameter tables}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(mantralite)
+has_flextable <- requireNamespace("flextable", quietly = TRUE)
+has_officer <- has_flextable && requireNamespace("officer", quietly = TRUE)
+```
+
+The examples use a saved fit of a small dataset supplied with the package, so the MANTRA executable is not required.
+
+```{r}
+fit <- mantra_read_result(
+  system.file("extdata", "simple.fit.json", package = "mantralite"), "fit"
+)
+```
+
+## Data frame
+
+`mantra_parameters()` returns one row per parameter. The values are not rounded.
+
+```{r}
+estimates <- mantra_parameters(fit)
+names(estimates)
+estimates[, c("parameter", "kind", "estimate", "unit", "rse_percent")]
+```
+
+The result is a data frame and can be filtered or written to a file.
+
+```{r}
+estimates[estimates$kind == "fixed_positive", c("parameter", "estimate", "se")]
+write.csv(estimates, file.path(tempdir(), "estimates.csv"), row.names = FALSE)
+```
+
+## Formatted table
+
+`mantra_table()` groups the parameters by type and rounds the values in the report to three significant digits.
+
+```{r, eval = has_flextable}
+mantra_table(fit)
+```
+
+Display names, a caption and the number of significant digits can be specified.
+
+```{r, eval = has_flextable}
+mantra_table(fit,
+  labels = c(CL = "Clearance", V = "Volume of distribution", Ka = "Absorption rate"),
+  caption = "Final parameter estimates", digits = 4)
+```
+
+The function also accepts other data frames. In that case `labels` refers to the columns.
+
+```{r, eval = has_flextable}
+fixed <- subset(estimates, kind == "fixed_positive")
+fixed <- with(fixed, data.frame(parameter, estimate, unit))
+mantra_table(fixed,
+  labels = c(parameter = "Parameter", estimate = "Estimate", unit = "Unit"))
+```
+
+## Symbols
+
+With `symbols = TRUE`, variances and residual errors are shown by their conventional symbols, and a footnote defines the ones in the table.
+
+```{r, eval = has_flextable}
+mantra_table(fit, symbols = TRUE)
+```
+
+| Variability | Variance | Covariance |
+|---|---|---|
+| Between subjects | ω² | ω |
+| Between occasions | π² | π |
+| Between periods within an occasion | ρ² | ρ |
+
+The residual error is σ and is a standard deviation. Its subscript is the part of the error model: `add`, `prop` or `log`.
+
+The symbol is determined by the model, not by the name of the parameter. A parameter without a conventional symbol, such as a fixed effect or the exponent of a power error model, keeps its name. Names given in `labels` replace symbols.
+
+Other letters can be specified, for example γ for variability between occasions.
+
+```{r, eval = FALSE}
+mantra_table(fit, symbols = c(pi = "\u03b3"))
+```
+
+An uncertainty report does not contain the model. `mantra_parameters(report, model = fit$model)` supplies it.
+
+## Table style
+
+The result is a [flextable](https://ardata-fr.github.io/flextable-book/) and can be modified with the functions in that package.
+
+```{r, eval = has_flextable}
+table <- mantra_table(fit, footnotes = FALSE)
+table <- flextable::bold(table, part = "header")
+flextable::fontsize(table, size = 9, part = "all")
+```
+
+## Word and PowerPoint
+
+A single table can be written directly to a Word file.
+
+```{r, eval = has_flextable}
+flextable::save_as_docx(mantra_table(fit),
+  path = file.path(tempdir(), "estimates.docx"))
+```
+
+The officer package inserts a table into a document with other content or onto a slide.
+
+```{r, eval = has_officer}
+report <- officer::read_docx()
+report <- officer::body_add_par(report, "Results", style = "heading 1")
+report <- flextable::body_add_flextable(report, mantra_table(fit))
+print(report, target = file.path(tempdir(), "report.docx"))
+
+slides <- officer::read_pptx()
+slides <- officer::add_slide(slides,
+  layout = "Title and Content", master = "Office Theme")
+slides <- officer::ph_with(slides, "Final model", officer::ph_location_type("title"))
+slides <- officer::ph_with(slides, mantra_table(fit),
+  officer::ph_location_type("body"))
+print(slides, target = file.path(tempdir(), "results.pptx"))
+```
+
+In an R Markdown or Quarto document, printing the table includes it in HTML and Word output.
+
+## Intervals
+
+For an uncertainty report that includes parameter draws, the table also has the lower and upper limits of the interval.
+
+```{r}
+uncertainty <- mantra_read_result(
+  system.file("extdata", "simple.uncertainty.json", package = "mantralite"),
+  "uncertainty"
+)
+head(mantra_parameters(uncertainty), 3)
+```
+
+## Definitions of the columns
+
+- **RSE** is the standard error as a percentage of the estimate. It is omitted for a parameter that may be zero or negative.
+- **Shrinkage** is the standard-deviation shrinkage of a random effect and is available only for a fit.
+- **Lower** and **upper** are the outermost quantiles of the parameter draws in the report. They are missing when no draws were requested.
+
+A column without values is omitted from the formatted table and is `NA` in the data frame.

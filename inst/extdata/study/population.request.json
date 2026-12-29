@@ -1,0 +1,23 @@
+{
+  "schema_version": "mantra.virtual-population-request/v1alpha1",
+  "seed": 20270104,
+  "units": {"time": "h", "amount": "mg", "concentration": "mg/L"},
+  "arms": [
+    {
+      "id": "once-daily",
+      "subjects": 100,
+      "dosing": [{"administration": "extravascular", "amount": 100, "start": 0, "doses": 5, "interval": 24}],
+      "sampling": [{"times": {"kind": "grid", "start": 1, "end": 121, "step": 4}}]
+    }
+  ],
+  "covariates": [
+    {
+      "declaration": {
+        "id": "WT",
+        "value": {"type": "numeric", "unit": "kg", "lower": 30, "upper": 200},
+        "missingness": {"policy": "forbidden"}
+      },
+      "source": {"kind": "log_normal", "median": 74, "log_sd": 0.22}
+    }
+  ]
+}

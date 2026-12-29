@@ -2,21 +2,29 @@
 % Please edit documentation in R/tables.R
 \name{mantra_parameters}
 \alias{mantra_parameters}
+\alias{mantra_parameters.mantra_result}
 \title{Parameter estimates of a MANTRA result, as a data frame}
 \usage{
 mantra_parameters(x, ...)
+
+\method{mantra_parameters}{mantra_result}(x, model = NULL, ...)
 }
 \arguments{
 \item{x}{A \code{mantra_result}, such as the value of \code{mantra_fit()} or
 \code{mantra_read_result()}.}
 
 \item{...}{Unused.}
+
+\item{model}{The model of an uncertainty or SIR report, which does not hold it: a
+\code{\link[=mantra_model]{mantra_model()}}, or a model as a list, such as \code{fit$model}. It gives the units, and the
+symbols of \code{\link[=mantra_table]{mantra_table()}}. Not used for a fit, which holds its model.}
 }
 \value{
 A data frame of class \code{mantra_parameters} with columns
 \itemize{
 \item \code{parameter}: the parameter's name in the report;
-\item \code{kind}: \code{fixed_positive}, \code{residual_scale}, \code{omega_variance}, \code{omega_covariance}, ...;
+\item \code{kind}: \code{fixed_positive}, \code{residual_scale}, \code{omega_variance}, \code{omega_covariance},
+\code{pi_variance} (between occasions), ...;
 \item \code{unit}: the unit the model declares, or \code{NA};
 \item \code{estimate}, \code{se}: the estimate and its standard error on the natural scale;
 \item \code{rse_percent}: the relative standard error the report gives, or \code{NA};

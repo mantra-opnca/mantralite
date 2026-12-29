@@ -1,0 +1,134 @@
+---
+title: "Diagnostic figures"
+description: "Residuals, goodness of fit, a visual predictive check and themes."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+```{r, include = FALSE}
+invisible(mantra_bind_data("study.csv", binding = "binding.json", output = "events.json"))
+invisible(file.copy("base.model.json", "one.model.json"))
+invisible(file.copy("base.model.json", "two.model.json"))
+invisible(mantra_model_apply("two.model.json", '{"kind": "add_peripheral",
+  "clearance": {"id": "Q", "value": 2, "unit": "L/h", "domain": "positive"},
+  "volume": {"id": "VP", "value": 30, "unit": "L", "domain": "positive"}}'))
+one <- mantra_fit("one.model.json", "events.json", max_iterations = 200, threads = 2)
+two <- mantra_fit("two.model.json", "events.json", max_iterations = 200, threads = 2)
+stopifnot(one$converged, two$converged)
+```
+
+The functions beginning with `mantra_plot_` build a figure specification from a report. `mantra_plot_render()` then draws the specification as SVG or PNG. The
+specification includes the plotted values, so the theme or size can be changed without repeating the calculation.
+
+The examples use the one- and two-compartment fits from [Fitting and assessing a model](fitting.html), named `one` and `two`.
+
+## Residuals
+
+Conditional weighted residuals from the one-compartment fit are plotted against time.
+
+```{r}
+spec <- mantra_plot_residuals(one$diagnostics, kind = "cwres", against = "time")
+drawn <- mantra_plot_render(spec, format = "svg", output = "one-residuals.svg")
+```
+
+```{r, echo = FALSE}
+figure("one-residuals.svg", "Conditional weighted residuals of the one-compartment fit against time, with a pattern over time.")
+```
+
+```{r, include = FALSE}
+mean_cwres <- function(fit, time) {
+  at <- Filter(function(record) record$time == time && !is.null(record$cwres), fit$diagnostics$residuals)
+  sprintf("%.2f", mean(vapply(at, function(record) record$cwres, 0)))
+}
+```
+
+The residuals were mostly negative at 8 hours and positive from 24 hours. The mean was `r mean_cwres(one, 8)` at 8 hours and `r mean_cwres(one, 24)` at 24 hours.
+A single elimination phase cannot describe both the distribution phase and the later decline.
+
+```{r}
+spec <- mantra_plot_residuals(two$diagnostics, kind = "cwres", against = "time")
+drawn <- mantra_plot_render(spec, format = "svg", output = "two-residuals.svg")
+```
+
+```{r, echo = FALSE}
+figure("two-residuals.svg", "Conditional weighted residuals of the two-compartment fit against time, scattered around zero.")
+```
+
+With a peripheral compartment, the corresponding means were `r mean_cwres(two, 8)` and `r mean_cwres(two, 24)`, and no trend over time was apparent.
+
+## Observations and predictions
+
+```{r}
+spec <- mantra_plot_goodness_of_fit(two$diagnostics)
+drawn <- mantra_plot_render(spec, format = "svg", output = "gof.svg")
+```
+
+```{r, echo = FALSE}
+figure("gof.svg", "Observed concentrations against predictions for the two-compartment fit, along the line of equality.")
+```
+
+The population prediction is calculated with the random effects set to zero, so the scatter around the line includes the variability between
+participants.
+
+## Visual predictive check
+
+A visual predictive check compares percentiles of the observations with those of data simulated from the model. Here the study was simulated
+200 times at the estimates.
+
+```{r}
+simulation <- mantra_simulate("two.model.json", "events.json", fit = two,
+  replicates = 200, seed = 11, threads = 2)
+check <- mantra_vpc("two.model.json", "events.json", simulation = simulation,
+  request = "vpc.request.json", fit = two)
+spec <- mantra_plot_vpc(check, unit = "mg/L")
+drawn <- mantra_plot_render(spec, format = "svg", output = "vpc.svg")
+```
+
+```{r, echo = FALSE}
+figure("vpc.svg", "Visual predictive check: observed 5th, 50th and 95th percentiles over time, with the bands of the simulated ones.")
+```
+
+The shaded bands are 90% intervals of the simulated 5th, 50th and 95th percentiles, and the solid lines are the observed percentiles. The request specifies the
+bins, the percentiles and the treatment of simulated values below the limit of quantification.
+
+```{r, comment = ""}
+cat(readLines("vpc.request.json"), sep = "\n")
+```
+
+The three dose groups are combined in this figure. Stratification by dose would be needed to assess each group separately.
+
+## Themes and size
+
+The theme and dimensions are arguments of `mantra_plot_render()`. `mantra_plot_themes()` lists the available themes.
+
+```{r}
+drawn <- mantra_plot_render(spec, format = "svg", output = "vpc-dark.svg", theme = "dark",
+  width = 900, height = 500)
+```
+
+```{r, echo = FALSE}
+figure("vpc-dark.svg", "The same visual predictive check in MANTRA's dark theme.")
+```
+
+`mantra_plot_theme("dark")` returns a theme as a list, which can be modified and supplied as the `theme` argument.
+
+## Figures for several runs
+
+In a project, a plotset records a list of figures that can be drawn for any fit. [Projects](projects.html#figures-of-a-run) describes how to
+create one, and the [app walkthrough](app-tour.html#look-at-the-figures) shows the figures in the application.
+
+## Figure functions
+
+| Figure | Function | Source |
+|---|---|---|
+| Observations | `mantra_plot_observations()` | Event document |
+| Residuals | `mantra_plot_residuals()` | `fit$diagnostics` |
+| Observations and predictions | `mantra_plot_goodness_of_fit()` | `fit$diagnostics` |
+| Distribution of random effects | `mantra_plot_random_effects()` | `fit$diagnostics` |
+| Shrinkage | `mantra_plot_shrinkage()` | `fit$diagnostics` |
+| Objective by iteration | `mantra_plot_trace()` | Fit |
+| Visual predictive check | `mantra_plot_vpc()` | `mantra_vpc()` |
+| Estimates and intervals | `mantra_plot_forest()` | `mantra_uncertainty()` |
+| Model structure | `mantra_plot_model_map()` | Model |

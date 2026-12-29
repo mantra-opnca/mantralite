@@ -59,4 +59,26 @@ check: build
 size: build
     Rscript tools/check-tarball.R _check
 
-gate: parity-static test parity-live check size
+# The pkgdown site, into docs/ (not committed). The articles run the installed executable, and
+# the application's pictures are the committed ones (`just screenshots`).
+site: document
+    Rscript tools/build-site.R
+
+# Serves docs/ on this computer until interrupted.
+site-preview port="8321":
+    Rscript -e 'httpuv::runStaticServer("docs", port = {{port}}, browse = TRUE)'
+
+# Every export is on the reference index and every article on the articles index. Builds nothing.
+site-check:
+    Rscript tools/build-site.R --check
+
+# Retakes the application's screenshots, all of them or those named, about a minute for all.
+# Named ones go to a temporary directory to look at; a full run replaces the committed set.
+screenshots *names:
+    Rscript tools/screenshots.R {{names}}
+
+# Are the committed screenshots those of this source? Seconds; takes none.
+screenshots-check:
+    Rscript tools/screenshots.R --check
+
+gate: parity-static site-check screenshots-check test parity-live check size

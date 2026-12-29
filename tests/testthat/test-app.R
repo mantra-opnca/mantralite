@@ -123,3 +123,48 @@ test_that("the server starts, answers and stops", {
   Sys.sleep(0.5)
   expect_false(session$is_alive())
 })
+
+test_that("the page gets a symbol for each parameter that has one, and the Word table follows its switch", {
+  state <- demo_state()
+  symbols <- mantralite:::app_parameters_payload(state)$symbols
+  expect_identical(symbols[["omega_variance[ETA_CL]"]], list(base = "\u03c9\u00b2", sub = "CL"))
+  expect_identical(symbols[["SIGMA_PROP"]]$sub, "prop")
+  expect_null(symbols[["CL"]])
+  expect_identical(mantralite:::app_uncertainty(state)$symbols, symbols)
+  expect_identical(mantralite:::app_model(state)$symbols[["omega(ETA_V,ETA_CL)"]], list(base = "\u03c9", sub = "V,CL"))
+  expect_identical(mantralite:::app_model(state)$symbols[["omega(ETA_CL,ETA_V)"]]$sub, "CL,V")
+  # Nothing to write is an object still, not an array.
+  expect_identical(as.character(jsonlite::toJSON(mantralite:::app_symbols("CL"))), "{}")
+
+  skip_if_not_installed("flextable")
+  skip_if_not_installed("officer")
+  words <- function(symbols) {
+    path <- withr::local_tempfile(fileext = ".docx")
+    file <- mantralite:::app_export(state, fake_response(), "docx", 3, symbols = symbols)
+    writeBin(jsonlite::base64_dec(file$base64), path)
+    officer::docx_summary(officer::read_docx(path))$text
+  }
+  expect_true("\u03c9\u00b2CL" %in% words(TRUE))
+  expect_true("ETA_CL" %in% words(FALSE))
+})
+
+test_that("a between-occasion variance reaches the page with its kind and its symbol", {
+  state <- demo_state()
+  state$result$uncertainty <- NULL
+  state$result$model$random_effects[[2]] <- list(id = "IOV", effects = list("KAPPA_CL"), covariance = list(list(0.02)),
+    level = list(occasion = list(trigger = list(kind = "dose"))))
+  payload <- mantralite:::app_parameters_payload(state)
+  expect_true("pi_variance" %in% vapply(payload$rows, function(row) row$kind, ""))
+  expect_identical(payload$symbols[["pi_variance[KAPPA_CL]"]]$base, "\u03c0\u00b2")
+})
+
+test_that("a comparison shows a symbol only where every run agrees on it", {
+  model <- mantra_read_result(extdata("simple.fit.json"), "fit")$model
+  other <- model
+  other$endpoints[[1]]$likelihood <- list(kind = "power_normal", sigma_prop = "SIGMA_PROP", power = "SIGMA_ADD")
+  result <- function(attempt) list(attempt_id = attempt, parameters = lapply(c("SIGMA_ADD", "SIGMA_PROP", "omega_variance[ETA_CL]"), function(id) list(id = id)))
+  comparison <- list(results = list(result("a"), result("b")))
+  symbols <- mantralite:::app_comparison_symbols(comparison, function(attempt) if (attempt == "a") model else other)
+  expect_setequal(names(symbols), c("SIGMA_PROP", "omega_variance[ETA_CL]"))
+  expect_length(mantralite:::app_comparison_symbols(comparison, function(attempt) NULL), 0L)
+})

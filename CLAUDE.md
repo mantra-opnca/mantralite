@@ -10,6 +10,15 @@ run against the installed `mantra` executable through processx. Specified in man
   in `tools/sync-upstream.R`.
 - Hand-written here: `R/transport.R` (`rust_run()`, `rust_command_spec()` under the names the
   copied code calls), `R/executable.R`, `R/tables.R`, `R/app*.R`.
+- Examples of generated or copied help pages are written in `R/examples.R` (`@name` and `@rdname`
+  blocks), then `just document`.
+- The site: `just site` (articles in `vignettes/` ship and must build without the executable; those in
+  `vignettes/articles/` run it), `just site-preview`. A new export matches a selector in
+  `_pkgdown.yml`; `just site-check` says when one does not. Not deployed.
+- Reader-facing prose follows `~/mantra-book/docs/editorial/writing.md`: descriptive headings, no
+  slogans.
+- App screenshots are scenarios in `tests/e2e/shots.js`. The pre-commit hook retakes them when the app
+  changes; look at them, and keep the callout texts in `vignettes/articles/app-tour.Rmd` true.
 - An export or S3 method mantra-r does not have goes on the list in `tools/check-parity.R`.
 - A call that may answer differently from mantra-r (mantralite runs an executable that can have
   what the native package is built without, such as `device = "cuda"`) goes on `lite_behaviours`

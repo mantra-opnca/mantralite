@@ -56,11 +56,27 @@ const KIND_LABELS = {
   fixed_bounded: "Fixed effects", fixed_unit_interval: "Fixed effects",
   residual_scale: "Residual error", residual: "Residual error",
   omega_variance: "Random-effect variances", omega_covariance: "Random-effect covariances",
+  pi_variance: "Between-occasion variances", pi_covariance: "Between-occasion covariances",
+  rho_variance: "Between-period variances", rho_covariance: "Between-period covariances",
+  fixed_greater_than: "Fixed effects", fixed_less_than: "Fixed effects", fixed_nonnegative: "Fixed effects",
 };
 
-function parameterName(name) {
-  const match = /^omega_(?:variance|covariance)\[(.*)\]$/.exec(name);
-  return match ? match[1].replace(/,/g, ", ") : name;
+// Whether parameters are shown by their symbols, kept with the browser as the project pages do.
+function symbolsOn() {
+  try { return (localStorage.getItem("mantralite.symbols") || "on") === "on"; } catch (error) { return state.symbols !== false; }
+}
+function keepSymbols(on) {
+  state.symbols = on;
+  try { localStorage.setItem("mantralite.symbols", on ? "on" : "off"); } catch (error) { /* a private window */ }
+}
+
+// A parameter by its symbol, with a subscript, where the server gives it one; or by its name. A
+// covariance cell is named by its effects, under its group.
+function parameterCell(name, symbols) {
+  const symbol = symbolsOn() && symbols && symbols[name];
+  if (symbol) return el("td", { title: name }, symbol.base, el("sub", { text: symbol.sub }));
+  const match = /^(?:omega|pi|rho|sigma_group)_(?:variance|covariance)\[(.*)\]$/.exec(name);
+  return el("td", { title: name, text: match ? match[1].replace(/,/g, ", ") : name });
 }
 
 function cssVariable(name) {
@@ -207,7 +223,7 @@ async function renderParameters(view) {
         else text = row[column.key] || "";
         return el("td", { class: column.num ? "num" : null, text });
       });
-      body.append(el("tr", {}, el("td", { title: row.parameter, text: parameterName(row.parameter) }), cells));
+      body.append(el("tr", {}, parameterCell(row.parameter, data.symbols), cells));
     }
   }
   const table = el("table", {},
@@ -218,8 +234,15 @@ async function renderParameters(view) {
     const value = Number(event.target.value);
     if (value >= 1 && value <= 8) { state.digits = Math.round(value); renderParameters(view).catch((error) => showError(view, error)); }
   } });
+  const symbolsInput = el("input", { type: "checkbox", id: "symbols", checked: symbolsOn(), onchange: () => {
+    keepSymbols(symbolsInput.checked);
+    // The R code follows the switch, so it is written again when it is next opened.
+    delete document.getElementById("view-code").dataset.rendered;
+    renderParameters(view).catch((error) => showError(view, error));
+  } });
   const toolbar = el("div", { class: "toolbar" },
     el("label", { class: "inline", for: "digits" }, "Significant digits", digitsInput),
+    el("label", { class: "inline", title: "Show variances and residual errors by their symbols, or by their names in the report" }, symbolsInput, "Symbols"),
     el("span", { class: "spacer" }),
     el("button", { class: "action", type: "button", text: "Download CSV", onclick: () => download("csv") }),
     el("button", { class: "action primary", type: "button", text: "Download Word table", onclick: () => download("docx") }));
@@ -229,7 +252,7 @@ async function renderParameters(view) {
   if (has("lower") && data.interval) notes.push("Interval: the " + data.interval[0] + " and " + data.interval[1] + " quantiles of the report's draws.");
   if (has("shrinkage_percent")) notes.push("Shrinkage: standard-deviation shrinkage of the random effect.");
   const children = [el("h2", { text: "Parameter estimates" }),
-    el("p", { class: "lede", text: "The table mantra_parameters() reads from this result. The CSV is not rounded for display; the Word table is mantra_table() at the digits chosen here." })];
+    el("p", { class: "lede", text: "The table mantra_parameters() reads from this result. The CSV is not rounded for display; the Word table is mantra_table() with the digits and symbols chosen here." })];
   if (data.uncertainty_unavailable) {
     children.push(el("div", { class: "notice", text: "This fit has no uncertainty: " + JSON.stringify(data.uncertainty_unavailable) }));
   }
@@ -242,7 +265,7 @@ async function download(format) {
   const message = document.getElementById("export-message");
   message.replaceChildren();
   try {
-    const file = await api("export/parameters?format=" + format + "&digits=" + state.digits);
+    const file = await api("export/parameters?format=" + format + "&digits=" + state.digits + "&symbols=" + symbolsOn());
     const bytes = Uint8Array.from(atob(file.base64), (character) => character.charCodeAt(0));
     const link = el("a", { href: URL.createObjectURL(new Blob([bytes], { type: file.type })), download: file.filename });
     document.body.append(link);
@@ -395,15 +418,16 @@ async function renderBundle(view) {
 
 async function renderCode(view) {
   const data = await loadOnce("code");
+  const code = symbolsOn() ? data.code.replace("mantra_table(result)        #", "mantra_table(result, symbols = TRUE)   #") : data.code;
   const copied = el("span", { class: "note", "aria-live": "polite" });
   view.replaceChildren(
     el("h2", { text: "R code" }),
     el("p", { class: "lede", text: "The mantralite calls that read what this session shows." }),
     el("div", { class: "toolbar" }, el("button", { class: "action", type: "button", text: "Copy", onclick: async () => {
-      try { await navigator.clipboard.writeText(data.code); copied.textContent = "Copied."; }
+      try { await navigator.clipboard.writeText(code); copied.textContent = "Copied."; }
       catch (error) { copied.textContent = "Select the text to copy it."; }
     } }), copied),
-    el("pre", { class: "code", text: data.code }));
+    el("pre", { class: "code", text: code }));
 }
 
 // ---- Shell -----------------------------------------------------------------------------

@@ -1,0 +1,46 @@
+---
+title: "The native mantra package"
+description: "Using an existing mantra script with mantralite, and the differences between the packages."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+The native `mantra` package runs MANTRA inside the R process, whereas mantralite runs the installed executable. The exported functions of `mantra`
+are also available in mantralite with the same arguments, defaults and result classes. In most scripts, only the call to `library()` needs to be changed.
+
+``` r
+# library(mantra)
+library(mantralite)
+```
+
+An automated check compares the two interfaces during development. Both packages can be installed together, and a function can then be called with
+the namespace, as in `mantralite::mantra_fit()`.
+
+## Comparison
+
+| | mantra | mantralite |
+|---|---|---|
+| Installation | Compiled with Rust | R code only |
+| MANTRA program | Included in the package | Installed separately |
+| Changing the MANTRA version | Reinstall the package | Replace the executable |
+| Computation on a CUDA device | Unavailable | Available if the executable was built with the device |
+| Formatted tables and application | Unavailable | `mantra_table()` and `mantra_app()` |
+
+## Differences in behaviour
+
+**Run bundles.** The manifest of a run bundle names the software that started the run. For mantralite, the entry has the package name, the version and the R
+call.
+
+**CUDA devices.** The native package rejects `mantra_solver(device = "cuda")`. mantralite passes the setting to the executable, which either uses the
+device or returns an error with the reason.
+
+**Processes.** Each command runs in a separate process. If the process is terminated, an R error is signalled and the R session continues. Starting a
+process takes a small amount of time, which may be noticeable in a script with thousands of short calls.
+
+## Additional functions
+
+`mantra_cli_info()` and `mantra_cli_available()` describe the executable. `mantra_parameters()` and `mantra_table()` are described in
+[Parameter tables](tables.html), and `mantra_app()` in the [app walkthrough](app-tour.html). A script that uses any of these functions
+cannot be run with the native package.

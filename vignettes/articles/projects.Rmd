@@ -1,0 +1,120 @@
+---
+title: "Projects"
+description: "Recording models, data, runs, comparisons and decisions in a project directory."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+A project is a directory in which MANTRA records the data, each version of a model, the runs and the decisions made from them. Records are added and are not
+overwritten, so an earlier result can be traced to the model and data that produced it. This article creates a project with two models. The larger
+project in the [app walkthrough](app-tour.html) is created by the script `extdata/study/build-project.R` in the package.
+
+## Project and data
+
+```{r}
+made <- mantra_project_init("oral-study", name = "Oral study")
+
+bound <- mantra_bind_data("study.csv", binding = "binding.json",
+  output = "events.json", report_output = "binding-report.json")
+added <- mantra_project_add_data("events.json", "oral-study", name = "trial",
+  source = "study.csv", binding = "binding.json", report = "binding-report.json")
+```
+
+The CSV file, the binding profile and the binding report are recorded with the event document.
+
+## Models and runs
+
+A step specifies a model, a data view and a command. Submitting the step creates an attempt.
+
+```{r}
+added <- mantra_project_add_model("base.model.json", "oral-study",
+  name = "one-compartment")
+
+fit_model <- function(step, revision) {
+  mantra_project_new_step(step, project = "oral-study", revision = revision,
+    view = "trial",
+    command = "fit", args = c("--max-iterations", "200", "--threads", "2"))
+  mantra_project_submit(file.path("oral-study", "steps", step), wait = TRUE)
+}
+one <- fit_model("one-fit", "one-compartment")
+one$execution$state
+```
+
+By default the run continues in the background, including after R is closed. `wait = TRUE` returns when the run has finished.
+
+## Changing a model
+
+`mantra_project_transform()` applies an operation and records the result as a new revision with a link to the original.
+
+```{r}
+changed <- mantra_project_transform("one-compartment", "oral-study", name = "two-compartment",
+  operations = '{"kind": "add_peripheral",
+    "clearance": {"id": "Q", "value": 2, "unit": "L/h", "domain": "positive"},
+    "volume": {"id": "VP", "value": 30, "unit": "L", "domain": "positive"}}',
+  note = "The last samples fall slower than one compartment allows")
+two <- fit_model("two-fit", "two-compartment")
+```
+
+## Comparison and decision
+
+```{r}
+compared <- mantra_project_compare(one$attempt_id, two$attempt_id, "oral-study",
+  name = "structure")
+decided <- mantra_project_decide("oral-study", comparison = "structure",
+  select = two$attempt_id,
+  rationale = "One compartment misses the late samples", name = "structure-chosen")
+```
+
+The comparison checks that the fits converged and used the same data and likelihood. If a check fails, the fits are not ranked. A decision remains in the
+record when a later decision supersedes it.
+
+## Estimates as a model {#keep-the-estimates-as-a-model}
+
+A simulation or a subsequent fit may start from the estimates of a run. `mantra_project_transfer()` creates a revision with the estimates as parameter
+values, and `mantra_project_extract()` writes it to a file.
+
+```{r}
+kept <- mantra_project_transfer("oral-study", from_attempt = two$attempt_id,
+  to = "two-compartment", name = "at-estimates", note = "The model at its estimates")
+written <- mantra_project_extract(project = "oral-study", revision = "at-estimates",
+  model_file = "estimated.model.json")
+```
+
+## Figures {#figures-of-a-run}
+
+A plotset specifies the figures for a fit. The starter plotset contains standard diagnostics.
+
+```{r}
+starter <- mantra_project_starter_plotset("oral-study", fit = two$attempt_id,
+  output = "plotset.json")
+plotset <- jsonlite::fromJSON("plotset.json", simplifyVector = FALSE)
+vapply(plotset$plots, function(plot) plot$name, "")
+```
+
+`mantra_project_add_plotset()` records the plotset in the project, and `mantra_project_render_plotset()` draws the figures.
+
+## Verification
+
+```{r}
+mantra_project_verify("oral-study")$valid
+```
+
+Each stored file is compared with the recorded checksum. If a dataset has been corrected, `mantra_project_stale()` lists the analyses that used the original
+version.
+
+## Archive
+
+```{r}
+packed <- mantra_project_export("oral-study", archive = "oral-study.zip")
+file.exists("oral-study.zip")
+```
+
+The argument `withhold_data = TRUE` omits the data from the archive and retains the checksums.
+
+## Application
+
+```{r, eval = FALSE}
+mantra_app("oral-study")
+```

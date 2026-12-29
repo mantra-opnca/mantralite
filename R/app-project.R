@@ -46,8 +46,28 @@ app_run_row <- function(row, selected) {
   )
 }
 
-app_comparison_summary <- function(comparison, names_of) {
+# The symbols of the parameters a comparison lists, each run's read from the model it fitted. A
+# parameter that is not the same thing in every run keeps its name.
+app_comparison_symbols <- function(comparison, model_of) {
+  maps <- lapply(comparison$results, function(result) {
+    ids <- vapply(result$parameters, function(parameter) parameter$id, "")
+    # An occasion's variance is called an omega there, so the model is asked, not the kind.
+    model <- if (!is.null(result$attempt_id)) model_of(result$attempt_id)
+    list(ids = ids, map = if (is.null(model)) app_symbol_map(written_symbols(parameter_symbols(character()))) else app_symbols(ids, model = model))
+  })
+  shared <- structure(list(), names = character())
+  for (id in unique(unlist(lapply(maps, function(entry) entry$ids)))) {
+    said <- unique(lapply(Filter(function(entry) id %in% entry$ids, maps), function(entry) entry$map[[id]]))
+    if (length(said) == 1L && !is.null(said[[1]])) shared[[id]] <- said[[1]]
+  }
+  # Different parameters of different models may still read alike side by side.
+  read <- vapply(shared, function(entry) paste(entry$base, entry$sub), "")
+  shared[!read %in% read[duplicated(read)]]
+}
+
+app_comparison_summary <- function(comparison, names_of, model_of = function(attempt) NULL) {
   list(
+    symbols = app_comparison_symbols(comparison, model_of),
     id = comparison$comparison_id, names = as.list(names_of[[comparison$comparison_id]]),
     recorded_at = comparison$recorded_at, reference = comparison$reference,
     candidates = lapply(comparison$candidates, function(candidate) {
@@ -152,12 +172,23 @@ app_project_payload <- function(workspace, pid) {
         selected = any(vapply(mine, function(run) length(run$selected_by) > 0L, logical(1)))
       )
     })
+    revision_of <- stats::setNames(lapply(rows, function(row) row$revision_id),
+      vapply(rows, function(row) row$attempt_id, ""))
+    models <- new.env(parent = emptyenv())
+    model_of <- function(attempt) {
+      revision <- revision_of[[attempt]]
+      if (is.null(revision)) return(NULL)
+      if (!exists(revision, envir = models, inherits = FALSE)) {
+        assign(revision, tryCatch(app_model_object(project, listing, revision)$model, error = function(error) NULL), envir = models)
+      }
+      get(revision, envir = models, inherits = FALSE)
+    }
     list(
       id = project$id, name = project$name, relative = project$relative,
       project_id = project$project_id, created_at = project$created_at,
       generation = listing$refs$generation,
       models = nodes, edges = edges, runs = runs, tree = app_models(listing, runs, names_of),
-      comparisons = lapply(listing$comparisons, app_comparison_summary, names_of = names_of),
+      comparisons = lapply(listing$comparisons, app_comparison_summary, names_of = names_of, model_of = model_of),
       decisions = lapply(listing$decisions, function(decision) {
         list(id = decision$decision_id, names = as.list(names_of[[decision$decision_id]]),
           comparison = decision$comparison, outcome = decision$outcome,
@@ -250,7 +281,9 @@ app_run_vpc_requests <- function(workspace, pid, attempt) {
 app_run_uncertainty <- function(workspace, pid, attempt) {
   project <- app_project(workspace, pid)
   path <- app_run_artifact(workspace, project, attempt, "parameter_uncertainty_report")
-  payload <- app_uncertainty_payload(read_json_file(path))
+  row <- Filter(function(row) identical(row$attempt_id, attempt), app_run_table(workspace, project))[[1]]
+  model <- tryCatch(app_model_object(project, app_listing(workspace, project), row$revision_id)$model, error = function(error) NULL)
+  payload <- app_uncertainty_payload(read_json_file(path), model)
   if (is.null(payload)) app_stop(404L, "NO_UNCERTAINTY", "This run has no uncertainty report.")
   payload$code <- paste(
     sprintf("mantra_project_artifact(%s, %s, \"parameter_uncertainty_report\", output = \"uncertainty.json\")",
@@ -263,7 +296,10 @@ app_run_uncertainty <- function(workspace, pid, attempt) {
 # records. It is read as the session's model is, and inspected when the command line is there.
 app_revision_model <- function(workspace, pid, revision) {
   project <- app_project(workspace, pid)
-  listing <- app_listing(workspace, project)
+  app_model(app_model_object(project, app_listing(workspace, project), revision))
+}
+
+app_model_object <- function(project, listing, revision) {
   recorded <- Filter(function(entry) identical(entry$revision_id, revision), listing$revisions)
   if (!length(recorded)) app_stop(404L, "UNKNOWN_ID", "This project has no such model.")
   hex <- recorded[[1]]$model$digest$hex
@@ -275,7 +311,7 @@ app_revision_model <- function(workspace, pid, revision) {
   package <- read_json_file(path)
   subject$model <- if (is.list(package$scientific_model)) package$scientific_model else package
   subject$model$schema_version <- package$schema_version
-  app_model(subject)
+  subject
 }
 
 # A recorded figure as MANTRA exports it, written once under the session's files and served

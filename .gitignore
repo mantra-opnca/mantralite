@@ -5,3 +5,7 @@
 .DS_Store
 inst/doc
 _check/
+docs/
+pkgdown/index.md
+tests/e2e/node_modules/
+vignettes/articles/*.html

@@ -14,10 +14,14 @@
 #'
 #' @param x A `mantra_result`, such as the value of `mantra_fit()` or
 #'   `mantra_read_result()`.
+#' @param model The model of an uncertainty or SIR report, which does not hold it: a
+#'   [mantra_model()], or a model as a list, such as `fit$model`. It gives the units, and the
+#'   symbols of [mantra_table()]. Not used for a fit, which holds its model.
 #' @param ... Unused.
 #' @return A data frame of class `mantra_parameters` with columns
 #'   - `parameter`: the parameter's name in the report;
-#'   - `kind`: `fixed_positive`, `residual_scale`, `omega_variance`, `omega_covariance`, ...;
+#'   - `kind`: `fixed_positive`, `residual_scale`, `omega_variance`, `omega_covariance`,
+#'     `pi_variance` (between occasions), ...;
 #'   - `unit`: the unit the model declares, or `NA`;
 #'   - `estimate`, `se`: the estimate and its standard error on the natural scale;
 #'   - `rse_percent`: the relative standard error the report gives, or `NA`;
@@ -61,16 +65,19 @@ model_rows <- function(model) {
   })
   for (block in model$random_effects) {
     effects <- unlist(block$effects)
+    # Named as an uncertainty report names them: by the level the block is drawn at.
+    matrix <- or_na(level_matrix(block_level(block)), "omega")
     for (row in seq_along(effects)) {
       for (column in seq_len(row)) {
         diagonal <- row == column
+        kind <- paste0(matrix, if (diagonal) "_variance" else "_covariance")
         rows[[length(rows) + 1L]] <- data.frame(
           parameter = if (diagonal) {
-            sprintf("omega_variance[%s]", effects[[row]])
+            sprintf("%s[%s]", kind, effects[[row]])
           } else {
-            sprintf("omega_covariance[%s,%s]", effects[[row]], effects[[column]])
+            sprintf("%s[%s,%s]", kind, effects[[row]], effects[[column]])
           },
-          kind = if (diagonal) "omega_variance" else "omega_covariance",
+          kind = kind,
           estimate = or_na(block$covariance[[row]][[column]]), stringsAsFactors = FALSE
         )
       }
@@ -109,10 +116,27 @@ uncertainty_rows <- function(report) {
   structure(do.call(rbind, rows), interval = interval)
 }
 
+# A model as a list, from what a person may hold it as.
+model_list <- function(model) {
+  if (is.null(model)) return(NULL)
+  if (inherits(model, "mantra_model")) model <- model$path
+  if (is.character(model) && length(model) == 1L) {
+    if (!file.exists(model)) stop("`model` is not a file: ", model, call. = FALSE)
+    model <- jsonlite::fromJSON(read_text(model), simplifyVector = FALSE)
+  }
+  if (is.list(model) && is.list(model[["scientific_model"]])) model <- model[["scientific_model"]]
+  if (!is.list(model) || is.null(model[["parameters"]])) {
+    stop("`model` is a MANTRA model: a `mantra_model`, its path, or a list such as `fit$model`",
+      call. = FALSE)
+  }
+  model
+}
+
+#' @rdname mantra_parameters
 #' @export
-mantra_parameters.mantra_result <- function(x, ...) {
+mantra_parameters.mantra_result <- function(x, model = NULL, ...) {
   report <- uncertainty_report(x)
-  model <- x[["model"]]
+  model <- if (is.list(x[["model"]])) x[["model"]] else model_list(model)
   if (!is.null(report)) {
     table <- uncertainty_rows(report)
   } else if (is.list(model) && !is.null(model$parameters)) {
@@ -147,8 +171,20 @@ mantra_parameters.mantra_result <- function(x, ...) {
     class = c("mantra_parameters", "data.frame"),
     interval = interval,
     source = or_na(attr(x, "command"), NA_character_),
-    objective = if (is.numeric(x[["objective"]])) x[["objective"]] else NULL
+    objective = if (is.numeric(x[["objective"]])) x[["objective"]] else NULL,
+    symbols = parameter_symbols(table$parameter, table$kind, model)
   )
+}
+
+# Some of the rows are still a parameter table: what it was read from, its interval and its
+# symbols stay with it.
+#' @export
+`[.mantra_parameters` <- function(x, ...) {
+  part <- NextMethod()
+  if (is.data.frame(part)) {
+    for (name in c("interval", "source", "objective", "symbols")) attr(part, name) <- attr(x, name)
+  }
+  part
 }
 
 #' @export
@@ -162,8 +198,14 @@ print.mantra_parameters <- function(x, ...) {
 kind_labels <- c(
   structural = "Fixed effect", fixed_positive = "Fixed effect", fixed_real = "Fixed effect",
   fixed_bounded = "Fixed effect", fixed_unit_interval = "Fixed effect",
+  fixed_greater_than = "Fixed effect", fixed_less_than = "Fixed effect",
+  fixed_nonnegative = "Fixed effect",
   residual_scale = "Residual error", residual = "Residual error",
-  omega_variance = "Random-effect variance", omega_covariance = "Random-effect covariance"
+  omega_variance = "Random-effect variance", omega_covariance = "Random-effect covariance",
+  pi_variance = "Between-occasion variance", pi_covariance = "Between-occasion covariance",
+  rho_variance = "Between-period variance", rho_covariance = "Between-period covariance",
+  sigma_group_variance = "Between-group variance",
+  sigma_group_covariance = "Between-group covariance"
 )
 
 # Significant digits, without scientific notation for the magnitudes a parameter table holds.
@@ -201,10 +243,28 @@ require_flextable <- function() {
 #'
 #' The flextable package must be installed.
 #'
+#' @section Symbols:
+#' A symbol is chosen from the model, not from a parameter's name: by the level its random effect
+#' is drawn at, the individual parameter that effect enters, and the place a residual parameter
+#' has in the likelihood. A parameter without a conventional symbol keeps its name: a fixed
+#' effect, a power or another parameter of a likelihood, a variance between groups. So do
+#' parameters that would otherwise read alike. A name in `labels` is used before a symbol.
+#'
+#' An uncertainty report read on its own does not hold its model. Its variances still have their
+#' symbols, from the report's own kinds, and a residual parameter has one if it is also named
+#' `SIGMA_...`. With `mantra_parameters(x, model = )` the model decides.
+#'
 #' @param x A `mantra_result`, a `mantra_parameters` data frame, or a data frame.
 #' @param digits Significant digits shown.
 #' @param labels A named character vector of display names by parameter (for a parameter table)
 #'   or by column (otherwise), such as `c(CL = "Clearance")`.
+#' @param symbols Whether to write the parameters that have a conventional symbol with it:
+#'   \eqn{\omega^2}{omega^2} for a variance between subjects and \eqn{\omega}{omega} for a
+#'   covariance, \eqn{\pi}{pi} likewise between occasions and \eqn{\rho}{rho} between periods, and
+#'   \eqn{\sigma}{sigma} for a residual standard deviation. The subscript is the parameter that
+#'   varies (`CL`) or the part of the error (`add`, `prop`, `log`). `FALSE`, the default, shows
+#'   the names. Letters named by `omega`, `pi`, `rho` or `sigma` replace the usual ones, such as
+#'   `c(pi = "\u03b3")`. See Symbols.
 #' @param caption A caption, or `NULL` for none.
 #' @param footnotes Whether to say below a parameter table what its columns are.
 #' @param ... Passed to the method for the table `x` becomes.
@@ -213,7 +273,15 @@ require_flextable <- function() {
 #' fit <- mantra_read_result(
 #'   system.file("extdata", "simple.fit.json", package = "mantralite"), "fit"
 #' )
-#' mantra_table(fit, labels = c(CL = "Clearance", V = "Volume"))
+#'
+#' # The parameters by name
+#' mantra_table(fit)
+#'
+#' # Variances and residual errors by symbol
+#' mantra_table(fit, symbols = TRUE)
+#'
+#' # Display names for the fixed effects, with symbols for the others
+#' mantra_table(fit, labels = c(CL = "Clearance", V = "Volume"), symbols = TRUE)
 #' @export
 mantra_table <- function(x, ...) UseMethod("mantra_table")
 
@@ -236,22 +304,32 @@ mantra_table.mantra_result <- function(x, ...) {
 #' @rdname mantra_table
 #' @export
 mantra_table.mantra_parameters <- function(x, digits = 3, labels = NULL, caption = NULL,
-                                           footnotes = TRUE, ...) {
+                                           footnotes = TRUE, symbols = FALSE, ...) {
   require_flextable()
+  letters <- chosen_letters(symbols)
   interval <- attr(x, "interval")
   group <- unname(kind_labels[x$kind])
   group[is.na(group)] <- x$kind[is.na(group)]
   # A random effect's variance or covariance is named by its effects, under its group.
-  name <- sub("^omega_(variance|covariance)\\[(.*)\\]$", "\\2", x$parameter)
+  name <- sub("^(?:omega|pi|rho|sigma_group)_(variance|covariance)\\[(.*)\\]$", "\\2", x$parameter, perl = TRUE)
   name <- gsub(",", ", ", name, fixed = TRUE)
+  labelled <- rep(FALSE, length(name))
   if (!is.null(labels)) {
     renamed <- match(x$parameter, names(labels))
-    name[!is.na(renamed)] <- unname(labels)[renamed[!is.na(renamed)]]
+    renamed[is.na(renamed)] <- match(name, names(labels))[is.na(renamed)]
+    labelled <- !is.na(renamed)
+    name[labelled] <- unname(labels)[renamed[labelled]]
   }
-  if (!is.null(labels)) {
-    renamed <- match(name, names(labels))
-    name[!is.na(renamed)] <- unname(labels)[renamed[!is.na(renamed)]]
+  written <- NULL
+  if (!is.null(letters)) {
+    known <- attr(x, "symbols")
+    if (is.null(known)) known <- parameter_symbols(x$parameter, x$kind)
+    written <- written_symbols(known[known$parameter %in% x$parameter[!labelled], , drop = FALSE], letters)
   }
+  symbol <- if (is.null(written)) rep(NA_integer_, length(name)) else match(x$parameter, written$parameter)
+  symbol[labelled] <- NA_integer_
+  # The cell's plain text, which a table exported without its formatting shows.
+  name[!is.na(symbol)] <- paste(written$base, written$subscript, sep = "_")[symbol[!is.na(symbol)]]
   has_interval <- !is.na(x$lower) & !is.na(x$upper)
   body <- data.frame(
     group = group,
@@ -279,13 +357,20 @@ mantra_table.mantra_parameters <- function(x, digits = 3, labels = NULL, caption
     shrinkage = "Shrinkage (%)"
   )
   # Groups together, in the order each first appears; rows keep the report's order within one.
-  body <- body[order(match(body$group, unique(body$group))), , drop = FALSE]
+  grouped <- order(match(body$group, unique(body$group)))
+  body <- body[grouped, , drop = FALSE]
+  symbol <- symbol[grouped]
   rownames(body) <- NULL
   keep <- vapply(body, function(column) any(nzchar(column)), logical(1))
   keep[c("parameter", "estimate")] <- TRUE
   body <- body[keep]
   table <- flextable::flextable(body)
   table <- flextable::set_header_labels(table, values = as.list(header[names(body)]))
+  for (row in which(!is.na(symbol))) {
+    table <- flextable::compose(table, i = row, j = "parameter", value = flextable::as_paragraph(
+      written$base[[symbol[[row]]]], flextable::as_sub(written$subscript[[symbol[[row]]]])
+    ))
+  }
   if ("group" %in% names(body)) {
     table <- flextable::merge_v(table, j = "group")
     table <- flextable::valign(table, j = "group", valign = "top")
@@ -309,6 +394,7 @@ mantra_table.mantra_parameters <- function(x, digits = 3, labels = NULL, caption
     if ("shrinkage" %in% names(body)) {
       notes <- c(notes, "Shrinkage: standard-deviation shrinkage of the random effect.")
     }
+    if (!is.null(written)) notes <- c(notes, symbol_notes(written, letters))
     table <- flextable::add_footer_lines(table, values = notes)
   }
   if (!is.null(caption)) table <- flextable::set_caption(table, caption = caption)

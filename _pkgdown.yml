@@ -1,0 +1,181 @@
+# The site of mantralite. `just site` builds it into docs/ (not committed, not deployed yet).
+# The design is Tide, as the application's (inst/www/style.css): see pkgdown/extra.css.
+destination: docs
+
+template:
+  bootstrap: 5
+  light-switch: true
+  math-rendering: katex
+  bslib:
+    primary: "#17635b"
+    border-radius: 6px
+    enable-shadows: false
+    navbar-padding-y: 0.6rem
+  includes:
+    in_header: |
+      <meta name="theme-color" content="#0c222e">
+
+home:
+  title: Run MANTRA population analyses from R
+  description: >
+    An R interface to the MANTRA command line for population pharmacokinetic and nonlinear
+    mixed-effects models, with formatted tables and a local application.
+  sidebar: false
+
+navbar:
+  structure:
+    left: [intro, app, articles, reference, news]
+    right: [search, github, lightswitch]
+  components:
+    intro:
+      text: Get started
+      href: articles/mantralite.html
+    app:
+      text: The app
+      menu:
+        - text: Walkthrough
+          href: articles/app-tour.html
+        - text: Launch options and security
+          href: articles/app.html
+    articles:
+      text: Articles
+      menu:
+        - text: Introduction
+        - text: Installation
+          href: articles/install.html
+        - text: The native mantra package
+          href: articles/from-mantra.html
+        - text: "---------"
+        - text: Analysis
+        - text: Preparing the data
+          href: articles/data.html
+        - text: Writing and changing a model
+          href: articles/models.html
+        - text: Fitting and assessing a model
+          href: articles/fitting.html
+        - text: Diagnostic figures
+          href: articles/figures.html
+        - text: Parameter tables
+          href: articles/tables.html
+        - text: Simulation and exposure
+          href: articles/simulation.html
+        - text: "---------"
+        - text: Records and results
+        - text: Projects
+          href: articles/projects.html
+        - text: Results, documents and errors
+          href: articles/results-and-errors.html
+        - text: "---------"
+        - text: All articles
+          href: articles/index.html
+
+articles:
+  - title: Introduction
+    desc: Installation, a first fit, and use of an existing mantra script.
+    contents:
+      - mantralite
+      - articles/install
+      - articles/from-mantra
+  - title: The application
+    desc: Use of the browser application, with screenshots, and the options for launching it.
+    contents:
+      - articles/app-tour
+      - app
+  - title: Analysis
+    desc: The analysis of one synthetic oral study, from the CSV file to a simulation of repeated dosing.
+    contents:
+      - articles/data
+      - articles/models
+      - articles/fitting
+      - articles/figures
+      - tables
+      - articles/simulation
+  - title: Records and results
+    desc: Project directories, result objects, request documents and error handling.
+    contents:
+      - articles/projects
+      - articles/results-and-errors
+
+reference:
+  - title: Only in mantralite
+    desc: Functions that the native mantra package does not have.
+  - subtitle: The executable
+    contents: [mantra_cli_info, mantra_cli_available]
+  - subtitle: Tables
+    contents: [mantra_parameters, mantra_table]
+  - subtitle: The application
+    contents: [mantra_app, MantraAppSession]
+
+  - title: The core workflow
+    desc: Data binding, estimation, parameter uncertainty, diagnostics and simulation.
+  - subtitle: Data
+    contents: [mantra_bind_data, mantra_validate_data, mantra_units, mantra_generate_events, mantra_population_covariates]
+  - subtitle: Fit and uncertainty
+    contents: [mantra_fit, mantra_fit_pipeline, mantra_optimizers, mantra_uncertainty, mantra_sir, mantra_verify_bundle, mantra_benchmark_fit]
+  - subtitle: Diagnostics and predictive checks
+    contents: [mantra_diagnostics, mantra_vpc, mantra_nca_check, mantra_laplace_adequacy, mantra_objective_decomposition, mantra_held_out_density]
+  - subtitle: Simulate and summarise
+    contents: [mantra_simulate, mantra_metrics, mantra_outputs, mantra_score, mantra_classify, mantra_decode, mantra_imm, mantra_spatial_refinement]
+
+  - title: Models
+    desc: Functions that read, check and modify a JSON model package.
+  - subtitle: Open and inspect
+    contents: [mantra_model, mantra_inspect_model, mantra_inspect_occasions, mantra_inspect_segmentation, mantra_model_map_tables, mantra_lower_model]
+  - subtitle: Author and edit
+    contents:
+      - starts_with("mantra_model_")
+      - -mantra_model_map_tables
+  - subtitle: Compose models
+    contents: [mantra_compose, mantra_compose_stage, mantra_compose_rebind_events]
+  - subtitle: Exchange formats
+    desc: SBML, PEtab and COMBINE archives.
+    contents: starts_with("mantra_exchange_")
+
+  - title: Figures
+    desc: Functions that build a figure specification from a report. `mantra_plot_render()` draws the specification.
+    contents: starts_with("mantra_plot_")
+
+  - title: Projects and jobs
+    desc: Project directories record models, data, runs, figures and decisions.
+  - subtitle: Projects
+    contents: starts_with("mantra_project_")
+  - subtitle: Detached and remote jobs
+    contents: [starts_with("mantra_job_"), mantra_site_check]
+
+  - title: Covariates and model selection
+  - subtitle: Screening and search
+    contents: [mantra_screen_covariates, mantra_search_covariates, mantra_screen_models]
+  - subtitle: Full models and posterior selection
+    contents: starts_with("mantra_postre_")
+  - subtitle: Full random effects models
+    contents: starts_with("mantra_frem_")
+  - subtitle: Effect discovery
+    contents: starts_with("mantra_propose_")
+  - subtitle: Model discrimination
+    contents: starts_with("mantra_discriminate_")
+
+  - title: Information, design and decisions
+  - subtitle: Information and identifiability
+    contents: [mantra_information, mantra_identifiability, mantra_structural_identifiability, mantra_geometry, mantra_explore, mantra_explore_sensitivity, mantra_evaluate_point, mantra_evaluate_population]
+  - subtitle: Study and dose design
+    contents: [mantra_design, mantra_design_sampling, mantra_design_mie_be, mantra_mie_be]
+  - subtitle: Causal exposure-response
+    contents: mantra_causal_er
+  - subtitle: Population priors
+    contents: starts_with("mantra_prior_")
+
+  - title: Systems pharmacology and aggregate data
+  - subtitle: QSP
+    contents: starts_with("mantra_qsp_")
+  - subtitle: Model reduction
+    contents: starts_with("mantra_reduce_")
+  - subtitle: Aggregate data
+    contents: starts_with("mantra_aggregate_")
+
+  - title: Documents
+    desc: Functions that show the contract of a JSON request document, create a draft and check a file.
+    contents: starts_with("mantra_document_")
+
+  - title: Running commands
+    desc: The functions that build and run a command, and the solver and progress settings.
+    contents: [mantra_run, mantra_read_result, mantra_solver, mantra_progress, mantra_commands, mantra_command_spec, mantra_cli_help, mantra_references, as.data.frame.mantra_result, as.character.mantra_result]

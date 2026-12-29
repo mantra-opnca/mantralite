@@ -1,0 +1,97 @@
+---
+title: "Launching the app"
+description: "Inputs of mantra_app(), the session object, network access and reverse proxies."
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Launching the app}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+`mantra_app()` starts a web application on the local computer that displays MANTRA projects and results. This vignette describes
+the inputs, the session object and the restrictions on network access. The walkthrough on the package website explains the screens.
+
+The application requires three packages that are suggested dependencies of mantralite.
+
+```{r}
+install.packages(c("plumber2", "httpuv", "reqres"))
+```
+
+## Inputs
+
+| Call | Content displayed |
+|---|---|
+| `mantra_app()` | The working directory if it is a project, and otherwise a small fit supplied with the package |
+| `mantra_app("studies")` | The projects below the directory `studies` |
+| `mantra_app(fit)` | One result, with the estimates, the trace and the diagnostics |
+| `mantra_app("fit-bundle")` | A run bundle, with the manifest and the result of verification |
+| `mantra_app("report.json")` | A saved report |
+| `mantra_app(fit, model = "model.json", events = "events.json")` | A result with the model and the data |
+
+A saved report can be read without the MANTRA executable. The executable is required for projects, figures, model checks and
+verification of a bundle. `mantra_cli_info()` reports whether it was found.
+
+## The session object
+
+The application runs in a separate process, and the R console remains available. The value of `mantra_app()` is a session object with the
+following methods.
+
+```{r}
+session <- mantra_app("studies")
+session$url()        # address of the application
+session$browse()     # open the address again
+session$is_alive()   # whether the process is running
+session$logs()       # recent output of the process
+session$stop()       # end the process
+```
+
+Runs submitted from a project are detached processes. They continue after `session$stop()` and after R is closed.
+
+## Address and port
+
+A free port is chosen by default. A fixed port can be specified, and `browse = FALSE` prevents a browser from opening when the function is
+called from a script.
+
+```{r}
+session <- mantra_app("studies", port = 8123, browse = FALSE)
+```
+
+## Network access
+
+The application is intended for one person on one computer, and there is no password or access token. Three restrictions apply.
+
+- The server binds to the loopback address, and another value of `host` is rejected.
+- A request is answered only if it is addressed to the loopback address or to a host listed in `allowed_hosts`. This prevents a web page in another tab from reaching the application under a different name.
+- A request that would change a project is refused if the browser identifies it as coming from another site.
+
+Another account on the same computer can connect to the loopback address. On a shared computer, the session should be stopped when it is
+not in use.
+
+## Reverse proxies
+
+Under Posit Workbench and code-server, the forwarded host is read from `RS_SERVER_URL` or `VSCODE_PROXY_URI`. For another reverse
+proxy, specify the forwarded host.
+
+```{r}
+session <- mantra_app("studies", allowed_hosts = "analysis.example.org")
+```
+
+The environment variable `MANTRALITE_APP_ALLOWED_HOSTS` applies the same setting to all sessions, with commas between hosts. If the proxy
+forwards a path prefix without removing it, the prefix must also be given.
+
+```{r}
+session <- mantra_app("studies",
+  allowed_hosts = "analysis.example.org", base_path = "/p/4c2a/")
+```
+
+The value `"*"` accepts any host and removes the second restriction above. It is appropriate only when access is controlled by the proxy.
+
+## Startup problems
+
+If a required package is missing, the error message gives the name. If the port is in use, omit `port` or choose another. A blank page behind a
+proxy usually indicates an incorrect `base_path`, which must begin and end with `/`. For other problems, the output of `session$logs()`
+includes the messages from the server process.

@@ -1,0 +1,11 @@
+{
+  "name": "mantralite-app-e2e",
+  "private": true,
+  "description": "Drives mantra_app() in a browser to take the screenshots of the application's walkthrough. A development tool: excluded from the R package by .Rbuildignore.",
+  "scripts": {
+    "screenshots": "node screenshots.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

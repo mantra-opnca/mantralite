@@ -26,6 +26,7 @@ lite_exports <- c(
 lite_methods <- c(
   "print,mantra_cli_info",
   "mantra_parameters,default", "mantra_parameters,mantra_result", "print,mantra_parameters",
+  "[,mantra_parameters",
   "mantra_table,default", "mantra_table,mantra_result", "mantra_table,mantra_parameters",
   "mantra_table,data.frame"
 )

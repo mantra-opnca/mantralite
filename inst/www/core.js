@@ -110,20 +110,24 @@ window.mantra = (function () {
   function objective(value) {
     return typeof value === "number" ? value.toFixed(2) : "";
   }
-  function parameterName(name) {
-    // A model's own way of naming a cell, `omega(ROW,COLUMN)`.
-    const cell = /^omega\(([^,]*),(.*)\)$/.exec(name || "");
-    if (cell) return cell[1] === cell[2] ? "ω² " + cell[1] : "ω " + cell[1] + ", " + cell[2];
-    const match = /^omega_(variance|covariance)\[(.*)\]$/.exec(name || "");
-    if (!match) return name;
-    return (match[1] === "variance" ? "ω² " : "ω ") + match[2].replace(/,/g, ", ");
-  }
-
   function stored(key, fallback) {
     try { return localStorage.getItem("mantralite." + key) || fallback; } catch (error) { return fallback; }
   }
   function store(key, value) {
     try { localStorage.setItem("mantralite." + key, value); } catch (error) { /* a private window */ }
+  }
+
+  // Whether parameters are shown by their symbols: kept with the browser, on until turned off.
+  function symbolsOn() { return stored("symbols", "on") === "on"; }
+  function symbolSwitch(redraw) {
+    const box = el("input", { type: "checkbox", id: "symbols", checked: symbolsOn(), onchange: () => { store("symbols", box.checked ? "on" : "off"); redraw(); } });
+    return el("label", { class: "muted switch", title: "Show variances and residual errors by their symbols, or by their names in the report" }, box, "Symbols");
+  }
+  // A parameter as it is shown: its symbol with a subscript where it has one, or its name. The
+  // server says which symbol, from the model; the name in the report is always the tooltip.
+  function parameter(name, symbols) {
+    const symbol = symbolsOn() && symbols && symbols[name];
+    return symbol ? el("span", { class: "symbol", title: name }, symbol.base, el("sub", { text: symbol.sub })) : el("span", { title: name, text: name });
   }
 
   // The address: #/<project>/<model>/<tab>. A model is named by its short id.
@@ -166,5 +170,5 @@ window.mantra = (function () {
     return model.runs.some((run) => run.execution_state !== "completed") ? "off" : "ok";
   }
 
-  return { api, el, set, wait, form, field, bytes, significant, objective, parameterName, stored, store, readRoute, go, runLine, runsSaid, runDot, modelDot, state: {} };
+  return { api, el, set, wait, form, field, bytes, significant, objective, parameter, symbolSwitch, symbolsOn, stored, store, readRoute, go, runLine, runsSaid, runDot, modelDot, state: {} };
 })();

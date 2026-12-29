@@ -1,0 +1,107 @@
+---
+title: "Results, documents and errors"
+description: "Structure of a result, accepted inputs, request documents, errors and run settings."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+```{r, include = FALSE}
+invisible(mantra_bind_data("study.csv", binding = "binding.json", output = "events.json"))
+```
+
+## Results
+
+A command function returns the MANTRA report as a list.
+
+```{r}
+fit <- mantra_fit("base.model.json", "events.json", max_iterations = 200, threads = 2)
+class(fit)
+names(fit)
+```
+
+The attribute `json` contains the original text of the report, and `argv` contains the equivalent command-line arguments.
+
+```{r}
+nchar(attr(fit, "json")) > 0
+basename(attr(fit, "argv"))
+```
+
+When a result is passed to another function, the original text is used. Changes made to the list in R are therefore not passed on.
+
+A report can be saved and read again without the MANTRA executable.
+
+```{r}
+writeLines(attr(fit, "json"), "fit.json")
+saved <- mantra_read_result("fit.json", "fit")
+identical(saved$objective, fit$objective)
+```
+
+## Inputs
+
+An argument for a document accepts a file path, a result from another function or a list, which is converted to JSON. The `source` argument of
+`mantra_bind_data()` also accepts a data frame.
+
+## Request documents
+
+Some commands read a request document in JSON. `mantra_document_show()` describes the fields. The first part of the description for a visual predictive
+check is shown below.
+
+```{r}
+contract <- mantra_document_show("vpc-request")
+cat(head(strsplit(contract, "\n")[[1]], 14), sep = "\n")
+```
+
+`mantra_document_check()` checks a file against the description.
+
+```{r}
+mantra_document_check("vpc.request.json")$passed
+```
+
+`mantra_document_new()` creates a draft, and `mantra_document_set()` sets a value in it. The application displays the same documents as forms.
+
+## Errors and warnings
+
+If a command fails, an error of class `mantra_error` is signalled with the message from MANTRA.
+
+```{r}
+tryCatch(
+  mantra_fit("absent.model.json", "events.json"),
+  mantra_error = function(error) cat(conditionMessage(error))
+)
+```
+
+The class is `mantra_cli_error` when the executable cannot be found or started. Warnings from MANTRA are R
+warnings. A fit that has not converged does not cause an error, and `fit$converged` should be checked.
+
+## Progress
+
+In an interactive session, the status of a long command is displayed while it runs. The display can be disabled for the session or changed for one call.
+
+```{r, eval = FALSE}
+options(mantra.progress = FALSE)                             # none, everywhere
+mantra_fit(model, events, progress = mantra_progress(verbosity = "verbose"))
+```
+
+## Solver settings and devices
+
+`mantra_solver()` specifies the settings for differential equations and the device used for computation.
+
+```{r, eval = FALSE}
+mantra_fit(model, events, solver = mantra_solver(generic_ode_rtol = 1e-8))
+mantra_fit(model, events, solver = mantra_solver(device = "cuda"))
+```
+
+The solver tolerances have no effect on a model with an analytical solution, such as the compartmental models in these articles. Computation on a CUDA device
+requires an executable built with that option. The attribute `device` of the result reports how much of the calculation was performed on the device.
+
+## Commands by name
+
+`mantra_run()` runs a command from the name and a list of arguments. The command functions are wrappers for `mantra_run()`.
+
+```{r}
+mantra_run("units", list(from = "mg/L", to = "ng/mL"))$factor
+```
+
+`mantra_cli_help("fit")` displays the command-line help for `mantra fit`.

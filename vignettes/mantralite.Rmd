@@ -1,5 +1,6 @@
 ---
 title: "Getting started with mantralite"
+description: "Binding a CSV file, fitting a one-compartment model and reading the estimates."
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Getting started with mantralite}
@@ -10,98 +11,141 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(mantralite)
+options(mantra.progress = FALSE)
 has_cli <- mantra_cli_available()
+has_flextable <- requireNamespace("flextable", quietly = TRUE)
+work <- tempfile("first-fit-")
+dir.create(work)
+knitr::opts_knit$set(root.dir = normalizePath(work))
 ```
 
-mantralite runs the MANTRA command line from R. MANTRA is installed separately; this package
-finds the `mantra` executable, builds each command's arguments from R values, and returns the
-report the command writes.
+MANTRA is a command-line program for population pharmacokinetic and nonlinear mixed-effects modelling. mantralite runs the program from
+R and returns each report as an R object. This vignette fits a one-compartment model to a synthetic oral study supplied with the package.
 
-## The executable
+## The MANTRA executable
+
+The `mantra` executable is required for this vignette and is not included in the R package. It can be downloaded from the
+[MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest), and the
+[installation guide](https://mantra.tools/installation.html) describes the steps for each operating system. The following call checks that
+mantralite can find it.
 
 ```{r}
-mantra_cli_info()
+library(mantralite)
+mantra_cli_available()
 ```
 
-The executable is looked for when a command first runs: in
-`options(mantralite.executable = )`, then the environment variable `MANTRA_CLI`, then as
-`mantra` on the `PATH`. The chunks below that run a command are evaluated only when one was
-found (`r if (has_cli) "it was, when this vignette was built" else "none was, when this vignette was built"`).
+If the result is `FALSE`, `mantra_cli_info()` gives the reason, and the location of the executable can be set
+with `options(mantralite.executable = "/path/to/mantra")`.
 
-## One function per command
-
-Each `mantra` subcommand has a function named `mantra_<command>`, with the command's flags as
-arguments. An argument left `NULL` keeps the command line's default.
-
-```{r, eval = has_cli}
-model <- mantra_model(system.file("extdata", "simple.model.json", package = "mantralite"))
-events <- system.file("extdata", "simple.events.json", package = "mantralite")
-model
+```{r, echo = FALSE, results = "asis"}
+if (!has_cli) cat("*The executable was not available when this vignette was built, so the output of the commands is omitted.*\n")
 ```
 
-```{r, eval = has_cli}
-bundle <- file.path(tempdir(), "mantralite-vignette-fit")
-unlink(bundle, recursive = TRUE)
-fit <- mantra_fit(model, events, bundle = bundle)
-fit
-```
+## Study data
 
-A result is a list read from the report's JSON. Its attributes keep the report's exact text
-(`json`) and the equivalent command-line arguments (`argv`), so a result passed to another
-command is passed as the bytes it was read from.
-
-```{r, eval = has_cli}
-attr(fit, "argv")
-uncertainty <- mantra_uncertainty(model, events, fit_result = fit, draws = 100)
-mantra_verify_bundle(bundle)$valid
-```
-
-`mantra_cli_help("fit")` prints the command line's own help, and `mantra_command_spec()` is the
-catalog every function was generated from.
-
-## Reading results without the executable
-
-A report written earlier is read with `mantra_read_result()`. Nothing below runs MANTRA.
+In the synthetic study, 48 participants received a single oral dose of 50, 100 or 200 mg, and nine samples were collected
+over 48 hours. The following code copies the data, a binding profile and a model to the working directory.
 
 ```{r}
-fit <- mantra_read_result(
-  system.file("extdata", "simple.fit.json", package = "mantralite"), "fit"
-)
+study <- system.file("extdata", "study", package = "mantralite")
+files <- c("study.csv", "binding.json", "base.model.json")
+copied <- file.copy(file.path(study, files), ".")
+trial <- read.csv("study.csv", colClasses = c(ID = "character"))
+head(trial, 4)
+```
+
+The dose record has `EVID` equal to 1. In the other records `DV` is the concentration in mg/L. `WT` is body weight in kg.
+
+## Binding the data
+
+The binding profile `binding.json` assigns a role and a unit to each column. `mantra_bind_data()` applies the profile and writes an event
+document, which is the data format read by the other commands.
+
+```{r, eval = has_cli}
+bound <- mantra_bind_data("study.csv", binding = "binding.json", output = "events.json")
+checked <- mantra_validate_data("events.json")
+length(checked$subjects)
+```
+
+## The model
+
+`base.model.json` describes a one-compartment model with first-order absorption and linear elimination.
+
+```{r, eval = has_cli}
+mantra_model_show("base.model.json")
+```
+
+The values beside the parameters are the initial values for estimation.
+
+## Estimation
+
+```{r, eval = has_cli}
+fit <- mantra_fit("base.model.json", "events.json",
+  max_iterations = 200, bundle = "fit-1")
 fit$converged
-mantra_parameters(fit)
+fit$objective
 ```
 
-## A formatted table
+The default limit of 30 iterations was not sufficient for this model, so the limit was raised to 200. A fit that reaches the limit is
+returned without an error, and `converged` should be checked before the estimates are used.
 
-`mantra_table()` formats the same table with flextable, for a report or a slide.
+The `bundle` argument writes the inputs, the report and a manifest with checksums to a directory. `mantra_verify_bundle()` compares the files
+with the manifest.
 
-```{r, eval = requireNamespace("flextable", quietly = TRUE)}
+```{r, eval = has_cli}
+mantra_verify_bundle("fit-1")$valid
+```
+
+## Estimates
+
+```{r, eval = has_cli}
+mantra_parameters(fit)[, c("parameter", "estimate", "unit", "rse_percent")]
+```
+
+`mantra_table()` formats the same values for a report.
+
+```{r, eval = has_cli && has_flextable}
 mantra_table(fit, labels = c(CL = "Clearance", V = "Volume", Ka = "Absorption rate"))
+```
+
+With `symbols = TRUE`, the variances and residual errors are shown by symbol.
+
+```{r, eval = has_cli && has_flextable}
+mantra_table(fit,
+  labels = c(CL = "Clearance", V = "Volume", Ka = "Absorption rate"),
+  symbols = TRUE)
 ```
 
 ## The application
 
-`mantra_app(fit)` opens a result in a local browser application: the parameter table, the fit's
-trace, residual diagnostics, a run bundle's manifest with its verification, and the R calls
-that read them. It is served from this computer to this computer only.
+`mantra_app()` displays the estimates, the trace of the objective and the residuals in a browser.
 
 ```{r, eval = FALSE}
 session <- mantra_app(fit)
 session$stop()
 ```
 
-## Errors, warnings and status
+In this fit the residuals at 24 to 48 hours were mostly positive, because a one-compartment model underestimates the late
+concentrations. The articles on the package website add a peripheral compartment.
 
-The command line's warnings are R warnings. A command that fails is a `mantra_error` condition
-whose message is the command line's. A command that runs and reports that its subject failed
-(a bundle that does not verify) returns its report with a warning.
+## Functions, results and errors
+
+`mantra fit` corresponds to `mantra_fit()`, and the options of the command are arguments of the function. The default of the
+command line applies when an argument is omitted.
+
+A result is a list read from the JSON report. It can be passed to another function without conversion, for example in
+`mantra_uncertainty(model, events, fit_result = fit)`.
+
+When a command fails, the function signals an error of class `mantra_error` with the message from MANTRA.
 
 ```{r, eval = has_cli}
 tryCatch(
-  mantra_fit(file.path(tempdir(), "absent.model.json"), events),
+  mantra_fit("absent.model.json", "events.json"),
   mantra_error = function(error) conditionMessage(error)
 )
 ```
 
-Live status of a long command is drawn in an interactive session; `mantra_progress()` sets
-how much.
+## Further reading
+
+`vignette("tables")` describes the formatting of parameter tables, and `vignette("app")` describes the application. The website has
+articles on model building, diagnostics, simulation and projects.

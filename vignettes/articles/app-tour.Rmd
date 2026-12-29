@@ -1,0 +1,420 @@
+---
+title: "App walkthrough"
+description: "Opening a project, running and assessing a fit, changing a model, comparing fits and simulating, with screenshots."
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", echo = FALSE)
+source("_shot.R")
+```
+
+<p class="lead">This walkthrough is for a reader who has not used the application before. It uses a small synthetic study, and each section covers one task with a screenshot and an explanation of the result.</p>
+
+MANTRA fits population models, which describe how a drug concentration changes over time in a group of
+people and how much those people differ. The application displays the models and results in a project
+directory and can start new runs. It runs in a browser on the computer where R is running. The numbers on
+the screen are read from the reports that MANTRA writes, and the application only rounds them for display.
+
+## Terms
+
+| Term | Meaning in the application |
+|---|---|
+| **Model** | A file with the equations, the starting values and the random effects. |
+| **Data view** | The dose, observation and covariate records that a run reads, usually bound from a CSV file. |
+| **Run** | One command applied to a model and a data view, such as a fit or a simulation. |
+| **Objective** | The quantity minimised by a fit, often called the OFV. For fits of the same data with the same likelihood, a lower value indicates a better description of the data. |
+| **Plotset** | A recorded list of figures that can be drawn for more than one run. |
+| **Project** | The directory in which the models, data, runs and decisions are recorded. |
+
+Changing a model creates a new entry under the original, so the earlier model and the runs made with it remain
+available.
+
+## Setup
+
+The application requires the MANTRA executable and three R packages. [Installation](install.html) explains what to do
+if `mantra_cli_available()` returns `FALSE`.
+
+``` r
+install.packages(c("plumber2", "httpuv", "reqres"))
+library(mantralite)
+mantra_cli_available()
+```
+
+The following code builds the project shown in the screenshots. The data are from a synthetic study in which 48
+participants received a single oral dose at one of three levels. The script runs four fits, two simulations and an
+uncertainty calculation, and takes less than a minute.
+
+``` r
+source(system.file("extdata", "study", "build-project.R", package = "mantralite"))
+project <- build_study("studies/oral-study")
+session <- mantra_app("studies")
+```
+
+The application opens in the browser, or in the Viewer pane of RStudio or Positron. The R console remains available
+while it is open. `session$stop()` closes it.
+
+The run names on the screen end in characters that are generated for each run, such as `fit …962c`, and will differ from the
+screenshots. The screenshots follow the light or dark setting of this page, and selecting one enlarges it.
+
+## 1. Opening the project {#opening-the-project}
+
+If the directory has a single project, as here, the application opens that project directly. **All projects** at the top of the
+window leads to the list of projects in the directory, which is also the first page when there are several.
+
+```{r}
+shot("projects", "The list of projects in the directory.", c(
+  "**Project card**, with the directory name and the number of models, runs and figures. Select it to open the project.",
+  "**MANTRA version.** A green dot indicates that the executable was found.",
+  "**Light or dark display.**"))
+```
+
+## 2. Layout of the window {#layout}
+
+Select **weight-on-clearance** in the list on the left. This model was selected at the end of the analysis.
+
+```{r}
+shot("overview", "The Overview tab of the selected model.", c(
+  "**Tree of models and runs.** A model is listed under the model from which it was made, with the runs below it.",
+  "**Filter.** Text entered here restricts the tree to matching names, commands or states.",
+  "**Tabs** for the selected model.",
+  "**Actions** available for the model, each with a short description.",
+  "**Layout.** The project can also be displayed as a map or in columns."))
+```
+
+The order of the models in the tree follows the analysis. `two-compartment` was made from `one-compartment`, and
+`weight-on-clearance` from `two-compartment`. The line below each name describes the change.
+
+Amber marks the selected fit and the estimated values. The box below the actions shows the recorded decision and
+the rationale for it.
+
+### Map
+
+The **Map** layout draws the models as boxes, with a line from each model to the one from which it was made.
+
+```{r}
+shot("map", "The map layout.", c(
+  "**A model.**",
+  "**The selected model**, in amber.",
+  "**Key** to the line styles."))
+```
+
+If the map is wider than the panel, the rest can be reached by scrolling sideways.
+
+### Columns
+
+The **Columns** layout lists the models, the runs of the selected model and the details side by side. It is convenient for moving
+between runs.
+
+```{r}
+shot("columns", "The columns layout.", c(
+  "**Models.**",
+  "**Runs** of the selected model, and the models derived from them.",
+  "**Shelf** of collected plotsets, which can be applied to another run."))
+```
+
+The remaining sections use the **Tree** layout.
+
+## 3. The model {#the-model}
+
+The **Model** tab describes the model before estimation.
+
+```{r}
+shot("model", "The Model tab.", c(
+  "**Identification.** The structure is the type of model. The semantic hash identifies the content of the model, so two files with the same hash describe the same model.",
+  "**Parameters**, with initial values and units."))
+```
+
+`CL` is clearance, `V` is the central volume, and `Ka` is the first-order absorption rate. `Q` and `VP` describe
+distribution to the peripheral compartment, and `WT_CL` is the exponent of body weight on clearance. The initial values
+are the starting point for estimation. The estimates are on the **Parameters** tab. The random effects and the residual error model
+are listed further down.
+
+## 4. Adding data {#add-data}
+
+The project already includes the study data under the name `trial`. To add another dataset, select **Add data** on the **Overview** tab.
+
+```{r}
+shot("data-form", "The form for adding a CSV file.", c(
+  "**CSV file**, from the project directory or from elsewhere on the computer.",
+  "**First rows** of the file.",
+  "**Binding profile**, which can be completed as a form or as JSON."))
+```
+
+1. Choose the file and check the first rows.
+2. In the binding profile, enter the column names for the participant (`ID`), the time (`TIME`), the event type (`EVID`), the dose amount (`AMT`) and the concentration (`DV`).
+3. Enter the units of time, amount and concentration.
+4. Select the button at the end of the form to add the data.
+
+If a row cannot be interpreted, the file is rejected and the message gives the row and the reason. [Preparing the data](data.html)
+describes the binding profile.
+
+## 5. Running a fit {#run-a-fit}
+
+Estimation is started from the **Overview** tab of a model. Select **two-compartment** and then **Run**.
+
+```{r}
+shot("run-form", "The form for a run.", c(
+  "**Command.** `mantra fit` estimates the parameters.",
+  "**Data view** to be used.",
+  "**Step name.** If this is empty, the name shown in grey is used.",
+  "**Further arguments** for the command line.",
+  "**Submit** starts the run."))
+```
+
+Enter `two-again` as the step name and `--max-iterations 200` as further arguments, then select **Submit**. The limit of 200
+iterations is explained in the next section.
+
+```{r}
+shot("run-submitted", "The form after submission.", c(
+  "**Confirmation**, with the name given to the run.",
+  "**R code** that would submit the same run from a script."))
+```
+
+The run is a separate process and continues if the application is closed. The objective appears in the tree when the run
+has finished. Other panels in the application also show the corresponding R code.
+
+## 6. Convergence {#convergence}
+
+Estimation proceeds in iterations until the convergence criteria are met or the iteration limit is reached. In the second case the
+fit has not converged, and the values are those of the last iteration. The first run of **one-compartment** is an example.
+
+```{r}
+shot("not-converged", "A fit that reached the iteration limit.", c(
+  "**Status** in the tree.",
+  "**Status** beside the objective."))
+```
+
+This run used the default limit of 30 iterations. The second run of the same model was allowed 200 and converged at iteration 31.
+Both objectives round to 76.03, so in this case the additional iteration made little difference. That could only be established by
+running it.
+
+The usual response is to repeat the run with a larger value of `--max-iterations`. If a fit still does not converge, the data may not
+support every parameter in the model.
+
+## 7. Parameter estimates {#read-the-estimates}
+
+Select **weight-on-clearance** and the **Parameters** tab.
+
+```{r}
+shot("parameters", "Estimates from the selected fit.", c(
+  "**Objective and convergence status.**",
+  "**Symbols** switch. When off, variances and residual errors are listed by name.",
+  "**Number of significant digits** displayed.",
+  "**Estimate**, with the unit in the next column.",
+  "**Relative standard error** (RSE), the standard error as a percentage of the estimate.",
+  "**Shrinkage** of the individual random effects towards zero."))
+```
+
+Clearance for a 70 kg participant was estimated as 3.95 L/h with an RSE of 4.0%. The variance of the random effect on `Ka` had an RSE of
+59.9%, so these data provide little information about variability in absorption. With only a few samples during the absorption phase, this
+is a common result.
+
+No RSE is given for `WT_CL`. The exponent may be zero or negative, and a percentage of the estimate would be hard to interpret.
+
+With **Symbols** on, ω² is a variance between participants, ω is a covariance and σ is a residual standard deviation. The subscript is the
+parameter that varies or the part of the residual error. The name in the report is shown when the pointer is over a symbol.
+
+```{r}
+shot("parameters-names", "The same estimates with symbols off.", c(
+  "**Symbols** switch, turned off. The browser remembers the setting."))
+```
+
+## 8. Uncertainty {#uncertainty}
+
+The **Uncertainty** tab reports whether the standard errors are supported by the curvature of the objective at the estimates.
+
+```{r}
+shot("uncertainty", "Qualification of the parameter uncertainty.", c(
+  "**Qualification.** The fit, the metric and any draws must each meet the declared conditions.",
+  "**Spectrum.** Each bar is an eigenvalue of the Hessian. An eigenvalue near zero corresponds to a combination of parameters that the data do not determine.",
+  "**Summary.** All 48 participants were evaluated, and the 14 eigenvalues were positive.",
+  "**Correlations** between the estimates."))
+```
+
+When the uncertainty is not qualified, the reasons are listed on this tab. In the converged fit of `one-compartment`, one random-effect
+variance was estimated close to zero and the Hessian was rank deficient.
+
+## 9. Diagnostic figures {#look-at-the-figures}
+
+The **Figures** tab shows the figures in the plotset of the fit.
+
+```{r}
+shot("figures", "Diagnostic figures for the selected fit.", c(
+  "**Scope.** Figures of this model or of the whole project.",
+  "**A figure.** Select it to enlarge it.",
+  "**Review status**, which is initially draft.",
+  "**Collect to workspace shelf** adds the plotset to the shelf for use with another run."))
+```
+
+The figure `cwres-pred` shows conditional weighted residuals against the population prediction. If the model is adequate, the residuals
+are scattered around zero over the whole range. A trend indicates a deficiency in the structural model, and a change in spread
+suggests a problem with the residual error model.
+
+The figure `vpc` is a visual predictive check.
+
+```{r}
+shot("figure", "The visual predictive check.", c(
+  "**Download** as SVG. The next button gives a PNG file.",
+  "**Edit** the settings for this run.",
+  "**Mark reviewed** changes the status from draft.",
+  "**R code** that exports the figure."))
+```
+
+For this figure the study was simulated 200 times at the estimates. The shaded bands are 90% intervals of the simulated 5th, 50th and 95th
+percentiles, and the solid lines are the percentiles of the observations. Observed lines outside the bands indicate concentrations that the
+model does not reproduce. The notes below the figure identify the time points with too few uncensored records for a percentile.
+
+## 10. Changing a model {#change-a-model}
+
+Select **one-compartment** and then **Change this model**.
+
+```{r}
+shot("change-form", "The form for changing a model.", c(
+  "**Name** of the new model.",
+  "**Changes already made** elsewhere in the project, which can be applied again.",
+  "**Type of change**, such as *Add peripheral* or *Add covariate effect*.",
+  "**Add** a further change. The changes are applied in the order listed.",
+  "**Make the model.**"))
+```
+
+The form reports errors until the required fields have been completed. For example, the effect of body weight on clearance can be tested
+without a peripheral compartment as follows.
+
+1. Select **WT on CL_i**, which fills in the change used for `weight-on-clearance`.
+2. Enter `weight-only` as the name.
+3. Select **Make the model**.
+
+The new model is listed under `one-compartment` and can be fitted as in section 5. `one-compartment` is unchanged.
+
+## 11. Comparing fits and recording a decision {#compare-fits}
+
+Select **weight-on-clearance** and the **Compare** tab.
+
+```{r}
+shot("compare", "Comparison of three fits.", c(
+  "**New comparison** between a reference fit and one or more others.",
+  "**Recorded decision** and rationale.",
+  "**Checks** that the objectives are comparable, including whether the fits used the same data and likelihood.",
+  "**Objectives and estimates** of each fit."))
+```
+
+The objective was 76.03 for the one-compartment model, −221.95 for the two-compartment model and −228.59 after adding body weight on clearance.
+The peripheral compartment therefore accounted for most of the improvement. The effect of body weight reduced the objective by a further
+6.64 with one additional parameter. The figures and the plausibility of the relationship are also relevant to whether it is retained.
+
+**Record a decision** opens the following form.
+
+```{r}
+shot("decision-form", "The form for recording a decision.", c(
+  "**Selected run**, or none if the comparison was indeterminate.",
+  "**Rationale.**",
+  "**Criteria** used for the selection.",
+  "**Supersedes.** An earlier decision that this one replaces. The earlier decision remains in the record."))
+```
+
+## 12. Simulation {#simulate}
+
+Select **weight-on-clearance** and then **Simulate** on the **Overview** tab.
+
+```{r}
+shot("simulate-form", "The form for a simulation.", c(
+  "**Command**, set to `mantra simulate`.",
+  "**Parameter values.** The estimates of a fit are selected here. The alternative is the initial values in the model.",
+  "**Data view** that supplies the doses, sampling times and covariates.",
+  "**Further arguments.** The example requests 200 replicates and specifies the random seed."))
+```
+
+The visual predictive check in section 9 was calculated from a simulation with these settings.
+
+## 13. Virtual populations {#virtual-populations}
+
+Simulation of a regimen that was not studied requires a set of participants, doses and sampling times. The model **final** has the
+estimates of the selected fit as parameter values. Select it and then **Virtual population**.
+
+```{r}
+shot("population-form", "The form for a virtual population.", c(
+  "**Name** of the population.",
+  "**Data view** from which covariates can be resampled.",
+  "**Request**, as a form or as JSON."))
+```
+
+1. Enter a name, the number of participants in each arm and the doses.
+2. For `WT`, choose a distribution or resampling from the study data.
+3. Select **Draw the population**.
+
+```{r}
+shot("population-drawn", "Summary of the population drawn.", c(
+  "**Covariates** in the population. In this example the mean body weight was 72.6 kg, with a range of 44.5 to 119 kg.",
+  "**Simulate on it** opens the simulation form with this population selected."))
+```
+
+The records in a virtual population are times at which to calculate a prediction. They are not measurements, and the population should not be
+used as data for a fit.
+
+### Dose selection {#choosing-a-dose}
+
+The **Design** tab searches a set of candidate doses for the one that best meets a declared criterion.
+
+```{r}
+shot("design", "The form for a dose decision.", c(
+  "**Scenario population**, a data view of the project.",
+  "**Name** of the decision.",
+  "**Request**, with the candidate doses, the criteria and the constraints."))
+```
+
+The model is not refitted. The result depends on the parameter values of the selected model and on the scenario population.
+
+## 14. Exporting results {#export}
+
+A figure can be downloaded as SVG or PNG from the enlarged view. The code below the table on the **Parameters** tab gives the estimates in R, and
+`mantra_table()` formats them for Word or PowerPoint, as described in [Parameter tables](tables.html).
+
+The project is an ordinary directory. The following call writes it to one archive for transfer to another computer.
+
+``` r
+mantra_project_export("studies/oral-study", "oral-study.zip")
+```
+
+## A result outside a project
+
+`mantra_app()` also accepts a single result.
+
+``` r
+fit <- mantra_fit("model.json", "events.json", max_iterations = 200, bundle = "fit-bundle")
+session <- mantra_app(fit)
+```
+
+```{r}
+shot("result-overview", "The page for a single fit.", c(
+  "**Views** available for the result.",
+  "**MANTRA version.**"))
+shot("result-diagnostics", "The Diagnostics view. The participant and time of an observation are shown when the pointer is over it.")
+shot("result-code", "The R code view, with the calls that read the same report.")
+```
+
+## Troubleshooting
+
+| Observation | Explanation and action |
+|---|---|
+| The dot beside the version is not green. | The executable was not found. Run `mantra_cli_info()` and see [Installation](install.html). |
+| No projects are listed. | The path should be the project or a directory above it. A project directory has a file named `project.json`. |
+| The action buttons are disabled. | The project directory is read-only for this session. Check the file permissions. |
+| A fit has not converged. | The iteration limit was reached. See section 6. |
+| The uncertainty is not qualified. | The reasons are listed on the **Uncertainty** tab. See section 8. |
+| A figure is missing. | It may require another run. A visual predictive check requires a simulation at the estimates of the fit, as in section 12. |
+| The page does not respond. | Check `session$is_alive()` and read the output of `session$logs()`. Restarting the application does not affect the project. |
+
+## Keyboard use and small screens
+
+The controls can be reached with <kbd>Tab</kbd> and activated with <kbd>Enter</kbd> or <kbd>Space</kbd>. In the tree, <kbd>↑</kbd> and <kbd>↓</kbd> move between
+entries, <kbd>→</kbd> and <kbd>←</kbd> expand and collapse a branch, and <kbd>Home</kbd> and <kbd>End</kbd> move to the first and last entries. <kbd>←</kbd> and <kbd>→</kbd> move
+between tabs, and <kbd>Esc</kbd> closes a dialog.
+
+```{r}
+shot("phone", "On a narrow screen the tree is displayed above the details.")
+```
+
+## Related articles
+
+[Launching the app](app.html) describes the port, the session object and use behind a proxy. [Fitting and assessing a model](fitting.html) covers
+sections 5 to 8 in R. [Projects](projects.html) shows the calls that create a project like this one.

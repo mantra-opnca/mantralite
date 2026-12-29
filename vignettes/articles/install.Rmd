@@ -1,0 +1,92 @@
+---
+title: "Installation"
+description: "Installing the package and the MANTRA executable, and how the executable is located."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+mantralite requires the `mantra` executable, which is a separate download and is not included in the R package. Without the executable, saved
+reports can be read and formatted, but models cannot be fitted or simulated.
+
+## The R package
+
+``` r
+# install.packages("remotes")
+remotes::install_github("jprybylski/mantralite")
+```
+
+Formatted tables and the application use additional packages.
+
+``` r
+install.packages(c("flextable", "officer"))              # formatted tables
+install.packages(c("plumber2", "httpuv", "reqres"))      # the app
+```
+
+## The MANTRA executable
+
+Download the file for your operating system and processor from the [MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest). The
+[MANTRA installation guide](https://mantra.tools/installation.html) describes how to extract the file, add the directory to the `PATH` and build the program
+from source.
+
+If the directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
+below.
+
+## Location of the executable
+
+When a command is first run, mantralite checks the following settings in order.
+
+1. `options(mantralite.executable = "/path/to/mantra")`
+2. the environment variable `MANTRA_CLI`
+3. `mantra` on the `PATH` (`mantra.exe` on Windows)
+
+The first setting found is used. If it refers to a file that does not exist, an error is signalled and the remaining settings are ignored, since
+continuing could run an unintended version.
+
+The setting can be made permanent in either of two files. R must be restarted afterwards.
+
+``` r
+# in ~/.Rprofile
+options(mantralite.executable = "/opt/mantra/bin/mantra")
+```
+
+``` sh
+# in ~/.Renviron
+MANTRA_CLI=/opt/mantra/bin/mantra
+```
+
+Quotation marks are not needed for a path with spaces.
+
+## Checking the installation
+
+```{r, eval = FALSE}
+mantra_cli_info()
+```
+
+`mantra_cli_info()` reports the path, the setting that supplied it, the version and the commit from which the executable was built. In a script,
+`mantra_cli_available()` returns a single logical value.
+
+```{r}
+mantra_cli_available()
+```
+
+A unit conversion is a quick test that a command runs.
+
+```{r}
+mantra_units("mg/L", to = "ng/mL")$factor
+```
+
+## Common problems
+
+**The executable is found in a terminal but not in RStudio or Positron.** An application started from the desktop may have a different
+`PATH`. Run `which mantra` in the terminal and use the result as the value of the option.
+
+**A warning reports that some commands differ.** The executable was built from a different version of MANTRA than the one used to generate the
+package. The warning names the affected commands and appears once per session, and `mantra_cli_info()$differences` lists the
+details. Other commands are unaffected.
+
+**The file is found but cannot be run.** On macOS and Linux, the file must have execute permission (`chmod +x`). macOS may also require approval of a
+downloaded program under Privacy & Security.
+
+**The executable has been replaced.** The change is detected when the next command runs, and no action is needed.

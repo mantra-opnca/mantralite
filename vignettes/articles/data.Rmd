@@ -1,0 +1,107 @@
+---
+title: "Preparing the data"
+description: "Binding a CSV file to an event document, and checking the result."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+MANTRA commands read an event document, in which each dose, observation and covariate value is a separate record with declared units. A binding
+profile describes how the columns of a CSV file correspond to these records. This article binds the data from the synthetic oral study.
+
+## Source data
+
+```{r}
+trial <- read.csv("study.csv", colClasses = c(ID = "character"))
+head(trial, 5)
+```
+
+Each row is one event. The study had 48 participants, with one dose and nine samples per participant. The concentration was below the limit of
+quantification in 20 samples, for which `CENS` is 1.
+
+```{r}
+table(event = ifelse(trial$EVID == 1, "dose", "sample"), censored = trial$CENS)
+```
+
+## Binding profile
+
+```{r, comment = ""}
+cat(readLines("binding.json"), sep = "\n")
+```
+
+The entries have the following functions.
+
+- `columns` assigns the columns of the file to standard roles.
+- `event_codes` defines the values of `EVID`.
+- `mdv_mapping` and `cens_mapping` define the values that mark missing and censored observations.
+- `units` gives the unit in the file, the unit in the event document and the conversion factor.
+- `covariate_columns` declares each covariate with a unit and permitted range. In this profile, a body weight outside 30 to 200 kg is an error.
+
+The profile can also be completed as a form in the application, as shown in the [walkthrough](app-tour.html#add-data).
+
+## Binding
+
+```{r}
+bound <- mantra_bind_data("study.csv", binding = "binding.json",
+  output = "events.json", report_output = "binding-report.json")
+```
+
+The first argument may also be a data frame, which is convenient when the data are prepared in R. The binding report lists the number of records
+of each type.
+
+```{r}
+report <- mantra_read_result("binding-report.json")
+report$status
+unlist(report$state_counts)
+```
+
+The 480 rows produced 48 dose records, 412 observed concentrations and 20 censored observations. A covariate record was added for each participant,
+giving 528 records in total.
+
+## Censored observations
+
+A censored observation enters the likelihood as the probability of a concentration below the limit of quantification. The limit is read from the
+`LLOQ` column for each record. The observation is neither omitted nor replaced by a fixed value such as half the limit.
+
+## Errors in the source data
+
+If a row is inconsistent, no event document is written. In the following example, one concentration was removed without marking the record as missing.
+
+```{r}
+broken <- trial
+broken$DV[3] <- NA
+tryCatch(
+  mantra_bind_data(broken, binding = "binding.json"),
+  mantra_error = function(error) cat(conditionMessage(error))
+)
+```
+
+Rows are numbered from 0 in the message, so data row 2 is the third row.
+
+A dose record with a blank amount is accepted as a dose without an amount. The dose amounts should therefore be checked separately.
+
+```{r}
+stopifnot(all(trial$AMT[trial$EVID == 1] > 0))
+```
+
+## Checking the event document
+
+```{r}
+checked <- mantra_validate_data("events.json")
+length(checked$subjects)
+checked$total_records
+```
+
+## Plotting the observations
+
+```{r}
+spec <- mantra_plot_observations("events.json")
+drawn <- mantra_plot_render(spec, format = "svg", output = "observations.svg")
+```
+
+```{r, echo = FALSE}
+figure("observations.svg", "Observed concentrations against time for all subjects: highest in the first hours, then falling over two days.")
+```
+
+[Writing and changing a model](models.html) describes the models fitted to these data.

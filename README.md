@@ -1,8 +1,31 @@
-# mantralite
+# mantralite <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
 An R interface to the separately installed MANTRA command line. Each `mantra` subcommand has an
 R function whose arguments are its flags and whose result is the report the command line
 writes. The package is plain R: it compiles nothing and does not install MANTRA.
+
+## Installation
+
+mantralite requires the `mantra` executable, which is a separate download. Without it, saved reports can
+be read and formatted, but models cannot be fitted or simulated.
+
+1. Download the executable for your operating system from the
+   [MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest) and follow the
+   [installation guide](https://mantra.tools/installation.html).
+2. Install the R package.
+
+   ```r
+   # install.packages("remotes")
+   remotes::install_github("jprybylski/mantralite")
+   ```
+
+3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
+
+   ```r
+   mantralite::mantra_cli_available()
+   ```
+
+## Example
 
 ```r
 library(mantralite)
@@ -19,6 +42,10 @@ mantra_parameters(fit)   # a data frame
 mantra_table(fit)        # a flextable
 mantra_app(fit)          # a browser application
 ```
+
+`vignette("mantralite")` introduces the package. The website has an illustrated walkthrough of the
+application and articles on data, models, diagnostics, simulation and projects. `just site` builds the
+website in `docs/`.
 
 ## The same interface as the native package
 
@@ -83,10 +110,14 @@ just parity-static   # copies current, commands current, interface equal to mant
 just test            # the package's tests
 just parity-live     # MANTRA's R/CLI parity matrix with mantralite as the R side
 just check           # R CMD check --as-cran, with the executable and with none
-just gate            # all of it
+just site            # the pkgdown site, into docs/; `just site-preview` serves it
+just screenshots     # the application's screenshots; names take only those, to look at
+just gate            # all the checks
 ```
 
 `MANTRA_R`, `MANTRA_ROOT` and `MANTRA_CLI` name the mantra-r checkout, the MANTRA checkout and
-the executable (defaults under `~/mantra`). The pre-commit hook runs `just parity-static`; the
-pre-push hook runs `just gate`. `.claude/settings.json` runs the static gate after Claude Code
+the executable (defaults under `~/mantra`). The pre-commit hook runs `just parity-static`
+and, when a commit changes the application, takes its screenshots again and adds them to the commit
+(`MANTRALITE_SKIP_SCREENSHOTS=1` skips that). It needs Node and, once,
+`npm ci && npx playwright install chromium` in `tests/e2e`. The pre-push hook runs `just gate`. `.claude/settings.json` runs the static gate after Claude Code
 edits the interface and before it ends a turn.

@@ -13,3 +13,11 @@
 ^CLAUDE\.md$
 ^_check$
 ^tests/testthat/test-both-packages\.R$
+^logo-files$
+^pkgdown$
+^_pkgdown\.yml$
+^docs$
+^data-raw$
+^vignettes/articles$
+^AGENTS\.md$
+^\.codex$

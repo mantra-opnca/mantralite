@@ -1,0 +1,126 @@
+---
+title: "Fitting and assessing a model"
+description: "Convergence, comparison of two structural models, parameter estimates and uncertainty."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+```{r, include = FALSE}
+invisible(mantra_bind_data("study.csv", binding = "binding.json", output = "events.json"))
+invisible(file.copy("base.model.json", "one.model.json"))
+invisible(file.copy("base.model.json", "two.model.json"))
+invisible(mantra_model_apply("two.model.json", '{"kind": "add_peripheral",
+  "clearance": {"id": "Q", "value": 2, "unit": "L/h", "domain": "positive"},
+  "volume": {"id": "VP", "value": 30, "unit": "L", "domain": "positive"}}'))
+```
+
+This article fits one- and two-compartment models to the synthetic oral study. The event document was created in [Preparing the data](data.html), and
+the models in [Writing and changing a model](models.html).
+
+## Convergence
+
+```{r}
+short <- mantra_fit("one.model.json", "events.json", threads = 2)
+short$converged
+```
+
+The first fit reached the default limit of 30 iterations. The limit was increased to 200 for the second fit, which converged.
+
+```{r}
+one <- mantra_fit("one.model.json", "events.json", max_iterations = 200, threads = 2)
+one$converged
+one$objective
+```
+
+A fit that has not converged is returned without an error. In a script, the status should be tested before the estimates are used.
+
+```{r}
+stopifnot(one$converged)
+```
+
+The report includes the objective and the gradient norm at each iteration.
+
+```{r}
+trace <- do.call(rbind, lapply(one$iterations, function(step) {
+  data.frame(iteration = step$iteration, objective = step$objective,
+    gradient = step$gradient_norm)
+}))
+tail(trace, 3)
+```
+
+```{r}
+drawn <- mantra_plot_render(mantra_plot_trace(one),
+  format = "svg", output = "trace.svg")
+```
+
+```{r, echo = FALSE}
+figure("trace.svg", "The fit's objective by iteration: it falls steeply at first and then stays level.")
+```
+
+The objective decreased rapidly in the first iterations and then changed very little. The gradient norm at the final estimates was close to zero.
+
+## Comparison of structural models
+
+```{r}
+two <- mantra_fit("two.model.json", "events.json", max_iterations = 200, threads = 2, bundle = "two-fit")
+two$converged
+c(one = one$objective, two = two$objective)
+```
+
+The two-compartment model reduced the objective by `r round(one$objective - two$objective)` with two additional parameters. Objectives can be compared in this way
+only if the fits converged and used the same data and likelihood. `mantra_project_compare()` checks these conditions for fits in a project.
+
+## Parameter estimates
+
+```{r}
+estimates <- mantra_parameters(two)
+estimates[, c("parameter", "estimate", "unit", "rse_percent", "shrinkage_percent")]
+```
+
+The RSE was below 10% for the structural parameters. The variances of the random effects were less precise, with an RSE of approximately 60% for `Ka`.
+Shrinkage was also largest for `Ka`, and plots of the individual random effects on absorption should be interpreted accordingly.
+
+## Parameter uncertainty
+
+`mantra_uncertainty()` evaluates the curvature of the objective at the estimates and can draw parameter values from the resulting approximation. The
+interval below was calculated from 500 draws.
+
+```{r}
+uncertainty <- mantra_uncertainty("two.model.json", "events.json",
+  fit_result = two, draws = 500)
+mantra_parameters(uncertainty)[1:5, c("parameter", "estimate", "se", "lower", "upper")]
+```
+
+The report also states whether the uncertainty is qualified, which depends on the convergence of the fit, the curvature and the draws.
+
+```{r}
+uncertainty$qualification$qualified
+```
+
+The one-compartment fit also converged, but the uncertainty was not qualified.
+
+```{r}
+doubtful <- mantra_uncertainty("one.model.json", "events.json", fit_result = one)
+doubtful$qualification$qualified
+doubtful$qualification$metric
+cat(strwrap(doubtful$qualification$fit$boundary_diagnostics[[1]], 80), sep = "\n")
+```
+
+The smallest eigenvalue of the random-effect covariance matrix was close to zero, which indicates that the data did not support all of the random
+effects in this model. The values in such a report can be read, but `mantra_simulate()` rejects the report unless the use of unqualified uncertainty is
+explicitly allowed. Removing a random effect or revising the structural model would address the cause.
+
+## Run bundle
+
+The `bundle` argument of the two-compartment fit wrote the inputs and the report to a directory. `mantra_verify_bundle()` compares each file with the
+corresponding entry in the manifest.
+
+```{r}
+checked <- mantra_verify_bundle("two-fit")
+checked$valid
+checked$verified_files
+```
+
+The residuals and predictive checks for both models are examined in [Diagnostic figures](figures.html).

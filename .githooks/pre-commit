@@ -1,7 +1,31 @@
 #!/usr/bin/env bash
 # Enable with: git config core.hooksPath .githooks
-# The interface gate: the copies of mantra-r's sources, the generated commands and the exports,
-# arguments and S3 methods are those of the native package. Seconds; runs no command.
+# 1. The interface gate: the copies of mantra-r's sources, the generated commands and the exports,
+#    arguments and S3 methods are those of the native package. Seconds; runs no command.
+# 2. The application's screenshots (vignettes/articles/img/app): when what is staged changes what
+#    they show, they are taken again, about a minute, and staged with the commit.
+#    MANTRALITE_SKIP_SCREENSHOTS=1 leaves them; `just gate` then says that they are old.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-exec just parity-static
+just parity-static
+
+[ "${MANTRALITE_SKIP_SCREENSHOTS:-}" = 1 ] && exit 0
+if Rscript tools/screenshots.R --staged 2> /dev/null; then exit 0; fi
+
+# The pictures are taken from the working tree, so it must hold what is staged.
+sources=(inst/www inst/extdata/study 'R/app*.R' tests/e2e/shots.js tests/e2e/screenshots.js)
+if ! git diff --quiet -- "${sources[@]}" || [ -n "$(git ls-files -o --exclude-standard -- "${sources[@]}")" ]; then
+  echo "pre-commit: the application's screenshots are old, and files they show have changes that are not staged:" >&2
+  git diff --name-only -- "${sources[@]}" >&2
+  git ls-files -o --exclude-standard -- "${sources[@]}" >&2
+  echo "pre-commit: stage or stash them, or set MANTRALITE_SKIP_SCREENSHOTS=1" >&2
+  exit 1
+fi
+echo "pre-commit: the application changed; taking its screenshots again (about a minute)"
+if ! just screenshots; then
+  echo "pre-commit: no screenshots were replaced; fix the above, or set MANTRALITE_SKIP_SCREENSHOTS=1" >&2
+  exit 1
+fi
+git add vignettes/articles/img/app
+# What is staged now must pass: a picture can also be missing from the pages, or named and not taken.
+exec Rscript tools/screenshots.R --staged

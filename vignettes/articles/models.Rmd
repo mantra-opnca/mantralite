@@ -1,0 +1,120 @@
+---
+title: "Writing and changing a model"
+description: "Creating a model from a template, inspecting it and applying changes."
+---
+
+```{r, include = FALSE}
+source("_common.R")
+```
+
+A model package is a JSON file that specifies the structural model, the parameters and initial values, the random effects and the residual error
+model. The functions in this article create a model package and apply changes that MANTRA checks before writing the file.
+
+## Templates
+
+```{r}
+templates <- mantra_model_templates()$templates
+data.frame(
+  name = vapply(templates, function(x) x$name, ""),
+  description = vapply(templates, function(x) x$description, "")
+)
+```
+
+```{r}
+mantra_model_new("new.model.json", id = "my-model", template = "one_compartment_oral")
+```
+
+The rest of this article uses the one-compartment model supplied with the synthetic oral study.
+
+```{r}
+model <- "base.model.json"
+mantra_model_show(model)
+```
+
+The endpoint `DV` is the concentration in the central compartment, with additive and proportional residual error. The individual clearance `CL_i` is
+the product of the population value `CL` and the exponential of the random effect `ETA_CL`.
+
+`mantra_model_check()` reports whether the model can be compiled.
+
+```{r}
+mantra_model_check(model)$compiles
+```
+
+## Initial values
+
+```{r}
+changed <- mantra_model_set_parameter(model, "CL", value = 3.5)
+```
+
+This call modifies the file. A new file is written instead if `output` is specified, and a [project](projects.html) records each version.
+
+## Peripheral compartment
+
+Larger changes are expressed as operations. The operation below adds a peripheral compartment with intercompartmental clearance `Q` and volume `VP`.
+
+```{r}
+two <- '{
+  "kind": "add_peripheral",
+  "clearance": {"id": "Q",  "value": 2,  "unit": "L/h", "domain": "positive"},
+  "volume":    {"id": "VP", "value": 30, "unit": "L",   "domain": "positive"}
+}'
+changed <- mantra_model_apply(model, two)
+```
+
+The endpoint is updated to refer to the modified component.
+
+## Covariate effect
+
+The following call describes clearance as a power function of body weight, with a reference weight of 70 kg.
+
+```{r}
+changed <- mantra_model_add_covariate_effect(model, "CL_i", "WT",
+  form = "power", reference = 70, coefficient = "WT_CL=0.5:1:real")
+mantra_model_show(model)
+```
+
+The string `WT_CL=0.5:1:real` defines the exponent `WT_CL` with an initial value of 0.5, unit `1` (dimensionless) and the real line as the domain.
+
+## Available components and operations
+
+`mantra_model_kinds()` lists the structural components, and `mantra_model_explain()` describes a component, a likelihood, an expression or an
+operation.
+
+```{r}
+component <- mantra_model_explain("component", "one_compartment_linear")
+component$topic
+names(component$fields[[1]])
+```
+
+`mantra_cli_help("model")` lists the model commands. The corresponding functions are in the [reference](../reference/index.html).
+
+## Model map
+
+The model map displays the relations between the parts of the model as a matrix. Each row is a source and each column a target. The coloured cells
+mark the input of the dose to the depot, the transfers between compartments, the calculation of the central concentration and the
+observation of `DV`. The rates are listed below the matrix.
+
+```{r}
+spec <- mantra_plot_model_map(model)
+drawn <- mantra_plot_render(spec, format = "svg", output = "map.svg",
+  width = 1100, height = 800)
+```
+
+```{r, echo = FALSE}
+figure("map.svg", "The model map: a grid of sources by targets. Coloured cells mark the dose input, the transfers between depot, central and peripheral compartments, the derived concentration and the endpoint DV, with their rates listed below.")
+```
+
+## Rejected changes
+
+The file is not modified if an operation cannot be applied. Here the name of the parameter is incorrect.
+
+```{r}
+before <- tools::md5sum(model)
+tryCatch(
+  mantra_model_set_parameter(model, "CLEARANCE", value = 3.5),
+  mantra_error = function(error) cat(conditionMessage(error))
+)
+identical(tools::md5sum(model), before)
+```
+
+[Fitting and assessing a model](fitting.html) estimates the parameters of the one- and two-compartment models.

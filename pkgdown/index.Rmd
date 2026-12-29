@@ -1,0 +1,85 @@
+---
+output: github_document
+---
+
+<!-- The home page. `just site` knits this into index.md, which pkgdown reads. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(mantralite)
+study <- system.file("extdata", "study", package = "mantralite")
+work <- tempfile("home-")
+dir.create(work)
+events <- file.path(work, "events.json")
+invisible(mantra_bind_data(file.path(study, "study.csv"),
+  binding = file.path(study, "binding.json"), output = events))
+model <- file.path(work, "model.json")
+file.copy(file.path(study, "base.model.json"), model)
+fit <- mantra_fit(model, events, max_iterations = 200, threads = 2)
+stopifnot(fit$converged)
+table <- mantra_parameters(fit)
+shown <- table[table$parameter %in% c("CL", "V", "Ka", "SIGMA_ADD", "SIGMA_PROP"), ]
+rows <- sprintf("<tr><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></tr>", shown$parameter,
+  formatC(shown$estimate, digits = 3, format = "g", flag = "#"), ifelse(shown$unit == "1", "", shown$unit),
+  formatC(shown$rse_percent, digits = 2, format = "g"))
+```
+
+<div class="hero">
+<div class="words">
+<p class="wordmark">MANTRA<em>lite</em></p>
+<p>An R interface to the MANTRA command line for population pharmacokinetic and nonlinear mixed-effects models. Each command has a corresponding R function, and the report is returned as an R object.</p>
+<div class="actions"><a class="go" href="articles/mantralite.html">Getting started</a><a class="also" href="articles/app-tour.html">App walkthrough</a></div>
+</div>
+</div>
+
+## Fitting a model
+
+<div class="pair">
+<div>
+
+``` r
+library(mantralite)
+
+fit <- mantra_fit(
+  "model.json", "events.json",
+  max_iterations = 200
+)
+mantra_parameters(fit)
+mantra_table(fit)
+mantra_app(fit)
+```
+
+</div>
+<div>
+<table class="table estimates">
+<thead><tr><th>Parameter</th><th>Estimate</th><th>Unit</th><th>RSE %</th></tr></thead>
+<tbody>`r paste(rows, collapse = "")`</tbody>
+</table>
+<p>Estimates from a one-compartment model fitted to the synthetic oral study supplied with the package. The study has 48 participants, and the objective was `r sprintf("%.2f", fit$objective)`. The table is an excerpt from the output of <code>mantra_parameters()</code>.</p>
+</div>
+</div>
+
+## Requirements
+
+mantralite runs the `mantra` executable, which is not included in the R package. Download it from the
+[MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest) and see
+[Installation](articles/install.html) for the setup in R.
+
+## Documentation
+
+<div class="routes">
+<a href="articles/install.html"><b>Installation</b>How to install the <code>mantra</code> executable and how the package locates it.</a>
+<a href="articles/mantralite.html"><b>Getting started</b>Binding a CSV file, fitting a one-compartment model and reading the estimates.</a>
+<a href="articles/app-tour.html"><b>App walkthrough</b>An illustrated guide for readers who have not used the application before.</a>
+<a href="articles/projects.html"><b>Projects</b>Recording models, runs, comparisons and decisions in a project directory.</a>
+<a href="articles/from-mantra.html"><b>The native mantra package</b>Using an existing <code>mantra</code> script with mantralite, and the differences between the packages.</a>
+<a href="reference/index.html"><b>Function reference</b>The exported functions, grouped by the analysis they belong to.</a>
+</div>
+
+## The application
+
+`mantra_app()` opens a directory of MANTRA projects in a browser. The tree lists each model under the
+model from which it was made, together with the runs. The server accepts connections only from the
+computer on which it was started.
+
+<figure class="shot"><a class="on-light" href="articles/img/app/home-light.webp"><img src="articles/img/app/home-light.webp" width="1280" height="800" alt="The application in the tree layout: four models and the runs on the left, and the selected model's runs and decision on the right."></a><a class="on-dark" href="articles/img/app/home-dark.webp"><img src="articles/img/app/home-dark.webp" width="1280" height="800" alt="The application showing one project, in the dark scheme: models and runs on the left, the selected model on the right."></a></figure>

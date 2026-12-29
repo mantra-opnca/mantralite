@@ -1,0 +1,187 @@
+{
+  "fingerprint": "b61c97810812279f2e03a3faa4a2362a",
+  "shots": [
+    {
+      "name": "projects",
+      "alt": "The workspace page: a heading, the workspace directory and one card for the project Oral study with its counts of models, runs, figures and plotsets.",
+      "width": 1280,
+      "height": 560,
+      "callouts": 3
+    },
+    {
+      "name": "overview",
+      "alt": "The project in the tree layout. On the left, four models with their runs beneath them. On the right, the selected model weight-on-clearance with its tabs, its action buttons, the recorded decision and a table of its runs.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 5
+    },
+    {
+      "name": "home",
+      "alt": "The application showing one project: four models with their runs in a tree on the left, and the selected model's actions, recorded decision and runs on the right.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 0
+    },
+    {
+      "name": "map",
+      "alt": "The map layout: the models drawn as boxes joined by lines in the order they were made, with the selected model in amber, above a key to the line styles. The same model's details are on the right.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 3
+    },
+    {
+      "name": "columns",
+      "alt": "The columns layout: models in the first column, the selected model's runs in the second, its details in the third and a shelf of plotsets below.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 3
+    },
+    {
+      "name": "model",
+      "alt": "The Model tab of weight-on-clearance: its name, schema and structure, then a table of its parameters with their initial values, units, domains and roles.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 2
+    },
+    {
+      "name": "not-converged",
+      "alt": "The Parameters tab of the first fit of one-compartment, which stopped before it converged.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 2
+    },
+    {
+      "name": "parameters",
+      "alt": "The Parameters tab of the selected fit: estimates, units, relative standard errors and shrinkage, grouped into fixed effects, residual error and random effects.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 6
+    },
+    {
+      "name": "parameters-names",
+      "alt": "The same Parameters tab with the Symbols switch off: the residual errors are SIGMA_ADD and SIGMA_PROP, and each variance has the name used in the report.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 1
+    },
+    {
+      "name": "uncertainty",
+      "alt": "The Uncertainty tab: the word qualified, bars for the spectrum of the Hessian, facts about convergence and rank, and a grid of correlations between the estimates.",
+      "width": 1280,
+      "height": 1000,
+      "callouts": 4
+    },
+    {
+      "name": "figures",
+      "alt": "The Figures tab: diagnostic figures drawn by MANTRA from the plotset, each with its name and its status.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 4
+    },
+    {
+      "name": "figure",
+      "alt": "The visual predictive check opened large, with buttons to change it, move it on from draft and download it.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 4
+    },
+    {
+      "name": "compare",
+      "alt": "The Compare tab: the comparison of three fits, the checks that hold between them, and a table of objectives and estimates side by side.",
+      "width": 1280,
+      "height": 1000,
+      "callouts": 4
+    },
+    {
+      "name": "run-form",
+      "alt": "The form to run a model: the command, the data view, a name for the step and further arguments.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 5
+    },
+    {
+      "name": "change-form",
+      "alt": "The form to change a model: a name, a note and the list of changes to apply.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 5
+    },
+    {
+      "name": "data-form",
+      "alt": "The form to add data: the CSV file, a name, its first rows and the binding profile.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 3
+    },
+    {
+      "name": "decision-form",
+      "alt": "The form to record a decision: the selected run, the rationale and the criteria.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 4
+    },
+    {
+      "name": "simulate-form",
+      "alt": "The form to simulate a model at a fit's estimates on a data view.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 4
+    },
+    {
+      "name": "population-form",
+      "alt": "The form to draw a virtual population: its arms, doses, samples and covariates.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 3
+    },
+    {
+      "name": "design",
+      "alt": "The Design tab: the form for a dose decision.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 3
+    },
+    {
+      "name": "phone",
+      "alt": "The application on a narrow screen: the tree above the selected model.",
+      "width": 390,
+      "height": 844,
+      "callouts": 0
+    },
+    {
+      "name": "result-overview",
+      "alt": "The page for a single result: tabs for its views and an overview of the fit.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 2
+    },
+    {
+      "name": "result-diagnostics",
+      "alt": "The Diagnostics view of a single result: observations against the population and individual predictions, and conditional weighted residuals below.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 0
+    },
+    {
+      "name": "result-code",
+      "alt": "The R code view of a single result: the calls that read the same report in R.",
+      "width": 1280,
+      "height": 640,
+      "callouts": 0
+    },
+    {
+      "name": "run-submitted",
+      "alt": "The run form after it was submitted: a message with the attempt's name and the R calls that do the same.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 2
+    },
+    {
+      "name": "population-drawn",
+      "alt": "The population form after the draw: a table of the realised body weights and a button to simulate on the population.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 2
+    }
+  ]
+}

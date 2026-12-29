@@ -1,0 +1,29 @@
+{
+  "schema_version": "mantra.data-binding/v1alpha2",
+  "id": "study",
+  "columns": {
+    "id": "ID", "time": "TIME", "evid": "EVID", "amt": "AMT",
+    "dv": "DV", "mdv": "MDV", "cens": "CENS", "lloq": "LLOQ"
+  },
+  "event_codes": {"0": "observation", "1": "dose"},
+  "mdv_mapping": {"true_values": ["1"], "false_values": ["0"], "blank_is_false": false},
+  "cens_mapping": {"true_values": ["1"], "false_values": ["0"], "blank_is_false": false},
+  "default_route": "extravascular",
+  "units": {
+    "time": {"source_unit": "h", "canonical_unit": "h", "factor": 1.0},
+    "amount": {"source_unit": "mg", "canonical_unit": "mg", "factor": 1.0},
+    "concentration": {"source_unit": "mg/L", "canonical_unit": "mg/L", "factor": 1.0},
+    "rate": {"source_unit": "mg/h", "canonical_unit": "mg/h", "factor": 1.0}
+  },
+  "covariate_columns": [
+    {
+      "column": "WT",
+      "declaration": {
+        "id": "WT",
+        "value": {"type": "numeric", "unit": "kg", "lower": 30, "upper": 200},
+        "missingness": {"policy": "forbidden"}
+      },
+      "unit_conversion": {"source_unit": "kg", "canonical_unit": "kg", "factor": 1.0}
+    }
+  ]
+}
