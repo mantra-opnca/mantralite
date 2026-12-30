@@ -123,17 +123,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qpdf ghostscript
-          mkdir -p dist
-          mv changelog.md dist/
-          cd dist
-          R CMD build .. --compact-vignettes=gs+qpdf
+          # Outside the checkout, or the directory would be packed too.
+          mkdir "$RUNNER_TEMP/dist"
+          mv changelog.md "$RUNNER_TEMP/dist/"
+          cd "$RUNNER_TEMP/dist"
+          R CMD build "$GITHUB_WORKSPACE" --compact-vignettes=gs+qpdf
           test -f "$TARBALL"
 
       - uses: actions/upload-artifact@v7
         if: steps.plan.outputs.build == 'true'
         with:
           name: source-package
-          path: dist/*
+          path: ${{ runner.temp }}/dist/*
           if-no-files-found: error
 
   check:
@@ -158,7 +159,8 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # V8: the check of the HTML manual skips its mathematics without it, with a NOTE.
+          extra-packages: any::rcmdcheck, any::V8
           needs: check
 
       - uses: r-lib/actions/setup-tinytex@v2

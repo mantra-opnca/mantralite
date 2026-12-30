@@ -51,7 +51,8 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # xml2: R checks the addresses in the built documentation only when it is installed.
-          extra-packages: any::rcmdcheck, any::xml2
+          # V8: the check of the HTML manual skips its mathematics without it, with a NOTE.
+          extra-packages: any::rcmdcheck, any::xml2, any::V8
           needs: check
 
       - uses: r-lib/actions/setup-tinytex@v2
@@ -69,15 +70,16 @@ jobs:
 
       - name: Build
         run: |
-          mkdir -p dist
-          cd dist
-          R CMD build .. --compact-vignettes=gs+qpdf
+          # Outside the checkout, or the directory would be packed too.
+          mkdir "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          R CMD build "$GITHUB_WORKSPACE" --compact-vignettes=gs+qpdf
 
       - name: Size and contents of the source package
-        run: Rscript tools/check-tarball.R dist
+        run: Rscript tools/check-tarball.R "$RUNNER_TEMP/dist"
 
       - name: R CMD check --as-cran
-        run: Rscript .github/scripts/cran-note-gate.R dist/mantralite_*.tar.gz check
+        run: Rscript .github/scripts/cran-note-gate.R "$RUNNER_TEMP"/dist/mantralite_*.tar.gz check
 
       - uses: actions/upload-artifact@v7
         if: always()
