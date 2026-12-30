@@ -24,10 +24,8 @@ R and returns each report as an R object. This vignette fits a one-compartment m
 
 ## The MANTRA executable
 
-The `mantra` executable is required for this vignette and is not included in the R package. It can be downloaded from the
-[MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest), and the
-[installation guide](https://mantra.tools/installation.html) describes the steps for each operating system. The following call checks that
-mantralite can find it.
+The `mantra` executable is required for this vignette and is not included in the R package. MANTRA has no public
+release yet, so the executable cannot be downloaded at present. The following call checks whether mantralite can find it.
 
 ```{r}
 library(mantralite)

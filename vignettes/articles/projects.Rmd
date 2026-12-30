@@ -3,7 +3,7 @@ title: "Projects"
 description: "Recording models, data, runs, comparisons and decisions in a project directory."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 

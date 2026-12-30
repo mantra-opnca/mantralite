@@ -1,15 +1,53 @@
 # Builds the pkgdown site into docs/, or with --check compares its indexes with the package.
 #
-#   Rscript tools/build-site.R [--check]
+#   Rscript tools/build-site.R [--check | --home | --finish]
+#
+# GitHub Actions builds the deployed site with pkgdown::build_site_github_pages(), with --home
+# before it and --finish after it: the parts of this site that pkgdown does not do itself.
+# Without the executable the articles show their code and no output (vignettes/articles/_common.R).
 #
 # The package is installed to a temporary library first, so the articles run this source. The
 # articles are independent R processes and are built side by side.
 
-check <- "--check" %in% commandArgs(TRUE)
-if (check) {
-  # There is no public address yet (`url` in _pkgdown.yml), which pkgdown's own check asks for.
-  pkg <- pkgdown::as_pkgdown(".", override = list(url = "https://github.com/jprybylski/mantralite"))
-  pkgdown::check_pkgdown(pkg)
+args <- commandArgs(TRUE)
+if ("--check" %in% args) {
+  pkgdown::check_pkgdown(pkgdown::as_pkgdown("."))
+  quit(status = 0)
+}
+
+# pkgdown reads pkgdown/index.md and does not knit it.
+knit_home <- function() {
+  rmarkdown::render("pkgdown/index.Rmd", output_format = rmarkdown::md_document(variant = "gfm", preserve_yaml = FALSE),
+    output_file = "index.md", quiet = TRUE)
+}
+
+finish <- function() {
+  # pkgdown makes a page of every Markdown file at the top; these two are for coding agents.
+  unlink(file.path("docs", c("CLAUDE.html", "CLAUDE.md", "AGENTS.html", "AGENTS.md")))
+
+  # The home page shows a picture no article does, which pkgdown therefore leaves behind.
+  pictures <- list.files("vignettes/articles/img/app", pattern = "^home-.*[.]webp$", full.names = TRUE)
+  stopifnot(length(pictures) > 0L, all(file.copy(pictures, "docs/articles/img/app", overwrite = TRUE)))
+
+  # Every link from a page to a page or file of the site has something at its end.
+  pages <- setdiff(list.files("docs", pattern = "[.]html$", recursive = TRUE), "404.html")
+  broken <- unlist(lapply(pages, function(page) {
+    html <- xml2::read_html(file.path("docs", page))
+    links <- xml2::xml_text(xml2::xml_find_all(html, "//a/@href | //img/@src | //link/@href | //script/@src"))
+    links <- unique(sub("[?#].*$", "", links))
+    links <- links[nzchar(links) & !grepl("^([a-z][a-z+.-]*:|//)", links, ignore.case = TRUE)]
+    missing <- links[!file.exists(file.path("docs", dirname(page), utils::URLdecode(links)))]
+    if (length(missing)) paste(page, "->", missing)
+  }))
+  if (length(broken)) stop("links to nothing:\n", paste(broken, collapse = "\n"), call. = FALSE)
+}
+
+if ("--home" %in% args) {
+  knit_home()
+  quit(status = 0)
+}
+if ("--finish" %in% args) {
+  finish()
   quit(status = 0)
 }
 
@@ -20,18 +58,15 @@ dir.create(library_dir)
 status <- system2("R", c("CMD", "INSTALL", "--no-test-load", "-l", shQuote(library_dir), "."), stdout = FALSE, stderr = FALSE)
 if (status != 0L) stop("the package did not install", call. = FALSE)
 Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
-if (!mantralite::mantra_cli_available()) stop("the articles run MANTRA: set MANTRA_CLI", call. = FALSE)
-
-rmarkdown::render("pkgdown/index.Rmd", output_format = rmarkdown::md_document(variant = "gfm", preserve_yaml = FALSE),
-  output_file = "index.md", quiet = TRUE)
+if (!mantralite::mantra_cli_available()) {
+  cat("site: no MANTRA executable (MANTRA_CLI), so the articles show their code without output\n")
+}
+knit_home()
 
 pkgdown::clean_site(quiet = TRUE, force = TRUE)
 pkg <- pkgdown::as_pkgdown(root)
 pkgdown::init_site(pkg)
 pkgdown::build_home(pkg, quiet = TRUE, preview = FALSE)
-
-# pkgdown makes a page of every Markdown file at the top; these two are for coding agents.
-unlink(file.path("docs", c("CLAUDE.html", "CLAUDE.md", "AGENTS.html", "AGENTS.md")))
 
 # Each article, and the help pages in groups, is a process of its own, as many at a time as
 # leaves some of the computer free. A log is a
@@ -82,11 +117,8 @@ while (length(jobs) || length(running)) {
 }
 if (length(failed)) stop("not built: ", paste(failed, collapse = ", "), call. = FALSE)
 
-# The home page shows a picture no article does, which pkgdown therefore leaves behind.
-pictures <- list.files("vignettes/articles/img/app", pattern = "^home-.*[.]webp$", full.names = TRUE)
-stopifnot(all(file.copy(pictures, "docs/articles/img/app", overwrite = TRUE)))
-
 pkgdown::build_articles_index(pkg)
 pkgdown::build_news(pkg, preview = FALSE)
 pkgdown::build_search(pkg)
+finish()
 cat("site: docs/index.html,", length(articles), "articles\n")

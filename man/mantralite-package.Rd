@@ -19,8 +19,9 @@ then the environment variable \code{MANTRA_CLI}, then \code{mantra} on the \code
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/jprybylski/mantralite}
-  \item Report bugs at \url{https://github.com/jprybylski/mantralite/issues}
+  \item \url{https://lite.mantra.tools/}
+  \item \url{https://github.com/mantra-opnca/mantralite}
+  \item Report bugs at \url{https://github.com/mantra-opnca/mantralite/issues}
 }
 
 }

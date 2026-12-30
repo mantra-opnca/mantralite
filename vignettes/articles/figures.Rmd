@@ -3,7 +3,7 @@ title: "Diagnostic figures"
 description: "Residuals, goodness of fit, a visual predictive check and themes."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 
@@ -93,7 +93,7 @@ figure("vpc.svg", "Visual predictive check: observed 5th, 50th and 95th percenti
 The shaded bands are 90% intervals of the simulated 5th, 50th and 95th percentiles, and the solid lines are the observed percentiles. The request specifies the
 bins, the percentiles and the treatment of simulated values below the limit of quantification.
 
-```{r, comment = ""}
+```{r, comment = "", eval = TRUE}
 cat(readLines("vpc.request.json"), sep = "\n")
 ```
 

@@ -23,7 +23,8 @@ Packages on CRAN with the same arrangement: 'beastier' (BEAST2), 'R2OpenBUGS' (O
 
 * Local macOS (aarch64), R 4.6.1: `R CMD check --as-cran`, once with the executable and once
   with none on the `PATH` and `MANTRA_CLI` unset. Both: 0 errors, 0 warnings, 1 note.
-* The note is "New submission" and, while the repository is private, the two GitHub URLs in
-  DESCRIPTION answering 404. They must be public before submission.
-* The PDF manual has not been built locally (no pdflatex on this machine); `just check` builds
-  it where pdflatex is installed.
+* The note is "New submission".
+* GitHub Actions, without the executable: Linux, macOS and Windows with R release, Linux with R devel
+  and the previous R release (`R-CMD-check.yaml`), and `--as-cran` with the PDF manual on R devel
+  (`cran-check.yaml`), where a note that is not in `.github/cran-expected-notes.txt` is a failure.
+* The PDF manual has not been built locally (no pdflatex on this machine).

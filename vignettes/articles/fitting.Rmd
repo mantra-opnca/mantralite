@@ -3,7 +3,7 @@ title: "Fitting and assessing a model"
 description: "Convergence, comparison of two structural models, parameter estimates and uncertainty."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 

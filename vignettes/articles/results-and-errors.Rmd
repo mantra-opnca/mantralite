@@ -3,7 +3,7 @@ title: "Results, documents and errors"
 description: "Structure of a result, accepted inputs, request documents, errors and run settings."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 

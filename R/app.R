@@ -154,7 +154,8 @@ app_inputs <- function(result, model, events, bundle, scratch) {
         text <- jsonlite::toJSON(unclass(result), auto_unbox = TRUE, digits = NA, null = "null")
       }
       path <- file.path(scratch, "result.json")
-      writeLines(text, path, useBytes = TRUE)
+      # As bytes: a text connection writes other line ends on Windows.
+      writeBin(charToRaw(enc2utf8(paste0(text, "\n"))), path)
       inputs$result <- path
       inputs$result_command <- attr(result, "command")
       inputs$result_label <- sprintf("a mantra_%s() result", gsub("[- ]", "_", or_default(attr(result, "command"), "run")))

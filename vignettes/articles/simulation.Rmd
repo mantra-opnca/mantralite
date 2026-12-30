@@ -3,7 +3,7 @@ title: "Simulation and exposure"
 description: "Simulating the study design, drawing a virtual population and calculating exposure after repeated dosing."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 
@@ -49,7 +49,7 @@ reproducible. `prediction` includes the simulated random effects of the particip
 
 The request below specifies 100 participants, the dosing regimen, the sampling times and a distribution of body weight.
 
-```{r, comment = ""}
+```{r, comment = "", eval = TRUE}
 cat(readLines("population.request.json"), sep = "\n")
 ```
 

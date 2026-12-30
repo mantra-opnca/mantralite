@@ -14,7 +14,13 @@ run against the installed `mantra` executable through processx. Specified in man
   blocks), then `just document`.
 - The site: `just site` (articles in `vignettes/` ship and must build without the executable; those in
   `vignettes/articles/` run it), `just site-preview`. A new export matches a selector in
-  `_pkgdown.yml`; `just site-check` says when one does not. Not deployed.
+  `_pkgdown.yml`; `just site-check` says when one does not. GitHub Actions builds and deploys it, without
+  the executable for now: `just site-public` shows that site. A site built locally is never committed or
+  pushed. In an article, a chunk that needs no executable has `eval = TRUE`.
+- CI (`.github/workflows/`) has no executable. What needs one is commented out in `mantra.yaml`.
+- A release: entries under `# mantralite (development version)` in NEWS.md, raise `VERSION`, merge.
+  `release.yaml` writes `Version:` and the heading; do not write them by hand. Merging a raised
+  `VERSION` publishes, and a published release is never changed.
 - Reader-facing prose follows `~/mantra-book/docs/editorial/writing.md`: descriptive headings, no
   slogans.
 - App screenshots are scenarios in `tests/e2e/shots.js`. The pre-commit hook retakes them when the app

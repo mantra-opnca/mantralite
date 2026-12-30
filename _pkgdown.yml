@@ -1,5 +1,7 @@
-# The site of mantralite. `just site` builds it into docs/ (not committed, not deployed yet).
+# The site of mantralite. `just site` builds it into docs/ (not committed), and GitHub Actions
+# builds and deploys it (.github/workflows/pkgdown.yaml).
 # The design is Tide, as the application's (inst/www/style.css): see pkgdown/extra.css.
+url: https://lite.mantra.tools/
 destination: docs
 
 template:

@@ -2,11 +2,16 @@
 output: github_document
 ---
 
-<!-- The home page. `just site` knits this into index.md, which pkgdown reads. -->
+<!-- The home page. `just site` knits this into index.md, which pkgdown reads. Without the
+executable the page has no estimates. -->
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(mantralite)
+has_cli <- mantra_cli_available()
+```
+
+```{r, include = FALSE, eval = has_cli}
 study <- system.file("extdata", "study", package = "mantralite")
 work <- tempfile("home-")
 dir.create(work)
@@ -24,6 +29,25 @@ rows <- sprintf("<tr><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></
   formatC(shown$rse_percent, digits = 2, format = "g"))
 ```
 
+```{r, include = FALSE}
+estimates <- if (has_cli) {
+  sprintf(paste0(
+    "<table class=\"table estimates\">\n",
+    "<thead><tr><th>Parameter</th><th>Estimate</th><th>Unit</th><th>RSE %%</th></tr></thead>\n",
+    "<tbody>%s</tbody>\n</table>\n",
+    "<p>Estimates from a one-compartment model fitted to the synthetic oral study supplied with the package. The study has ",
+    "48 participants, and the objective was %.2f. The table is an excerpt from the output of ",
+    "<code>mantra_parameters()</code>.</p>"
+  ), paste(rows, collapse = ""), fit$objective)
+} else {
+  paste0(
+    "<p><code>mantra_fit()</code> runs <code>mantra fit</code> and returns the report. ",
+    "<code>mantra_parameters()</code> reads the estimates as a data frame, and <code>mantra_table()</code> formats ",
+    "the same estimates for a document. <code>mantra_app()</code> opens the fit in a browser.</p>"
+  )
+}
+```
+
 <div class="hero">
 <div class="words">
 <p class="wordmark">MANTRA<em>lite</em></p>
@@ -31,6 +55,8 @@ rows <- sprintf("<tr><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></
 <div class="actions"><a class="go" href="articles/mantralite.html">Getting started</a><a class="also" href="articles/app-tour.html">App walkthrough</a></div>
 </div>
 </div>
+
+<div class="note"><p><strong>This package is under development.</strong> MANTRA has no public release yet. Until it is released, the functions that run a command cannot be used. Reports that were already saved can be read and formatted. The interface may change.</p></div>
 
 ## Fitting a model
 
@@ -51,19 +77,14 @@ mantra_app(fit)
 
 </div>
 <div>
-<table class="table estimates">
-<thead><tr><th>Parameter</th><th>Estimate</th><th>Unit</th><th>RSE %</th></tr></thead>
-<tbody>`r paste(rows, collapse = "")`</tbody>
-</table>
-<p>Estimates from a one-compartment model fitted to the synthetic oral study supplied with the package. The study has 48 participants, and the objective was `r sprintf("%.2f", fit$objective)`. The table is an excerpt from the output of <code>mantra_parameters()</code>.</p>
+`r estimates`
 </div>
 </div>
 
 ## Requirements
 
-mantralite runs the `mantra` executable, which is not included in the R package. Download it from the
-[MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest) and see
-[Installation](articles/install.html) for the setup in R.
+mantralite runs the `mantra` executable, which is not included in the R package and has no public release yet.
+See [Installation](articles/install.html) for the setup in R.
 
 ## Documentation
 

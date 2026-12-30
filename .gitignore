@@ -9,3 +9,5 @@ docs/
 pkgdown/index.md
 tests/e2e/node_modules/
 vignettes/articles/*.html
+tests/testthat/_problems/
+changelog.md

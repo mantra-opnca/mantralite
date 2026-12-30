@@ -1,22 +1,32 @@
 # mantralite <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
+> [!WARNING]
+> **This package is under development.** mantralite runs the MANTRA command line, which has no public
+> release yet. Until MANTRA is released, the functions that run a command cannot be used. Reports that were
+> already saved can be read and formatted. The interface may change.
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/mantra-opnca/mantralite/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mantra-opnca/mantralite/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/mantra-opnca/mantralite/actions/workflows/pkgdown.yaml/badge.svg)](https://lite.mantra.tools/)
+[![Codecov test coverage](https://codecov.io/gh/mantra-opnca/mantralite/graph/badge.svg)](https://app.codecov.io/gh/mantra-opnca/mantralite)
+<!-- badges: end -->
+
 An R interface to the separately installed MANTRA command line. Each `mantra` subcommand has an
 R function whose arguments are its flags and whose result is the report the command line
 writes. The package is plain R: it compiles nothing and does not install MANTRA.
 
 ## Installation
 
-mantralite requires the `mantra` executable, which is a separate download. Without it, saved reports can
+mantralite requires the `mantra` executable, which is a separate program. Without it, saved reports can
 be read and formatted, but models cannot be fitted or simulated.
 
-1. Download the executable for your operating system from the
-   [MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest) and follow the
-   [installation guide](https://mantra.tools/installation.html).
+1. Obtain the executable for your operating system. MANTRA has no public release yet, and the download
+   address will be added here when there is one.
 2. Install the R package.
 
    ```r
    # install.packages("remotes")
-   remotes::install_github("jprybylski/mantralite")
+   remotes::install_github("mantra-opnca/mantralite")
    ```
 
 3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
@@ -43,9 +53,10 @@ mantra_table(fit)        # a flextable
 mantra_app(fit)          # a browser application
 ```
 
-`vignette("mantralite")` introduces the package. The website has an illustrated walkthrough of the
-application and articles on data, models, diagnostics, simulation and projects. `just site` builds the
-website in `docs/`.
+`vignette("mantralite")` introduces the package. The [website](https://lite.mantra.tools/)
+has an illustrated walkthrough of the application and articles on data, models, diagnostics, simulation and
+projects. GitHub Actions builds the website without the executable, so until MANTRA is released the articles
+show the code without its output. `just site` builds the website in `docs/`, with the output if an executable is found.
 
 ## The same interface as the native package
 
@@ -111,6 +122,7 @@ just test            # the package's tests
 just parity-live     # MANTRA's R/CLI parity matrix with mantralite as the R side
 just check           # R CMD check --as-cran, with the executable and with none
 just site            # the pkgdown site, into docs/; `just site-preview` serves it
+just site-public     # the same without the executable, as GitHub Actions deploys it for now
 just screenshots     # the application's screenshots; names take only those, to look at
 just gate            # all the checks
 ```
@@ -121,3 +133,14 @@ and, when a commit changes the application, takes its screenshots again and adds
 (`MANTRALITE_SKIP_SCREENSHOTS=1` skips that). It needs Node and, once,
 `npm ci && npx playwright install chromium` in `tests/e2e`. The pre-push hook runs `just gate`. `.claude/settings.json` runs the static gate after Claude Code
 edits the interface and before it ends a turn.
+
+GitHub Actions checks each pull request and each push to `main`, without the executable. The jobs that need
+MANTRA are written and commented out in `.github/workflows/mantra.yaml` until there is a release.
+
+### Releases
+
+`VERSION` contains the version to release. To make a release, add the changes to `NEWS.md` under the heading
+`# mantralite (development version)`, raise `VERSION`, and merge to `main`. `.github/workflows/release.yaml`
+then updates `DESCRIPTION` and the heading in `NEWS.md`, checks the source package, and creates the tag and the
+GitHub release. A push that does not raise `VERSION` releases nothing, and a published release is never
+changed. Nothing is sent to CRAN.
