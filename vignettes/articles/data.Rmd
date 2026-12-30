@@ -3,7 +3,7 @@ title: "Preparing the data"
 description: "Binding a CSV file to an event document, and checking the result."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 
@@ -12,7 +12,7 @@ profile describes how the columns of a CSV file correspond to these records. Thi
 
 ## Source data
 
-```{r}
+```{r, eval = TRUE}
 trial <- read.csv("study.csv", colClasses = c(ID = "character"))
 head(trial, 5)
 ```
@@ -20,13 +20,13 @@ head(trial, 5)
 Each row is one event. The study had 48 participants, with one dose and nine samples per participant. The concentration was below the limit of
 quantification in 20 samples, for which `CENS` is 1.
 
-```{r}
+```{r, eval = TRUE}
 table(event = ifelse(trial$EVID == 1, "dose", "sample"), censored = trial$CENS)
 ```
 
 ## Binding profile
 
-```{r, comment = ""}
+```{r, comment = "", eval = TRUE}
 cat(readLines("binding.json"), sep = "\n")
 ```
 

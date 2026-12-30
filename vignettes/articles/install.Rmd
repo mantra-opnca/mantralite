@@ -3,7 +3,7 @@ title: "Installation"
 description: "Installing the package and the MANTRA executable, and how the executable is located."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 
@@ -14,7 +14,7 @@ reports can be read and formatted, but models cannot be fitted or simulated.
 
 ``` r
 # install.packages("remotes")
-remotes::install_github("jprybylski/mantralite")
+remotes::install_github("mantra-opnca/mantralite")
 ```
 
 Formatted tables and the application use additional packages.
@@ -26,9 +26,8 @@ install.packages(c("plumber2", "httpuv", "reqres"))      # the app
 
 ## The MANTRA executable
 
-Download the file for your operating system and processor from the [MANTRA releases](https://github.com/mantra-opnca/mantra/releases/latest). The
-[MANTRA installation guide](https://mantra.tools/installation.html) describes how to extract the file, add the directory to the `PATH` and build the program
-from source.
+MANTRA has no public release yet, so the executable cannot be downloaded at present. The download address and a link to the MANTRA installation
+guide will be added here when it is released.
 
 If the directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
 below.
@@ -67,7 +66,7 @@ mantra_cli_info()
 `mantra_cli_info()` reports the path, the setting that supplied it, the version and the commit from which the executable was built. In a script,
 `mantra_cli_available()` returns a single logical value.
 
-```{r}
+```{r, eval = TRUE}
 mantra_cli_available()
 ```
 

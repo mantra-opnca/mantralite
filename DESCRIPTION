@@ -47,6 +47,7 @@ Suggests:
     ps
 Config/testthat/edition: 3
 VignetteBuilder: knitr
-URL: https://github.com/jprybylski/mantralite
-BugReports: https://github.com/jprybylski/mantralite/issues
+URL: https://lite.mantra.tools/,
+    https://github.com/mantra-opnca/mantralite
+BugReports: https://github.com/mantra-opnca/mantralite/issues
 Config/roxygen2/version: 8.1.0

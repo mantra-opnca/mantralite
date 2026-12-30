@@ -59,10 +59,14 @@ check: build
 size: build
     Rscript tools/check-tarball.R _check
 
-# The pkgdown site, into docs/ (not committed). The articles run the installed executable, and
+# The pkgdown site, into docs/ (not committed). The articles run the executable if there is one, and
 # the application's pictures are the committed ones (`just screenshots`).
 site: document
     Rscript tools/build-site.R
+
+# The site as GitHub Actions deploys it until MANTRA is released: with no executable to be found.
+site-public: document
+    MANTRA_CLI=/no/executable Rscript tools/build-site.R
 
 # Serves docs/ on this computer until interrupted.
 site-preview port="8321":

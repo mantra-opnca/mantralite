@@ -1,0 +1,221 @@
+# Releases, driven by the VERSION file. Never touches CRAN. The approach is that of
+# mantra-opnca/opnca-r, xpose.xtras and datur; see .github/scripts/sync-release-metadata.R.
+#
+# To release: add the changes to NEWS.md under "# mantralite (development version)", raise
+# VERSION, and merge to main. Then:
+#   prepare   write the version to DESCRIPTION and to the heading in NEWS.md, commit that to
+#             main, and build the source package
+#   check     R CMD check --as-cran on that package, as cran-check.yaml does
+#   publish   the tag and the GitHub release, with the package and SHA256SUMS, and the site
+#
+# A published release is never changed, as in opnca-r: a push that does not raise VERSION
+# releases nothing. After a failed run, fix the cause and push, and the release resumes.
+#
+# A pull request, and a manual run unless told otherwise, is a dry run: prepare and check, with
+# nothing committed, tagged or published.
+#
+# main has no rule against pushes by the workflow token. If it gets one, use a deploy key that
+# the rule lets through, as xpose.xtras does (RELEASE_DEPLOY_KEY).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and check only: commit, tag and publish nothing"
+        type: boolean
+        default: true
+
+name: release.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # MANTRA itself has no public release, so these are pre-releases. Set to false when it has.
+  PRERELEASE: true
+  DRY_RUN: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.sync.outputs.tag }}
+      sha: ${{ steps.head.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Compare VERSION with the releases, and write DESCRIPTION and NEWS.md
+        id: sync
+        env:
+          # A dry run still builds the package it would release, so the files are written; they
+          # are only never committed.
+          DRY_RUN: "false"
+        run: Rscript .github/scripts/sync-release-metadata.R
+
+      # "refresh" is the script's word for a version whose tag exists: there is nothing to do. The
+      # files it wrote are not used.
+      - name: Decide what to do
+        id: plan
+        env:
+          ACTION: ${{ steps.sync.outputs.action }}
+          TAG: ${{ steps.sync.outputs.tag }}
+        run: |
+          build=true; publish=true
+          if [ "$ACTION" != "new" ]; then
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" != "false" ]; then
+              echo "::error::The tag ${TAG} exists without a published release. Publish one by hand or raise VERSION; this workflow never moves a tag."
+              exit 1
+            fi
+            echo "::notice title=Nothing to release::${TAG} is published and is not changed. Raise VERSION to release."
+            build=false; publish=false
+          elif [ "$DRY_RUN" = "true" ]; then
+            echo "::notice title=Dry run::${TAG} would be released."
+            publish=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the version
+        if: steps.plan.outputs.publish == 'true' && steps.sync.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.sync.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release mantralite ${VERSION}" -- DESCRIPTION NEWS.md
+          git push origin HEAD:main
+
+      - name: Record the release commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # R CMD build runs the vignettes, which need the package's dependencies.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.plan.outputs.build == 'true'
+        with:
+          needs: build
+
+      - name: Build the source package
+        if: steps.plan.outputs.build == 'true'
+        env:
+          TARBALL: ${{ steps.sync.outputs.tarball }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qpdf ghostscript
+          mkdir -p dist
+          mv changelog.md dist/
+          cd dist
+          R CMD build .. --compact-vignettes=gs+qpdf
+          test -f "$TARBALL"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.build == 'true'
+        with:
+          name: source-package
+          path: dist/*
+          if-no-files-found: error
+
+  check:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_CRAN_INCOMING_: "true"
+      _R_CHECK_CRAN_INCOMING_REMOTE_: "false"
+      _R_CHECK_FORCE_SUGGESTS_: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install LaTeX packages and check tools
+        run: |
+          tlmgr install inconsolata makeindex
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tidy qpdf ghostscript
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: source-package
+          path: dist
+
+      - name: Size and contents
+        run: Rscript tools/check-tarball.R dist
+
+      - name: R CMD check --as-cran
+        run: Rscript .github/scripts/cran-note-gate.R dist/mantralite_*.tar.gz check
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-check
+          path: check/*.Rcheck/00check.log
+          if-no-files-found: ignore
+
+  publish:
+    needs: [prepare, check]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: source-package
+          path: dist
+
+      - name: Create the release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::A release for ${TAG} exists, and published releases are never changed."
+            exit 1
+          fi
+          mv dist/changelog.md .
+          (cd dist && sha256sum -- *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" dist/* --target "$SHA" --title "$TAG" --notes-file changelog.md "${flags[@]}"
+
+      - name: Deploy the site of this release
+        run: gh workflow run pkgdown.yaml --ref main

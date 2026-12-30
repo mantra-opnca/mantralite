@@ -21,3 +21,6 @@
 ^vignettes/articles$
 ^AGENTS\.md$
 ^\.codex$
+^VERSION$
+^\.covrignore$
+^tests/testthat/_problems$

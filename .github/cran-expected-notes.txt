@@ -1,0 +1,12 @@
+# NOTE lines that R CMD check --as-cran may report for mantralite and that
+# .github/scripts/cran-note-gate.R accepts. Every other NOTE line fails the gate,
+# as do all WARNINGs and ERRORs.
+#
+# Format: one rule per line, `check title regex | body line regex`. A NOTE passes
+# only when its check title matches a rule and every non-empty line of its body
+# matches one of that title's line regexes (perl syntax, matched against the
+# trimmed line). Each rule says why the NOTE is expected, as cran-comments.md does.
+
+# A first submission is reported as such.
+CRAN incoming feasibility | ^Maintainer: ['‘].+['’]$
+CRAN incoming feasibility | ^New submission$

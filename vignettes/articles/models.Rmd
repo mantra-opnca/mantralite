@@ -3,7 +3,7 @@ title: "Writing and changing a model"
 description: "Creating a model from a template, inspecting it and applying changes."
 ---
 
-```{r, include = FALSE}
+```{r, echo = FALSE, results = "asis"}
 source("_common.R")
 ```
 

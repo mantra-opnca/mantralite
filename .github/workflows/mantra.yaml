@@ -1,0 +1,97 @@
+# What needs the MANTRA executable. MANTRA has no public release, so for now this only says so,
+# and the jobs are commented out. `just gate` runs the same checks on a developer's computer.
+#
+# To turn the jobs on:
+#   1. MANTRA publishes signed releases at github.com/mantra-opnca/mantra, with the manifest that
+#      mantra-actions' docs/releases.md describes, and mantra-actions has the public key.
+#   2. mantra-opnca/mantra-actions is public. A public repository cannot use a private action.
+#   3. For `parity`: read access to mantra-r, as a deploy key, and MANTRA's fixtures. Until those
+#      are public the job must not run for a pull request from a fork.
+#   4. Set MANTRA_VERSION, pin mantra-actions to a reviewed commit, remove `unreleased`, add
+#      `push` and `pull_request` to `on`, and uncomment the same setup in pkgdown.yaml.
+on:
+  workflow_dispatch:
+
+name: mantra.yaml
+
+permissions: read-all
+
+# env:
+#   MANTRA_VERSION: '0.1.0'
+
+jobs:
+  unreleased:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice title=No MANTRA release::MANTRA has no public release, so nothing was run against it."
+
+  # # The package's tests and R CMD check against the released executable.
+  # check:
+  #   runs-on: ${{ matrix.os }}
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       os: [ubuntu-latest, macos-latest, windows-latest]
+  #   env:
+  #     GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - uses: mantra-opnca/mantra-actions/setup@<reviewed commit>
+  #       id: mantra
+  #       with:
+  #         version: ${{ env.MANTRA_VERSION }}
+  #     - run: echo "MANTRA_CLI=${{ steps.mantra.outputs.path }}" >> "$GITHUB_ENV"
+  #       shell: bash
+  #     - uses: r-lib/actions/setup-pandoc@v2
+  #     - uses: r-lib/actions/setup-r@v2
+  #       with:
+  #         use-public-rspm: true
+  #     - uses: r-lib/actions/setup-r-dependencies@v2
+  #       with:
+  #         extra-packages: any::rcmdcheck
+  #         needs: check
+  #     - uses: r-lib/actions/check-r-package@v2
+
+  # # The interface compared with mantra-r's, and every report with the executable's own.
+  # parity:
+  #   runs-on: ubuntu-latest
+  #   env:
+  #     GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+  #     MANTRA_R: ${{ github.workspace }}/mantra-r
+  #     MANTRA_ROOT: ${{ github.workspace }}/mantra
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #       with:
+  #         path: mantralite
+  #     # The commits that tools/UPSTREAM names.
+  #     - id: upstream
+  #       run: |
+  #         sed -n 's/^mantra-r: /r=/p; s/^mantra: /mantra=/p' mantralite/tools/UPSTREAM >> "$GITHUB_OUTPUT"
+  #     - uses: actions/checkout@v7
+  #       with:
+  #         repository: jprybylski/mantra-r
+  #         ref: ${{ steps.upstream.outputs.r }}
+  #         ssh-key: ${{ secrets.MANTRA_R_DEPLOY_KEY }}
+  #         path: mantra-r
+  #     - uses: actions/checkout@v7
+  #       with:
+  #         repository: mantra-opnca/mantra
+  #         ref: ${{ steps.upstream.outputs.mantra }}
+  #         path: mantra
+  #     - uses: mantra-opnca/mantra-actions/setup@<reviewed commit>
+  #       id: mantra
+  #       with:
+  #         version: ${{ env.MANTRA_VERSION }}
+  #     - run: echo "MANTRA_CLI=${{ steps.mantra.outputs.path }}" >> "$GITHUB_ENV"
+  #     - uses: extractions/setup-just@v3
+  #     - uses: r-lib/actions/setup-r@v2
+  #       with:
+  #         use-public-rspm: true
+  #     - uses: r-lib/actions/setup-r-dependencies@v2
+  #       with:
+  #         working-directory: mantralite
+  #         needs: check
+  #     - run: just parity-static
+  #       working-directory: mantralite
+  #     - run: just parity-live
+  #       working-directory: mantralite

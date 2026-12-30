@@ -1,0 +1,80 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples (pkgdown), deployed with
+# GitHub's own Pages actions to https://lite.mantra.tools/. A pull request builds the site and
+# deploys nothing. As for book.mantra.tools, the address is a CNAME record in Cloudflare, not
+# proxied, to mantra-opnca.github.io, and the custom domain in the repository's Pages settings.
+#
+# The articles run MANTRA, which has no public release. Until it has, they are built here with
+# their code and no output (vignettes/articles/_common.R). The commented steps change that.
+#
+# release.yaml starts this workflow, since neither its commit nor its release does: GitHub starts
+# no workflow for what is done with the workflow token.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+name: pkgdown.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, any::xml2, local::.
+          needs: website
+
+      # When MANTRA is released (see mantra.yaml):
+      # - uses: mantra-opnca/mantra-actions/setup@<reviewed commit>
+      #   id: mantra
+      #   with:
+      #     version: '0.1.0'
+      # - run: echo "MANTRA_CLI=${{ steps.mantra.outputs.path }}" >> "$GITHUB_ENV"
+
+      - name: Knit the home page
+        run: Rscript tools/build-site.R --home
+
+      - name: Build site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      - name: Complete the site and check its links
+        run: Rscript tools/build-site.R --finish
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
