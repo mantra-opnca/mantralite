@@ -37,6 +37,8 @@
 * `mantra_plot_simulation()` and `mantra_plot_envelope()` draw predictions with
   `values = "predictions"`, and `mantra_plot_vpc(percentiles = TRUE)` draws each subject's percentile
   in the comparison of a derived-metric check.
+* `mantra_fit(allow_fewer_subjects_than_omega_coordinates = TRUE)` fits a model with fewer subjects
+  than the random-effect covariance has free coordinates, which MANTRA otherwise refuses.
 * The commands that write a bundle take `model_source`, the source a model was expanded from.
 * The application draws the traces of a posterior sample, one figure for each coordinate chosen.
 * Vignettes describe a first fit, parameter tables and launching the application. The help pages of
