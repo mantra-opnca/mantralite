@@ -1,0 +1,11 @@
+{
+  "schema_version": "mantra.surface-exploration-request/v1alpha1",
+  "anchor": { "kind": "model" },
+  "axes": [
+    { "coordinate": "log_CL", "range": { "kind": "chart_offset_from_anchor", "min": -0.3, "max": 0.3 } }
+  ],
+  "nuisance_treatment": { "kind": "profiled" },
+  "evaluands": [{ "id": "population_nll", "kind": "laplace_continuous_observed_nll" }],
+  "design": { "kind": "tensor_grid", "points_per_axis": 13 },
+  "summaries": [{ "kind": "profile_confidence_set", "evaluand": "population_nll", "level": 0.95 }]
+}

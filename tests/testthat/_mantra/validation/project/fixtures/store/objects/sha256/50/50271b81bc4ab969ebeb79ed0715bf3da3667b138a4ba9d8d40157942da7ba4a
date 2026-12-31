@@ -1,0 +1,23 @@
+{
+  "eta_tolerance": 0.00001,
+  "eta_max_iterations": 200,
+  "eta_optimizer": "damped_newton",
+  "laplace_gradient_backend": "auto",
+  "eta_predictor": "off",
+  "capture_subject_failures": false,
+  "retry_captured_subjects": true,
+  "unidentifiable_eta_policy": "ignore",
+  "identifiability_threshold": 0.01,
+  "generic_ode_solver": {
+    "value_only": "bdf",
+    "first_order": "bdf",
+    "second_order": "auto",
+    "higher_order": "bdf",
+    "tolerances": {
+      "rtol": 1e-8,
+      "atol": 1e-10,
+      "deriv_atol_factor": 100.0
+    }
+  },
+  "occasion_latent_treatment": "production"
+}

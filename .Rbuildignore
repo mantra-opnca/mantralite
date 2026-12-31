@@ -25,3 +25,5 @@
 ^\.covrignore$
 ^tests/testthat/_problems$
 ^\.gitattributes$
+^tests/testthat/_answers$
+^tests/testthat/_mantra$

@@ -17,6 +17,10 @@ run against the installed `mantra` executable through processx. Specified in man
   `_pkgdown.yml`; `just site-check` says when one does not. GitHub Actions builds and deploys it, without
   the executable for now: `just site-public` shows that site. A site built locally is never committed or
   pushed. In an article, a chunk that needs no executable has `eval = TRUE`.
+- A test that needs MANTRA calls `skip_without_cli()`, `fixture_store()` or `mantra_file()`. With no
+  executable it replays the answers in `tests/testthat/_answers/`. `just answers` records them: after
+  `just sync`, and when a test or the package asks MANTRA something new. Never edit `_answers/` or
+  `_mantra/` by hand. Test coverage stays above 90%.
 - CI (`.github/workflows/`) has no executable. What needs one is commented out in `mantra.yaml`.
 - A release: entries under `# mantralite (development version)` in NEWS.md, raise `VERSION`, merge.
   `release.yaml` writes `Version:` and the heading; do not write them by hand. Merging a raised

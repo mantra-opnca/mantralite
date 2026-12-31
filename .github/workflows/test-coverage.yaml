@@ -1,7 +1,8 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 #
-# Without the executable, so code that only a real command reaches is counted as not covered.
+# Without the executable: tests that need it get its recorded answers (tests/testthat/_answers).
+# The package's tarball has none, so R-CMD-check skips those tests.
 # R/commands.R is generated and left out (.covrignore).
 on:
   push:

@@ -1,0 +1,32 @@
+{
+  "schema_version": "mantra.attempt/v1alpha1",
+  "attempt_id": "import-20261017-120000-0002",
+  "analysis_id": "an:2d7f32c9cfb61b4b1346d39d872340ec0fe4178ac5a94c24ca9cb8515317cc23",
+  "fingerprint": "afp1:ed7f33413345e912870add03f6978831b5c52b6ce267a727832638cebd75ca2f",
+  "execution": {
+    "state": "partial",
+    "started_at": "2026-12-27T03:53:21Z",
+    "ended_at": "2026-12-27T03:53:21Z"
+  },
+  "environment": {
+    "os": "macos",
+    "arch": "aarch64",
+    "rustc_version": "rustc 1.98.0",
+    "cli_args": [
+      "./target/release/mantra",
+      "fit",
+      "validation/basic/fixtures/simple_initial.model.json",
+      "validation/basic/fixtures/simple_population.events.json",
+      "--max-iterations",
+      "5",
+      "--overwrite",
+      "--bundle",
+      "validation/run-bundle/golden_bundle_b"
+    ]
+  },
+  "runtime": {},
+  "scientific_status": "partial",
+  "warnings_count": 1,
+  "failures_count": 0,
+  "run_id": "run-run-20261227035321-e175"
+}

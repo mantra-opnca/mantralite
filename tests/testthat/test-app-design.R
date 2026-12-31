@@ -42,13 +42,11 @@ test_that("a decision with no bands is one choice for everyone", {
   expect_identical(request$criteria[[1]]$statistic$metric$target$endpoint, "CP")
 })
 
-design_fixture <- function() {
+design_fixture <- function(env = parent.frame()) {
   skip_on_cran()
-  skip_without_cli()
-  root <- Sys.getenv("MANTRA_ROOT", path.expand("~/mantra"))
-  fixtures <- file.path(root, "validation", "design_criteria")
-  testthat::skip_if_not(dir.exists(fixtures), "needs MANTRA's design fixtures (MANTRA_ROOT)")
-  workspace <- withr::local_tempdir(.local_envir = parent.frame())
+  fixtures <- mantra_file("validation", "design_criteria")
+  skip_without_cli(env)
+  workspace <- withr::local_tempdir(.local_envir = env)
   project <- file.path(workspace, "design")
   mantra_project_init(project, name = "design", progress = FALSE)
   mantra_project_add_model(file.path(fixtures, "fixtures", "oral_combined.model.json"), project, name = "oral", progress = FALSE)

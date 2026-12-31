@@ -1,0 +1,598 @@
+{
+  "capability_requirements": [
+    "pk.generic_ode",
+    "route.iv_bolus",
+    "route.extravascular",
+    "iiv.lognormal",
+    "covariate.time_varying",
+    "model.neural_network"
+  ],
+  "data_bindings": [],
+  "extensions": {},
+  "schema_version": "mantra.model-package/v1alpha5",
+  "scientific_model": {
+    "components": [
+      {
+        "compartments": [
+          "Depot",
+          "Central",
+          "Peripheral"
+        ],
+        "derivatives": [
+          {
+            "arg": {
+              "args": [
+                {
+                  "id": "Ka_i",
+                  "op": "individual"
+                },
+                {
+                  "id": "Depot",
+                  "op": "state"
+                }
+              ],
+              "op": "multiply"
+            },
+            "op": "negate"
+          },
+          {
+            "op": "add",
+            "args": [
+              {
+                "left": {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "id": "Ka_i",
+                          "op": "individual"
+                        },
+                        {
+                          "id": "Depot",
+                          "op": "state"
+                        }
+                      ],
+                      "op": "multiply"
+                    },
+                    {
+                      "args": [
+                        {
+                          "id": "k21_i",
+                          "op": "individual"
+                        },
+                        {
+                          "id": "Peripheral",
+                          "op": "state"
+                        }
+                      ],
+                      "op": "multiply"
+                    }
+                  ],
+                  "op": "add"
+                },
+                "op": "subtract",
+                "right": {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "id": "k10_i",
+                          "op": "individual"
+                        },
+                        {
+                          "id": "k12_i",
+                          "op": "individual"
+                        }
+                      ],
+                      "op": "add"
+                    },
+                    {
+                      "id": "Central",
+                      "op": "state"
+                    }
+                  ],
+                  "op": "multiply"
+                }
+              },
+              {
+                "op": "network",
+                "network": "FLUX",
+                "inputs": [
+                  {
+                    "op": "state",
+                    "id": "Central"
+                  },
+                  {
+                    "op": "covariate",
+                    "id": "RENAL"
+                  }
+                ],
+                "output": "RATE"
+              }
+            ]
+          },
+          {
+            "left": {
+              "args": [
+                {
+                  "id": "k12_i",
+                  "op": "individual"
+                },
+                {
+                  "id": "Central",
+                  "op": "state"
+                }
+              ],
+              "op": "multiply"
+            },
+            "op": "subtract",
+            "right": {
+              "args": [
+                {
+                  "id": "k21_i",
+                  "op": "individual"
+                },
+                {
+                  "id": "Peripheral",
+                  "op": "state"
+                }
+              ],
+              "op": "multiply"
+            }
+          }
+        ],
+        "dosing": {
+          "extravascular": {
+            "compartment": "Depot",
+            "kind": "direct"
+          },
+          "iv": {
+            "compartment": "Central"
+          },
+          "mode": "routes"
+        },
+        "id": "PK",
+        "kind": "generic_ode"
+      }
+    ],
+    "endpoints": [
+      {
+        "component": "PK",
+        "id": "DV",
+        "likelihood": {
+          "kind": "additive_normal",
+          "sigma_add": "SIGMA_ADD"
+        },
+        "prediction": {
+          "compartment": {
+            "id": "Central"
+          }
+        }
+      }
+    ],
+    "id": "neural-hybrid-two-compartment-generic-ode",
+    "individual_parameters": [
+      {
+        "expression": {
+          "args": [
+            {
+              "id": "CL",
+              "op": "fixed"
+            },
+            {
+              "arg": {
+                "id": "ETA_CL",
+                "op": "random_effect"
+              },
+              "op": "exp"
+            }
+          ],
+          "op": "multiply"
+        },
+        "id": "CL_i",
+        "unit": {
+          "symbol": "L/h"
+        }
+      },
+      {
+        "expression": {
+          "id": "V1",
+          "op": "fixed"
+        },
+        "id": "V1_i",
+        "unit": {
+          "symbol": "L"
+        }
+      },
+      {
+        "expression": {
+          "id": "Q",
+          "op": "fixed"
+        },
+        "id": "Q_i",
+        "unit": {
+          "symbol": "L/h"
+        }
+      },
+      {
+        "expression": {
+          "id": "V2",
+          "op": "fixed"
+        },
+        "id": "V2_i",
+        "unit": {
+          "symbol": "L"
+        }
+      },
+      {
+        "expression": {
+          "denominator": {
+            "id": "V1_i",
+            "op": "individual"
+          },
+          "numerator": {
+            "id": "CL_i",
+            "op": "individual"
+          },
+          "op": "divide"
+        },
+        "id": "k10_i",
+        "unit": {
+          "symbol": "1/h"
+        }
+      },
+      {
+        "expression": {
+          "denominator": {
+            "id": "V1_i",
+            "op": "individual"
+          },
+          "numerator": {
+            "id": "Q_i",
+            "op": "individual"
+          },
+          "op": "divide"
+        },
+        "id": "k12_i",
+        "unit": {
+          "symbol": "1/h"
+        }
+      },
+      {
+        "expression": {
+          "denominator": {
+            "id": "V2_i",
+            "op": "individual"
+          },
+          "numerator": {
+            "id": "Q_i",
+            "op": "individual"
+          },
+          "op": "divide"
+        },
+        "id": "k21_i",
+        "unit": {
+          "symbol": "1/h"
+        }
+      },
+      {
+        "expression": {
+          "args": [
+            {
+              "id": "Ka",
+              "op": "fixed"
+            },
+            {
+              "arg": {
+                "id": "ETA_KA",
+                "op": "random_effect"
+              },
+              "op": "exp"
+            }
+          ],
+          "op": "multiply"
+        },
+        "id": "Ka_i",
+        "unit": {
+          "symbol": "1/h"
+        }
+      }
+    ],
+    "networks": [
+      {
+        "id": "FLUX",
+        "initialization": {
+          "digest": "sha256:da6ce74a304a0a22987595f4ad6fddef1f20afb89cd5bf4620b8c073dd71206b",
+          "method": "glorot_uniform",
+          "seed": 23
+        },
+        "inputs": [
+          {
+            "center": 20.0,
+            "id": "A1",
+            "scale": 40.0,
+            "unit": {
+              "symbol": "mg"
+            }
+          },
+          {
+            "center": 60.0,
+            "id": "RENAL",
+            "scale": 30.0,
+            "unit": {
+              "symbol": "mL/min"
+            }
+          }
+        ],
+        "layers": [
+          {
+            "activation": "tanh",
+            "bias": [
+              {
+                "parameter": "FLUX_L1_B0"
+              },
+              {
+                "parameter": "FLUX_L1_B1"
+              },
+              {
+                "parameter": "FLUX_L1_B2"
+              }
+            ],
+            "kind": "dense",
+            "weights": [
+              {
+                "parameter": "FLUX_L1_W0_0"
+              },
+              {
+                "parameter": "FLUX_L1_W0_1"
+              },
+              {
+                "parameter": "FLUX_L1_W1_0"
+              },
+              {
+                "parameter": "FLUX_L1_W1_1"
+              },
+              {
+                "parameter": "FLUX_L1_W2_0"
+              },
+              {
+                "parameter": "FLUX_L1_W2_1"
+              }
+            ],
+            "width": 3
+          },
+          {
+            "activation": "identity",
+            "bias": [
+              {
+                "parameter": "FLUX_L2_B0"
+              }
+            ],
+            "kind": "dense",
+            "weights": [
+              {
+                "parameter": "FLUX_L2_W0_0"
+              },
+              {
+                "parameter": "FLUX_L2_W0_1"
+              },
+              {
+                "parameter": "FLUX_L2_W0_2"
+              }
+            ],
+            "width": 1
+          }
+        ],
+        "outputs": [
+          {
+            "id": "RATE",
+            "offset": 0.0,
+            "scale": 2.0,
+            "transform": "identity",
+            "unit": {
+              "symbol": "mg/h"
+            }
+          }
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "domain": "positive",
+        "id": "CL",
+        "role": "structural",
+        "unit": {
+          "symbol": "L/h"
+        },
+        "value": 4.0
+      },
+      {
+        "domain": "positive",
+        "id": "V1",
+        "role": "structural",
+        "unit": {
+          "symbol": "L"
+        },
+        "value": 20.0
+      },
+      {
+        "domain": "positive",
+        "id": "Q",
+        "role": "structural",
+        "unit": {
+          "symbol": "L/h"
+        },
+        "value": 8.0
+      },
+      {
+        "domain": "positive",
+        "id": "V2",
+        "role": "structural",
+        "unit": {
+          "symbol": "L"
+        },
+        "value": 40.0
+      },
+      {
+        "domain": "positive",
+        "id": "Ka",
+        "role": "structural",
+        "unit": {
+          "symbol": "1/h"
+        },
+        "value": 1.2
+      },
+      {
+        "domain": "nonnegative",
+        "id": "SIGMA_ADD",
+        "role": "residual",
+        "unit": {
+          "symbol": "mg/L"
+        },
+        "value": 0.5
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W0_0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.0769594849168213
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W0_1",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.4640458891358434
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W1_0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.7491581325321344
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W1_1",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": -1.031121186903029
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W2_0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": -0.17280226809278887
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_W2_1",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.4616688139296956
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_B0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.0
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_B1",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.0
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L1_B2",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.0
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L2_W0_0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": -0.7481905564623943
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L2_W0_1",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": -0.29100992750112653
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L2_W0_2",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.498609999545112
+      },
+      {
+        "domain": "real",
+        "id": "FLUX_L2_B0",
+        "role": "structural",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.0
+      }
+    ],
+    "random_effects": [
+      {
+        "covariance": [
+          [
+            0.09,
+            0.0
+          ],
+          [
+            0.0,
+            0.16
+          ]
+        ],
+        "effects": [
+          "ETA_CL",
+          "ETA_KA"
+        ],
+        "id": "IIV"
+      }
+    ],
+    "covariates": [
+      {
+        "id": "RENAL",
+        "imputation": "step_forward"
+      }
+    ]
+  }
+}

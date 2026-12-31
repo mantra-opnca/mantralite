@@ -1,0 +1,55 @@
+{
+  "schema_version": "mantra.model-revision/v1alpha1",
+  "revision_id": "rev:b32feccb90969133cf5db378789d3778f5b38bda9744c15e3227d43a54837c36",
+  "model": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "bf37cfc2e9e6e9ddf20f97ba3b0ed6a7437f84f1036a4c74dd8b27e6a84c2ad8",
+      "size_bytes": 4651
+    },
+    "model_id": "oral-one-compartment",
+    "semantic_hash": "346e1a75b4b82c00aeee3cd4e05b3237e57218dfdd965801848d75c1f246b285",
+    "package_hash": "1c01d3ba76230dac178659556bb87cba5bbee3b6bc8fc31c93609608e148946a",
+    "schema_version": "mantra.model-package/v1alpha5"
+  },
+  "derivation": {
+    "kind": "initialized_from",
+    "attempt": "import-20261017-120000-0001",
+    "base": "rev:1fd4229d113ad22c5955d2f0d3f4187c48c2774f93e0684d21087a498e27a936",
+    "transfer": {
+      "parameters": {
+        "CL": 4.026706850352112,
+        "Ka": 1.051188076372678,
+        "SIGMA_ADD": 0.025758716157939145,
+        "SIGMA_PROP": 0.05158008078160559,
+        "V": 17.930955357967143,
+        "omega(ETA_CL,ETA_CL)": 0.013255841488792655,
+        "omega(ETA_CL,ETA_KA)": 0.002234220128482039,
+        "omega(ETA_CL,ETA_V)": 0.0077378297148916675,
+        "omega(ETA_KA,ETA_KA)": 0.07751544060533076,
+        "omega(ETA_V,ETA_KA)": -0.01037825253295765,
+        "omega(ETA_V,ETA_V)": 0.02053303676471164
+      },
+      "chart": "declared",
+      "unmatched": "keep_declared",
+      "kept_declared": [
+        "Q",
+        "VP"
+      ],
+      "source_status": {
+        "execution": "completed",
+        "scientific_status": "success",
+        "converged": true,
+        "objective": "LaplaceContinuous",
+        "conditional_hessian_flagged": 0,
+        "accepted_unconverged": false
+      }
+    }
+  },
+  "capture": "recorded",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "the selected one-compartment fit's estimates as the two-compartment start"
+}

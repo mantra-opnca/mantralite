@@ -1,0 +1,180 @@
+{
+  "schema_version": "mantra.model-revision/v1alpha1",
+  "revision_id": "rev:1fd4229d113ad22c5955d2f0d3f4187c48c2774f93e0684d21087a498e27a936",
+  "model": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "2d7e8279a352e69b29c850d4caae963f132cfca37d90739a42ab21b22238c292",
+      "size_bytes": 4429
+    },
+    "model_id": "oral-one-compartment",
+    "semantic_hash": "5c0037a1558990fdf9e6eaeaf520d3641c8d32ce7ccb9b80ce7875c060bcbfad",
+    "package_hash": "243beb5be3f68ea63471ea83ce63f6ddec9977a9f283ba231a3a78139a32c81b",
+    "schema_version": "mantra.model-package/v1alpha5"
+  },
+  "derivation": {
+    "kind": "transformed_from",
+    "source": "rev:7f64507299a324c502397aa57f6331c72c17f0629b20df0505107c3e8cc56762",
+    "operations": [
+      {
+        "kind": "add_peripheral",
+        "clearance": {
+          "id": "Q",
+          "value": 2.0,
+          "unit": "L/h",
+          "domain": "positive"
+        },
+        "volume": {
+          "id": "VP",
+          "value": 40.0,
+          "unit": "L",
+          "domain": "positive"
+        }
+      }
+    ],
+    "diff": {
+      "changes": [
+        {
+          "path": "capability_requirements[]",
+          "change": "removed",
+          "before": "pk.one_compartment"
+        },
+        {
+          "path": "capability_requirements[]",
+          "change": "removed",
+          "before": "route.extravascular_first_order"
+        },
+        {
+          "path": "capability_requirements[]",
+          "change": "added",
+          "after": "pk.mammillary_n_compartment"
+        },
+        {
+          "path": "capability_requirements[]",
+          "change": "added",
+          "after": "pk.depot_absorption"
+        },
+        {
+          "path": "scientific_model.components[id=PK].absorption_rate",
+          "change": "removed",
+          "before": "Ka_i"
+        },
+        {
+          "path": "scientific_model.components[id=PK].administration",
+          "change": "removed",
+          "before": "extravascular_first_order"
+        },
+        {
+          "path": "scientific_model.components[id=PK].central_clearance",
+          "change": "added",
+          "after": "CL_i"
+        },
+        {
+          "path": "scientific_model.components[id=PK].central_volume",
+          "change": "added",
+          "after": "V_i"
+        },
+        {
+          "path": "scientific_model.components[id=PK].clearance",
+          "change": "removed",
+          "before": "CL_i"
+        },
+        {
+          "path": "scientific_model.components[id=PK].dosing",
+          "change": "added",
+          "after": {
+            "depots": [
+              {
+                "dose_fraction": null,
+                "dosing": "bolus",
+                "rate_constant": "Ka_i"
+              }
+            ],
+            "mode": "depot"
+          }
+        },
+        {
+          "path": "scientific_model.components[id=PK].kind",
+          "change": "changed",
+          "before": "one_compartment_linear",
+          "after": "mammillary_linear"
+        },
+        {
+          "path": "scientific_model.components[id=PK].peripherals",
+          "change": "added",
+          "after": [
+            {
+              "clearance": "Q_i",
+              "volume": "VP_i"
+            }
+          ]
+        },
+        {
+          "path": "scientific_model.components[id=PK].volume",
+          "change": "removed",
+          "before": "V_i"
+        },
+        {
+          "path": "scientific_model.individual_parameters[id=Q_i]",
+          "change": "added",
+          "after": {
+            "expression": {
+              "id": "Q",
+              "op": "fixed"
+            },
+            "id": "Q_i",
+            "unit": {
+              "symbol": "L/h"
+            }
+          }
+        },
+        {
+          "path": "scientific_model.individual_parameters[id=VP_i]",
+          "change": "added",
+          "after": {
+            "expression": {
+              "id": "VP",
+              "op": "fixed"
+            },
+            "id": "VP_i",
+            "unit": {
+              "symbol": "L"
+            }
+          }
+        },
+        {
+          "path": "scientific_model.parameters[id=Q]",
+          "change": "added",
+          "after": {
+            "domain": "positive",
+            "id": "Q",
+            "role": "structural",
+            "unit": {
+              "symbol": "L/h"
+            },
+            "value": 2.0
+          }
+        },
+        {
+          "path": "scientific_model.parameters[id=VP]",
+          "change": "added",
+          "after": {
+            "domain": "positive",
+            "id": "VP",
+            "role": "structural",
+            "unit": {
+              "symbol": "L"
+            },
+            "value": 40.0
+          }
+        }
+      ]
+    }
+  },
+  "capture": "recorded",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "a peripheral compartment added to the root"
+}

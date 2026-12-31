@@ -1,0 +1,24 @@
+{
+  "schema_version": "mantra.model-revision/v1alpha1",
+  "revision_id": "rev:7f64507299a324c502397aa57f6331c72c17f0629b20df0505107c3e8cc56762",
+  "model": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "ab7ec2e111bb95a647de3333ed6d823407e40b00811280ceb1391dd2caa30a1f",
+      "size_bytes": 1976
+    },
+    "model_id": "oral-one-compartment",
+    "semantic_hash": "0b1283cddfbd40ca7e1e6af1db24ca3fb6d5887995dac9872a9fff8463876285",
+    "package_hash": "a3cb38d3cb186ca4217ef2983b271eadd426f16332654ccd3f00f4ac75ed71ef",
+    "schema_version": "mantra.model-package/v1alpha5"
+  },
+  "derivation": {
+    "kind": "created"
+  },
+  "capture": "recorded",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "a one-compartment oral root"
+}

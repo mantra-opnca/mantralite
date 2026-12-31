@@ -124,6 +124,7 @@ just check           # R CMD check --as-cran, with the executable and with none
 just site            # the pkgdown site, into docs/; `just site-preview` serves it
 just site-public     # the same without the executable, as GitHub Actions deploys it for now
 just screenshots     # the application's screenshots; names take only those, to look at
+just answers         # record what MANTRA answers the tests, which GitHub Actions replays
 just gate            # all the checks
 ```
 

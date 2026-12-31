@@ -1,0 +1,229 @@
+{
+  "capability_requirements": [
+    "iiv.lognormal",
+    "pk.mammillary_n_compartment",
+    "pk.depot_absorption"
+  ],
+  "data_bindings": [],
+  "extensions": {},
+  "schema_version": "mantra.model-package/v1alpha5",
+  "scientific_model": {
+    "components": [
+      {
+        "central_clearance": "CL_i",
+        "central_volume": "V_i",
+        "dosing": {
+          "depots": [
+            {
+              "dose_fraction": null,
+              "dosing": "bolus",
+              "rate_constant": "Ka_i"
+            }
+          ],
+          "mode": "depot"
+        },
+        "id": "PK",
+        "kind": "mammillary_linear",
+        "peripherals": [
+          {
+            "clearance": "Q_i",
+            "volume": "VP_i"
+          }
+        ]
+      }
+    ],
+    "endpoints": [
+      {
+        "component": "PK",
+        "id": "DV",
+        "likelihood": {
+          "kind": "combined_normal",
+          "sigma_add": "SIGMA_ADD",
+          "sigma_prop": "SIGMA_PROP"
+        },
+        "prediction": "central_concentration"
+      }
+    ],
+    "id": "oral-one-compartment",
+    "individual_parameters": [
+      {
+        "expression": {
+          "args": [
+            {
+              "id": "CL",
+              "op": "fixed"
+            },
+            {
+              "arg": {
+                "id": "ETA_CL",
+                "op": "random_effect"
+              },
+              "op": "exp"
+            }
+          ],
+          "op": "multiply"
+        },
+        "id": "CL_i",
+        "unit": {
+          "symbol": "L/h"
+        }
+      },
+      {
+        "expression": {
+          "args": [
+            {
+              "id": "V",
+              "op": "fixed"
+            },
+            {
+              "arg": {
+                "id": "ETA_V",
+                "op": "random_effect"
+              },
+              "op": "exp"
+            }
+          ],
+          "op": "multiply"
+        },
+        "id": "V_i",
+        "unit": {
+          "symbol": "L"
+        }
+      },
+      {
+        "expression": {
+          "args": [
+            {
+              "id": "Ka",
+              "op": "fixed"
+            },
+            {
+              "arg": {
+                "id": "ETA_KA",
+                "op": "random_effect"
+              },
+              "op": "exp"
+            }
+          ],
+          "op": "multiply"
+        },
+        "id": "Ka_i",
+        "unit": {
+          "symbol": "1/h"
+        }
+      },
+      {
+        "expression": {
+          "id": "Q",
+          "op": "fixed"
+        },
+        "id": "Q_i",
+        "unit": {
+          "symbol": "L/h"
+        }
+      },
+      {
+        "expression": {
+          "id": "VP",
+          "op": "fixed"
+        },
+        "id": "VP_i",
+        "unit": {
+          "symbol": "L"
+        }
+      }
+    ],
+    "parameters": [
+      {
+        "domain": "positive",
+        "id": "CL",
+        "role": "structural",
+        "unit": {
+          "symbol": "L/h"
+        },
+        "value": 4.0
+      },
+      {
+        "domain": "positive",
+        "id": "V",
+        "role": "structural",
+        "unit": {
+          "symbol": "L"
+        },
+        "value": 20.0
+      },
+      {
+        "domain": "positive",
+        "id": "Ka",
+        "role": "structural",
+        "unit": {
+          "symbol": "1/h"
+        },
+        "value": 1.2
+      },
+      {
+        "domain": "nonnegative",
+        "id": "SIGMA_ADD",
+        "role": "residual",
+        "unit": {
+          "symbol": "mg/L"
+        },
+        "value": 0.05
+      },
+      {
+        "domain": "nonnegative",
+        "id": "SIGMA_PROP",
+        "role": "residual",
+        "unit": {
+          "symbol": "1"
+        },
+        "value": 0.1
+      },
+      {
+        "domain": "positive",
+        "id": "Q",
+        "role": "structural",
+        "unit": {
+          "symbol": "L/h"
+        },
+        "value": 2.0
+      },
+      {
+        "domain": "positive",
+        "id": "VP",
+        "role": "structural",
+        "unit": {
+          "symbol": "L"
+        },
+        "value": 40.0
+      }
+    ],
+    "random_effects": [
+      {
+        "covariance": [
+          [
+            0.09,
+            0.01,
+            0.0
+          ],
+          [
+            0.01,
+            0.09,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.16
+          ]
+        ],
+        "effects": [
+          "ETA_CL",
+          "ETA_V",
+          "ETA_KA"
+        ],
+        "id": "IIV"
+      }
+    ]
+  }
+}

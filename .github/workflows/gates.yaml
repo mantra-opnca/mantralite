@@ -38,3 +38,7 @@ jobs:
       - name: The application's screenshots are current
         if: always()
         run: Rscript tools/screenshots.R --check
+
+      - name: The recorded answers are those of the pinned MANTRA
+        if: always()
+        run: Rscript tools/record-answers.R --check

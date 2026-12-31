@@ -1,0 +1,946 @@
+{
+  "schema_version": "mantra.comparison/v1alpha1",
+  "comparison_id": "cmp:75f26d00af7abd4874ed3825231bd58773798d181c283ce66ebb59e461ce566d",
+  "reference": "import-20261017-120000-0001",
+  "candidates": [
+    {
+      "attempt_id": "import-20261017-120000-0001",
+      "analysis_id": "an:9ec937df3e8183b1e0a1a57c876801b24975e8678c565380b843da15335e343f",
+      "revision_id": "rev:91b1f57f0be0dfd0785f4ac67fcbe9c4b8b17f400a9f0d0365fba532fc7e4a1b",
+      "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+      "run_id": "run-run-20261227035321-986c",
+      "execution_state": "completed",
+      "scientific_status": "success",
+      "standing": {
+        "kind": "compared"
+      }
+    },
+    {
+      "attempt_id": "import-20261017-120000-0002",
+      "analysis_id": "an:2d7f32c9cfb61b4b1346d39d872340ec0fe4178ac5a94c24ca9cb8515317cc23",
+      "revision_id": "rev:91b1f57f0be0dfd0785f4ac67fcbe9c4b8b17f400a9f0d0365fba532fc7e4a1b",
+      "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+      "run_id": "run-run-20261227035321-e175",
+      "execution_state": "partial",
+      "scientific_status": "partial",
+      "standing": {
+        "kind": "compared"
+      }
+    },
+    {
+      "attempt_id": "import-20261017-120000-0003",
+      "analysis_id": "an:c1463aa094351b64021d0f71afae2a2d1762488df881e4369ac707e61c48eb08",
+      "revision_id": "rev:91b1f57f0be0dfd0785f4ac67fcbe9c4b8b17f400a9f0d0365fba532fc7e4a1b",
+      "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+      "run_id": "run-run-20261001035609",
+      "execution_state": "completed",
+      "scientific_status": "success",
+      "standing": {
+        "kind": "indeterminate",
+        "reason": "command `surface-exploration` is not a fit"
+      }
+    },
+    {
+      "attempt_id": "import-20261017-120000-0004",
+      "analysis_id": "an:174079af33c74ef5ae02e9038a7711f9d070c7c8e1ff415935bda95e35b48045",
+      "revision_id": "rev:c004504f273aeed9fe5927f5c19f6dce5e65400cfc07d4f905937f8ab0189bfa",
+      "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+      "run_id": "run-run-20261227035322-d153",
+      "execution_state": "completed",
+      "scientific_status": "success",
+      "standing": {
+        "kind": "compared"
+      }
+    }
+  ],
+  "counts": {
+    "candidates": 4,
+    "compared": 3,
+    "failed": 0,
+    "indeterminate": 1
+  },
+  "checks": [
+    {
+      "rule": "data_cut",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "sha256:4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf",
+      "candidates": {
+        "import-20261017-120000-0002": "sha256:4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf",
+        "import-20261017-120000-0004": "sha256:4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf"
+      }
+    },
+    {
+      "rule": "effective_observations",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "observed 64, censored 0, aggregate 0, excluded 0, missing 0; subjects 8, with observations 8",
+      "candidates": {
+        "import-20261017-120000-0002": "observed 64, censored 0, aggregate 0, excluded 0, missing 0; subjects 8, with observations 8",
+        "import-20261017-120000-0004": "observed 64, censored 0, aggregate 0, excluded 0, missing 0; subjects 8, with observations 8"
+      }
+    },
+    {
+      "rule": "objective_declaration",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "LaplaceContinuous",
+      "candidates": {
+        "import-20261017-120000-0002": "LaplaceContinuous",
+        "import-20261017-120000-0004": "LaplaceContinuous"
+      }
+    },
+    {
+      "rule": "likelihood_treatment",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "DV: combined_normal 87daa9e9728d4d374558b866625d3fa0cf2473968ce5adf5cbe45e1790fec64e; class normal_family",
+      "candidates": {
+        "import-20261017-120000-0002": "DV: combined_normal 87daa9e9728d4d374558b866625d3fa0cf2473968ce5adf5cbe45e1790fec64e; class normal_family",
+        "import-20261017-120000-0004": "DV: combined_normal 87daa9e9728d4d374558b866625d3fa0cf2473968ce5adf5cbe45e1790fec64e; class normal_family"
+      }
+    },
+    {
+      "rule": "numerical_mode",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "strict",
+      "candidates": {
+        "import-20261017-120000-0002": "strict",
+        "import-20261017-120000-0004": "strict"
+      }
+    },
+    {
+      "rule": "parameter_charts",
+      "gates": [
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "CL: log_positive; Ka: log_positive; SIGMA_ADD: log_positive; SIGMA_PROP: log_positive; V: log_positive; omega_covariance[ETA_KA,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_KA,ETA_V]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_V,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_KA]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_V]: row_major_log_cholesky_to_omega_lower_triangle",
+      "candidates": {
+        "import-20261017-120000-0002": "CL: log_positive; Ka: log_positive; SIGMA_ADD: log_positive; SIGMA_PROP: log_positive; V: log_positive; omega_covariance[ETA_KA,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_KA,ETA_V]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_V,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_KA]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_V]: row_major_log_cholesky_to_omega_lower_triangle",
+        "import-20261017-120000-0004": "CL: log_positive; Ka: log_positive; SIGMA_ADD: log_positive; SIGMA_PROP: log_positive; V: log_positive; omega_covariance[ETA_KA,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_KA,ETA_V]: row_major_log_cholesky_to_omega_lower_triangle; omega_covariance[ETA_V,ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_CL]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_KA]: row_major_log_cholesky_to_omega_lower_triangle; omega_variance[ETA_V]: row_major_log_cholesky_to_omega_lower_triangle"
+      }
+    },
+    {
+      "rule": "uncertainty_definition",
+      "gates": [
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "metric operator full_observed_laplace_hessian; request chart model_declared_product; declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky; spectrum of full observed Laplace Hessian",
+      "candidates": {
+        "import-20261017-120000-0002": "metric operator full_observed_laplace_hessian; request chart model_declared_product; declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky; spectrum of full observed Laplace Hessian",
+        "import-20261017-120000-0004": "metric operator full_observed_laplace_hessian; request chart model_declared_product; declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky; spectrum of full observed Laplace Hessian"
+      }
+    },
+    {
+      "rule": "population_prior",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "none",
+      "candidates": {
+        "import-20261017-120000-0002": "none",
+        "import-20261017-120000-0004": "none"
+      }
+    },
+    {
+      "rule": "group_lasso",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "none",
+      "candidates": {
+        "import-20261017-120000-0002": "none",
+        "import-20261017-120000-0004": "none"
+      }
+    },
+    {
+      "rule": "factor_partition",
+      "gates": [
+        "ranking",
+        "uncertainty"
+      ],
+      "holds": true,
+      "reference": "subjects (8)",
+      "candidates": {
+        "import-20261017-120000-0002": "subjects (8)",
+        "import-20261017-120000-0004": "subjects (8)"
+      }
+    }
+  ],
+  "ranking": {
+    "verdict": "commensurate"
+  },
+  "uncertainty": {
+    "verdict": "commensurate"
+  },
+  "results": [
+    {
+      "attempt_id": "import-20261017-120000-0001",
+      "objective": -32.98432451841073,
+      "objective_name": "LaplaceContinuous",
+      "converged": true,
+      "stopped_at_noise_floor": false,
+      "optimizer": "riemannian_trust_region_product_manifold",
+      "settings": {
+        "marginal_approximation": "LaplaceContinuous",
+        "latent_coordinates": "centered",
+        "fixed_effect_metric": "auto",
+        "max_iterations": 30,
+        "held": false,
+        "numerical_mode": "strict"
+      },
+      "parameters": [
+        {
+          "id": "CL",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 4.026706850352112,
+          "standard_deviation": 0.1678941333310182,
+          "rse_percent": 4.1695146821114335
+        },
+        {
+          "id": "V",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 17.930955357967143,
+          "standard_deviation": 0.9794892410067716,
+          "rse_percent": 5.462560256565257
+        },
+        {
+          "id": "Ka",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 1.051188076372678,
+          "standard_deviation": 0.10842349680473401,
+          "rse_percent": 10.314376584147498
+        },
+        {
+          "id": "SIGMA_ADD",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.025758716157939145,
+          "standard_deviation": 0.006371691391759588,
+          "rse_percent": 24.736059641682708
+        },
+        {
+          "id": "SIGMA_PROP",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.05158008078160559,
+          "standard_deviation": 0.007086873395461038,
+          "rse_percent": 13.739554665428804
+        },
+        {
+          "id": "omega_variance[ETA_CL]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.013255841488792655,
+          "standard_deviation": 0.006944890490061137,
+          "rse_percent": 52.391170307315434
+        },
+        {
+          "id": "omega_covariance[ETA_V,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.0077378297148916675,
+          "standard_deviation": 0.007132615533884928
+        },
+        {
+          "id": "omega_variance[ETA_V]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.02053303676471164,
+          "standard_deviation": 0.012025661436140575,
+          "rse_percent": 58.56737887309511
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.002234220128482039,
+          "standard_deviation": 0.01218370788473436
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_V]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": -0.01037825253295765,
+          "standard_deviation": 0.016089097520104387
+        },
+        {
+          "id": "omega_variance[ETA_KA]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.07751544060533076,
+          "standard_deviation": 0.04259529237270446,
+          "rse_percent": 54.95071954706165
+        }
+      ],
+      "spectrum": {
+        "operator": "full observed Laplace Hessian",
+        "chart": "declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky",
+        "eigenvalues": [
+          5.984849840018455,
+          6.047753051307805,
+          7.554365969885154,
+          10.567418414318853,
+          12.063214437381353,
+          16.686071540077197,
+          19.404953606997726,
+          55.46098463070266,
+          93.3723029381758,
+          282.7564831549207,
+          914.5348381460266
+        ],
+        "rank_tolerance": 9.145348381460266e-8,
+        "numerical_rank": 11,
+        "outcome": "positive_definite",
+        "qualified": true
+      },
+      "subjects": [
+        {
+          "subject": "simple-01",
+          "term": -6.094141663378487,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-02",
+          "term": -6.057569474375221,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-03",
+          "term": -0.02846191806085896,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-04",
+          "term": -3.6360417983887845,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-05",
+          "term": -3.8969764058351486,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-06",
+          "term": -5.656459888671874,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-07",
+          "term": -4.721901238923705,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-08",
+          "term": -2.892772130776652,
+          "status": {
+            "kind": "evaluated"
+          }
+        }
+      ]
+    },
+    {
+      "attempt_id": "import-20261017-120000-0002",
+      "objective": -32.98410344860631,
+      "objective_name": "LaplaceContinuous",
+      "converged": false,
+      "stopped_at_noise_floor": false,
+      "optimizer": "riemannian_trust_region_product_manifold",
+      "settings": {
+        "marginal_approximation": "LaplaceContinuous",
+        "latent_coordinates": "centered",
+        "fixed_effect_metric": "auto",
+        "max_iterations": 5,
+        "held": false,
+        "numerical_mode": "strict"
+      },
+      "parameters": [
+        {
+          "id": "CL",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 4.026500698102213,
+          "standard_deviation": 0.16735019601193138,
+          "rse_percent": 4.156219222582218
+        },
+        {
+          "id": "V",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 17.924073792907688,
+          "standard_deviation": 0.977873946000041,
+          "rse_percent": 5.455645615490449
+        },
+        {
+          "id": "Ka",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 1.0512503397886663,
+          "standard_deviation": 0.10836594609908701,
+          "rse_percent": 10.308291184083888
+        },
+        {
+          "id": "SIGMA_ADD",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.02575587193671207,
+          "standard_deviation": 0.006370884582344438,
+          "rse_percent": 24.735658718909324
+        },
+        {
+          "id": "SIGMA_PROP",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.051575329035719375,
+          "standard_deviation": 0.007085911200236468,
+          "rse_percent": 13.738954908710326
+        },
+        {
+          "id": "omega_variance[ETA_CL]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.013167662466070854,
+          "standard_deviation": 0.006881081624216941,
+          "rse_percent": 52.25742717773515
+        },
+        {
+          "id": "omega_covariance[ETA_V,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.007678132833236822,
+          "standard_deviation": 0.007075408081583693
+        },
+        {
+          "id": "omega_variance[ETA_V]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.020473210381766343,
+          "standard_deviation": 0.011977746120061803,
+          "rse_percent": 58.50448413664185
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.0023827450872671405,
+          "standard_deviation": 0.012109251194994558
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_V]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": -0.010280193576279123,
+          "standard_deviation": 0.01604044645747863
+        },
+        {
+          "id": "omega_variance[ETA_KA]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.07740396572611791,
+          "standard_deviation": 0.04253113675674587,
+          "rse_percent": 54.946973785859754
+        }
+      ],
+      "spectrum": {
+        "operator": "full observed Laplace Hessian",
+        "chart": "declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky",
+        "eigenvalues": [
+          6.000159356660019,
+          6.08005199766209,
+          7.562886976924972,
+          10.569387693391706,
+          12.092151435899673,
+          16.694320932654314,
+          19.53438091879385,
+          55.46838057120203,
+          93.50462349753842,
+          283.7505528403453,
+          918.8216952743511
+        ],
+        "rank_tolerance": 9.188216952743511e-8,
+        "numerical_rank": 11,
+        "outcome": "positive_definite",
+        "qualified": false
+      },
+      "subjects": [
+        {
+          "subject": "simple-01",
+          "term": -6.0915353998456965,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-02",
+          "term": -6.060023136685409,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-03",
+          "term": -0.024919673766804262,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-04",
+          "term": -3.6391240447495607,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-05",
+          "term": -3.8978403409031634,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-06",
+          "term": -5.660219914712604,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-07",
+          "term": -4.7144603777659935,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-08",
+          "term": -2.8959805601770774,
+          "status": {
+            "kind": "evaluated"
+          }
+        }
+      ]
+    },
+    {
+      "attempt_id": "import-20261017-120000-0004",
+      "objective": -32.984324519140564,
+      "objective_name": "LaplaceContinuous",
+      "converged": true,
+      "stopped_at_noise_floor": false,
+      "optimizer": "riemannian_trust_region_product_manifold",
+      "settings": {
+        "marginal_approximation": "LaplaceContinuous",
+        "latent_coordinates": "centered",
+        "fixed_effect_metric": "auto",
+        "max_iterations": 30,
+        "held": false,
+        "numerical_mode": "strict"
+      },
+      "parameters": [
+        {
+          "id": "CL",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 4.02670684916015,
+          "standard_deviation": 0.16789413409828244,
+          "rse_percent": 4.169514702400054
+        },
+        {
+          "id": "V",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 17.930955353412873,
+          "standard_deviation": 0.9794892418877419,
+          "rse_percent": 5.462560262865813
+        },
+        {
+          "id": "Ka",
+          "kind": "fixed_positive",
+          "chart": "log_positive",
+          "estimate": 1.051188077439405,
+          "standard_deviation": 0.10842349665685591,
+          "rse_percent": 10.31437655961294
+        },
+        {
+          "id": "SIGMA_ADD",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.02575871616015006,
+          "standard_deviation": 0.006371691392052338,
+          "rse_percent": 24.736059640696077
+        },
+        {
+          "id": "SIGMA_PROP",
+          "kind": "residual_scale",
+          "chart": "log_positive",
+          "estimate": 0.05158008079260236,
+          "standard_deviation": 0.007086873397932999,
+          "rse_percent": 13.739554667292033
+        },
+        {
+          "id": "omega_variance[ETA_CL]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.013255841624083203,
+          "standard_deviation": 0.006944890589455283,
+          "rse_percent": 52.39117052241942
+        },
+        {
+          "id": "omega_covariance[ETA_V,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.00773782981027602,
+          "standard_deviation": 0.007132615619760312
+        },
+        {
+          "id": "omega_variance[ETA_V]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.02053303682430632,
+          "standard_deviation": 0.012025661490984977,
+          "rse_percent": 58.56737897021351
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_CL]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.0022342200021222267,
+          "standard_deviation": 0.01218370796811906
+        },
+        {
+          "id": "omega_covariance[ETA_KA,ETA_V]",
+          "kind": "omega_covariance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": -0.010378252551737013,
+          "standard_deviation": 0.016089097523623103
+        },
+        {
+          "id": "omega_variance[ETA_KA]",
+          "kind": "omega_variance",
+          "chart": "row_major_log_cholesky_to_omega_lower_triangle",
+          "estimate": 0.07751544021146636,
+          "standard_deviation": 0.042595292062750784,
+          "rse_percent": 54.95071942641169
+        }
+      ],
+      "spectrum": {
+        "operator": "full observed Laplace Hessian",
+        "chart": "declared fixed-effect domains; declared residual domains; Omega row-major log-Cholesky",
+        "eigenvalues": [
+          5.984849795159928,
+          6.047753015756402,
+          7.554365922088819,
+          10.567418424094173,
+          12.063214465982696,
+          16.686071532804398,
+          19.4049534548064,
+          55.46098461869702,
+          93.37230336355267,
+          282.75648164513575,
+          914.5348334685685
+        ],
+        "rank_tolerance": 9.145348334685685e-8,
+        "numerical_rank": 11,
+        "outcome": "positive_definite",
+        "qualified": true
+      },
+      "subjects": [
+        {
+          "subject": "simple-01",
+          "term": -6.094141660746995,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-02",
+          "term": -6.057569459279463,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-03",
+          "term": -0.028461923803799305,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-04",
+          "term": -3.6360417987230504,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-05",
+          "term": -3.8969764023095244,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-06",
+          "term": -5.656459886618244,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-07",
+          "term": -4.721901247390965,
+          "status": {
+            "kind": "evaluated"
+          }
+        },
+        {
+          "subject": "simple-08",
+          "term": -2.892772140268519,
+          "status": {
+            "kind": "evaluated"
+          }
+        }
+      ]
+    }
+  ],
+  "subject_differences": {
+    "objective_name": "LaplaceContinuous",
+    "rows": [
+      {
+        "subject": "simple-01",
+        "reference_term": -6.094141663378487,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -6.0915353998456965,
+            "difference": 0.002606263532790365,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -6.094141660746995,
+            "difference": 2.6314914691738522e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-02",
+        "reference_term": -6.057569474375221,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -6.060023136685409,
+            "difference": -0.002453662310188065,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -6.057569459279463,
+            "difference": 1.5095757532890275e-8,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-03",
+        "reference_term": -0.02846191806085896,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -0.024919673766804262,
+            "difference": 0.003542244294054697,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -0.028461923803799305,
+            "difference": -5.742940345498937e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-04",
+        "reference_term": -3.6360417983887845,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -3.6391240447495607,
+            "difference": -0.003082246360776253,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -3.6360417987230504,
+            "difference": -3.3426594825414213e-10,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-05",
+        "reference_term": -3.8969764058351486,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -3.8978403409031634,
+            "difference": -0.0008639350680148539,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -3.8969764023095244,
+            "difference": 3.525624236999647e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-06",
+        "reference_term": -5.656459888671874,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -5.660219914712604,
+            "difference": -0.0037600260407302244,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -5.656459886618244,
+            "difference": 2.053630154819075e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-07",
+        "reference_term": -4.721901238923705,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -4.7144603777659935,
+            "difference": 0.007440861157711254,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -4.721901247390965,
+            "difference": -8.467260670386167e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      },
+      {
+        "subject": "simple-08",
+        "reference_term": -2.892772130776652,
+        "reference_status": {
+          "kind": "evaluated"
+        },
+        "candidates": {
+          "import-20261017-120000-0002": {
+            "term": -2.8959805601770774,
+            "difference": -0.0032084294004253167,
+            "status": {
+              "kind": "evaluated"
+            }
+          },
+          "import-20261017-120000-0004": {
+            "term": -2.892772140268519,
+            "difference": -9.49186684806591e-9,
+            "status": {
+              "kind": "evaluated"
+            }
+          }
+        }
+      }
+    ],
+    "totals": {
+      "subjects": 8,
+      "compared": 8,
+      "failed_in_any": 0,
+      "without_observations": 0
+    }
+  },
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "the converged fit against the one stopped at five iterations and the one started at the truth values"
+}

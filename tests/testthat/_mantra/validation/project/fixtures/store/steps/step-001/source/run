@@ -1,0 +1,3 @@
+#!/bin/sh
+# Submit this step to its project: a copy of this directory is new work.
+exec mantra project submit --step "$(dirname "$0")" "$@"

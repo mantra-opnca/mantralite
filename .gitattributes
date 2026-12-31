@@ -1,2 +1,5 @@
 # The files shipped as examples are compared byte for byte, on Windows too.
 * text=auto eol=lf
+# MANTRA's test files and recorded answers are read as the bytes they are.
+tests/testthat/_mantra/** -text linguist-generated
+tests/testthat/_answers/** -text linguist-generated
