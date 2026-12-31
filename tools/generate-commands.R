@@ -475,8 +475,6 @@ draft_edits <- paste("document", c(
 returns <- function(entry) {
   name <- function_name(entry$name)
   kind <- if (is.null(entry$result)) "report" else entry$result
-  # As in R/invoke.R: the catalog calls `update-check` a report and it prints text.
-  if (identical(entry$name, "update-check")) kind <- "text"
   if (entry$name %in% draft_edits) {
     return(sprintf("The draft, a `mantra_document` that is also of class `%s`.", name))
   }

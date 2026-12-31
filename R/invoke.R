@@ -51,8 +51,6 @@ command_arguments <- function(command) command_entry(command)$arguments
 # given with `--output` (`plot render`'s image) and prints its record; `artifact`, a stored file's
 # exact bytes, which are JSON or not.
 command_result_kind <- function(command) {
-  # The catalog calls `update-check` a report. It prints text unless `--format json` is asked for.
-  if (identical(command, "update-check")) return("text")
   kind <- command_entry(command)$result
   if (is.null(kind)) "report" else kind
 }
