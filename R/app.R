@@ -309,7 +309,7 @@ app_launch <- function(environment) {
   root <- find.package("mantralite")
   expression <- paste0(
     "if (requireNamespace('mantralite', quietly = TRUE)) { library(mantralite) } ",
-    "else { pkgload::load_all(", shQuote(root), ", quiet = TRUE) }; ",
+    "else { pkgload::load_all(", quote_path(root), ", quiet = TRUE) }; ",
     "mantralite:::app_serve()"
   )
   processx::process$new(

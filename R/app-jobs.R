@@ -22,11 +22,15 @@ app_job_worker <- function(path) {
   invisible(outcome)
 }
 
+# A path as an R string for another R process's `-e`: with forward slashes and in single quotes,
+# which reach R as they are on Windows too.
+quote_path <- function(path) encodeString(normalizePath(path, winslash = "/", mustWork = FALSE), quote = "'")
+
 app_job_launch <- function(spec_path) {
   expression <- paste0(
     "if (requireNamespace('mantralite', quietly = TRUE)) { library(mantralite) } ",
-    "else { pkgload::load_all(", shQuote(find.package("mantralite")), ", quiet = TRUE) }; ",
-    "mantralite:::app_job_worker(", shQuote(spec_path), ")"
+    "else { pkgload::load_all(", quote_path(find.package("mantralite")), ", quiet = TRUE) }; ",
+    "mantralite:::app_job_worker(", quote_path(spec_path), ")"
   )
   processx::process$new(
     file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", expression),

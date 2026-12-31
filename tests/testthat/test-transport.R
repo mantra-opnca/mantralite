@@ -124,11 +124,17 @@ test_that("a callback that fails stops receiving, and the command goes on", {
 
 test_that("a status line still being written is left for the next look", {
   path <- withr::local_tempfile()
-  cat("one\ntwo\nthr", file = path)
+  # As bytes: a text connection writes other line ends on Windows.
+  append <- function(text) {
+    connection <- file(path, "ab")
+    writeBin(charToRaw(text), connection)
+    close(connection)
+  }
+  append("one\ntwo\nthr")
   first <- mantralite:::read_new_lines(path, 0)
   expect_identical(first, list(lines = c("one", "two"), offset = 8))
   expect_identical(mantralite:::read_new_lines(path, 8)$lines, character())
   expect_identical(mantralite:::read_new_lines(tempfile(), 0)$lines, character())
-  cat("ee\n", file = path, append = TRUE)
+  append("ee\n")
   expect_identical(mantralite:::read_new_lines(path, 8)$lines, "three")
 })
