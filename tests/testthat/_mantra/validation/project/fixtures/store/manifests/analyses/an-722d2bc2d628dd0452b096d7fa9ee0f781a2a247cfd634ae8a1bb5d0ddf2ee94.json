@@ -1,8 +1,8 @@
 {
   "schema_version": "mantra.analysis/v1alpha1",
-  "analysis_id": "an:174079af33c74ef5ae02e9038a7711f9d070c7c8e1ff415935bda95e35b48045",
+  "analysis_id": "an:722d2bc2d628dd0452b096d7fa9ee0f781a2a247cfd634ae8a1bb5d0ddf2ee94",
   "command": "fit",
-  "model": "rev:c004504f273aeed9fe5927f5c19f6dce5e65400cfc07d4f905937f8ab0189bfa",
+  "model": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
   "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
   "requests": {
     "configuration": {
@@ -28,10 +28,10 @@
     "size_bytes": 591
   },
   "arguments": {
-    "bundle": "validation/run-bundle/golden_bundle_c",
+    "bundle": "validation/run-bundle/golden_bundle",
     "max_iterations": 30,
     "overwrite": true
   },
-  "fingerprint": "afp1:ee4ae65a5dab41586b59f009077544cb3ceb544be2299b6fa2d786260529e617",
+  "fingerprint": "afp1:4ebf2c6243bc90841a21ffc6f61d91c75003ab181e7534d090db44df59a4d6de",
   "engine_version": "0.1.0"
 }

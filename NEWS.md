@@ -4,7 +4,11 @@
   and shrinkage. Older standalone reports keep their literal names where the model is
   needed. Supply it with `mantra_parameters(report, model = fit$model)` or open the
   report and model together in `mantra_app()`.
-* Posterior trace settings offer the coordinates recorded by the sampler.
+* The application's posterior traces name each coordinate by the parameter or random effect it
+  moves, read from `mantra model coordinates`, and draw a prior's hyperparameters by name. MANTRA
+  no longer takes the sampler's labels, so no trace could be drawn.
+* New functions: `mantra_model_coordinates()` lists what a fit would estimate, and
+  `mantra_update_check()` asks whether a newer MANTRA release exists.
 
 * New functions: `mantra_geometric_residuals()` computes the shortest-distance residuals of one
   endpoint, and `mantra_model_add_iov_lumped()` adds lumped occasion effects on an individual

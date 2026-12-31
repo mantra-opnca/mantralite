@@ -1,12 +1,12 @@
 {
   "schema_version": "mantra.run-record/v1alpha1",
-  "run_id": "run-run-20261227035321-e175",
-  "attempt_id": "import-20261017-120000-0002",
-  "bundle_id": "run-20261227035321-e175",
-  "created_at": "2026-12-27T03:53:21Z",
+  "run_id": "run-run-20261231105708-452c",
+  "attempt_id": "import-20261017-120000-0004",
+  "bundle_id": "run-20261231105708-452c",
+  "created_at": "2026-12-31T10:57:08Z",
   "engine_version": "0.1.0",
   "command": "fit",
-  "status": "partial",
+  "status": "success",
   "environment": {
     "os": "macos",
     "arch": "aarch64",
@@ -14,24 +14,24 @@
     "cli_args": [
       "./target/release/mantra",
       "fit",
-      "validation/basic/fixtures/simple_initial.model.json",
+      "validation/basic/fixtures/simple_truth.model.json",
       "validation/basic/fixtures/simple_population.events.json",
       "--max-iterations",
-      "5",
+      "30",
       "--overwrite",
       "--bundle",
-      "validation/run-bundle/golden_bundle_b"
+      "validation/run-bundle/golden_bundle_c"
     ]
   },
   "model": {
     "path": "model/package.json",
     "digest": {
       "algorithm": "sha256",
-      "hex": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
-      "size_bytes": 3536
+      "hex": "c75aaa3d5dbdd8a9f62bff42f1ff2727e6e40055f216dd4098981963eab70a9a",
+      "size_bytes": 3528
     },
-    "model_id": "simple-population-initial",
-    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9"
+    "model_id": "simple-population-truth",
+    "semantic_hash": "a8a98fc26dd75230757c06c85771e1fece269bbd5db185cda3f186ec44b27483"
   },
   "events": {
     "path": "events.json",
@@ -58,8 +58,8 @@
       "kind": "fit_estimates",
       "digest": {
         "algorithm": "sha256",
-        "hex": "a12aec22e6bb290a31d5d01c84731970dac60b8fb97edb31ad024cb63ed7008b",
-        "size_bytes": 210351
+        "hex": "c2bb37dace56a0a008239cc4c52f2c930df5af31d4b3cce90d918d2220ada8ee",
+        "size_bytes": 221660
       }
     },
     {
@@ -68,8 +68,8 @@
       "kind": "fit_configuration",
       "digest": {
         "algorithm": "sha256",
-        "hex": "c9ebdd4c7aecdc69376f1b2ed75e8c66ef9caf547466776dbb02d3390c3cfc44",
-        "size_bytes": 214
+        "hex": "f5eff1f0d56802b66a02071bc7a76c4c0bab8a0f53cd0010876902b14fc479d9",
+        "size_bytes": 215
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind": "population_evaluation",
       "digest": {
         "algorithm": "sha256",
-        "hex": "0f9d675d592a61f030103e4098f7ae7658ad67b104d96c388901d63d2f859a99",
-        "size_bytes": 35017
+        "hex": "2ae6525744918fd159b670b2f1f54a82a99e49fcda0de9c783ea74521d2963fb",
+        "size_bytes": 35038
       }
     },
     {
@@ -88,8 +88,8 @@
       "kind": "population_diagnostics",
       "digest": {
         "algorithm": "sha256",
-        "hex": "2cb42554ad7b08c3c3aa7319d024645962268e3b7abcf10a4b4437be23d06ca3",
-        "size_bytes": 50534
+        "hex": "e3efb0a6b67bd8f0b1a8f7695fa515015cc235cc85be4eb993a2f2b1b9756306",
+        "size_bytes": 50785
       }
     },
     {
@@ -108,11 +108,11 @@
       "kind": "parameter_uncertainty_report",
       "digest": {
         "algorithm": "sha256",
-        "hex": "0e0912f77850c8237e1539d9ffa8141cfec1809591fef955fb339a14084868fb",
-        "size_bytes": 58343
+        "hex": "b12f86d35d9ef305618253e29b61518da1b13a04b6c920d8c5ac8ddfce7c1978",
+        "size_bytes": 58096
       }
     }
   ],
-  "warnings_count": 1,
+  "warnings_count": 0,
   "failures_count": 0
 }

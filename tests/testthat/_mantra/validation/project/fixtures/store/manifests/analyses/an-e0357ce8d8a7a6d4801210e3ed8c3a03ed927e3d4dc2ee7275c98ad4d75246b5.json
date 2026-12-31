@@ -1,8 +1,8 @@
 {
   "schema_version": "mantra.analysis/v1alpha1",
-  "analysis_id": "an:c1463aa094351b64021d0f71afae2a2d1762488df881e4369ac707e61c48eb08",
+  "analysis_id": "an:e0357ce8d8a7a6d4801210e3ed8c3a03ed927e3d4dc2ee7275c98ad4d75246b5",
   "command": "surface-exploration",
-  "model": "rev:91b1f57f0be0dfd0785f4ac67fcbe9c4b8b17f400a9f0d0365fba532fc7e4a1b",
+  "model": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
   "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
   "requests": {
     "request": {

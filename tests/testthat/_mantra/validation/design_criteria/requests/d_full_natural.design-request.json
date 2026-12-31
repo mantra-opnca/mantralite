@@ -1,5 +1,5 @@
 {
- "schema_version": "mantra.experimental-design-request/v1alpha2",
+ "schema_version": "mantra.experimental-design-request/v1alpha3",
  "information": {
   "operator": {
    "kind": "first_order_fisher_rao",
@@ -8,47 +8,89 @@
   "local_point": {
    "coordinates": [
     {
-     "label": "log_CL",
+     "target": {
+      "kind": "parameter",
+      "id": "CL"
+     },
      "natural_value": 4.0
     },
     {
-     "label": "log_V",
+     "target": {
+      "kind": "parameter",
+      "id": "V"
+     },
      "natural_value": 20.0
     },
     {
-     "label": "log_Ka",
+     "target": {
+      "kind": "parameter",
+      "id": "Ka"
+     },
      "natural_value": 1.2
     },
     {
-     "label": "log_SIGMA_ADD",
+     "target": {
+      "kind": "parameter",
+      "id": "SIGMA_ADD"
+     },
      "natural_value": 0.1
     },
     {
-     "label": "log_SIGMA_PROP",
+     "target": {
+      "kind": "parameter",
+      "id": "SIGMA_PROP"
+     },
      "natural_value": 0.15
     },
     {
-     "label": "omega_log_cholesky_0_0",
+     "target": {
+      "kind": "variance",
+      "effect": "ETA_CL"
+     },
      "natural_value": 0.09
     },
     {
-     "label": "omega_log_cholesky_1_0",
+     "target": {
+      "kind": "covariance",
+      "effects": [
+       "ETA_V",
+       "ETA_CL"
+      ]
+     },
      "natural_value": 0.03
     },
     {
-     "label": "omega_log_cholesky_1_1",
+     "target": {
+      "kind": "variance",
+      "effect": "ETA_V"
+     },
      "natural_value": 0.04
     },
     {
-     "label": "omega_log_cholesky_2_0",
+     "target": {
+      "kind": "covariance",
+      "effects": [
+       "ETA_KA",
+       "ETA_CL"
+      ]
+     },
      "natural_value": 0.0
     },
     {
-     "label": "omega_log_cholesky_2_1",
+     "target": {
+      "kind": "covariance",
+      "effects": [
+       "ETA_KA",
+       "ETA_V"
+      ]
+     },
      "natural_value": 0.0
     },
     {
-     "label": "omega_log_cholesky_2_2",
+     "target": {
+      "kind": "variance",
+      "effect": "ETA_KA"
+     },
      "natural_value": 0.25
     }
    ]

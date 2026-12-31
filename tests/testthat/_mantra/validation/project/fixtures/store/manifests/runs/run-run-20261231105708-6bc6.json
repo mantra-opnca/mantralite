@@ -1,9 +1,9 @@
 {
   "schema_version": "mantra.run-record/v1alpha1",
-  "run_id": "run-run-20261227035322-d153",
-  "attempt_id": "import-20261017-120000-0004",
-  "bundle_id": "run-20261227035322-d153",
-  "created_at": "2026-12-27T03:53:22Z",
+  "run_id": "run-run-20261231105708-6bc6",
+  "attempt_id": "import-20261017-120000-0001",
+  "bundle_id": "run-20261231105708-6bc6",
+  "created_at": "2026-12-31T10:57:08Z",
   "engine_version": "0.1.0",
   "command": "fit",
   "status": "success",
@@ -14,24 +14,24 @@
     "cli_args": [
       "./target/release/mantra",
       "fit",
-      "validation/basic/fixtures/simple_truth.model.json",
+      "validation/basic/fixtures/simple_initial.model.json",
       "validation/basic/fixtures/simple_population.events.json",
       "--max-iterations",
       "30",
       "--overwrite",
       "--bundle",
-      "validation/run-bundle/golden_bundle_c"
+      "validation/run-bundle/golden_bundle"
     ]
   },
   "model": {
     "path": "model/package.json",
     "digest": {
       "algorithm": "sha256",
-      "hex": "c75aaa3d5dbdd8a9f62bff42f1ff2727e6e40055f216dd4098981963eab70a9a",
-      "size_bytes": 3528
+      "hex": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
+      "size_bytes": 3536
     },
-    "model_id": "simple-population-truth",
-    "semantic_hash": "a8a98fc26dd75230757c06c85771e1fece269bbd5db185cda3f186ec44b27483"
+    "model_id": "simple-population-initial",
+    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9"
   },
   "events": {
     "path": "events.json",
@@ -58,8 +58,8 @@
       "kind": "fit_estimates",
       "digest": {
         "algorithm": "sha256",
-        "hex": "6fba3ea74a2babaeddc040a3c665a573f04bce9d5898ecc97863740a6d9d4319",
-        "size_bytes": 221400
+        "hex": "272028a9180b5c114c043423c96fb180283a1bb986bca960890b170429713808",
+        "size_bytes": 217920
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind": "population_evaluation",
       "digest": {
         "algorithm": "sha256",
-        "hex": "2ae6525744918fd159b670b2f1f54a82a99e49fcda0de9c783ea74521d2963fb",
-        "size_bytes": 35038
+        "hex": "fdb0fe3853ac1302a53cc3bdce9dc713450126f6484e624e2408f9efc24d8b4e",
+        "size_bytes": 35021
       }
     },
     {
@@ -88,8 +88,8 @@
       "kind": "population_diagnostics",
       "digest": {
         "algorithm": "sha256",
-        "hex": "d439bf33eccf7939ee9f583a536be136156a1e3fb958ee72e9d8f4eed2d1780b",
-        "size_bytes": 50537
+        "hex": "0710f4173198ded6e08ceb7c3e19d01f83cde31f7845ab3b6e494fc51ab492d2",
+        "size_bytes": 50762
       }
     },
     {
@@ -108,8 +108,8 @@
       "kind": "parameter_uncertainty_report",
       "digest": {
         "algorithm": "sha256",
-        "hex": "b12f86d35d9ef305618253e29b61518da1b13a04b6c920d8c5ac8ddfce7c1978",
-        "size_bytes": 58096
+        "hex": "f0df76ff7dff5485516f9ce594ca9a28e34c1f8f4d0574e9c24a28b48ce2876c",
+        "size_bytes": 58048
       }
     }
   ],

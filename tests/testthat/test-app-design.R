@@ -102,5 +102,5 @@ test_that("a sampling design is a run submitted with its request, and its report
   expect_equal(vapply(samples, function(sample) sample$baseline, 0), c(0.5, 2, 6, 12))
   expect_true(design$selected$value >= design$baseline$value)
   expect_lte(design$efficiency, 1)
-  expect_identical(jsonlite::fromJSON(design$request_text)$schema_version, "mantra.experimental-design-request/v1alpha2")
+  expect_identical(jsonlite::fromJSON(design$request_text)$schema_version, "mantra.experimental-design-request/v1alpha3")
 })

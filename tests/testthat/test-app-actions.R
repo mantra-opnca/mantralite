@@ -591,19 +591,18 @@ test_that("the settings of a figure have the builders' newer options", {
   expect_true("values" %in% ids("simulation"))
 })
 
-test_that("a posterior trace keeps each target whole even when labels coincide", {
-  targets <- list(list(kind = "parameter", id = "CL"), list(kind = "parameter", id = "log_CL"),
+test_that("a posterior trace names each coordinate by its target and a hyperparameter by name", {
+  targets <- list(list(kind = "parameter", id = "CL"), list(kind = "variance", effect = "ETA_V"),
     list(kind = "covariance_factor", effects = list("other", "ETA_V")))
-  sample <- list(parameters = list("log_CL", "log_CL", "a"),
-    coordinates = lapply(targets, function(target) list(target = target)),
-    auxiliary = list(list(name = "extra")))
-  choices <- app_sample_coordinates(sample)
-  expect_identical(choices$labels, c("Parameter CL", "Parameter log_CL", "Factor entry for other, ETA_V", "extra"))
-  expect_identical(choices$values[4], "extra")
-  plots <- app_posterior_plotset("sample", choices$values)$plots
+  sample <- list(parameters = list("a", "b", "c"), auxiliary = list(list(name = "ln tau")))
+  choices <- app_sample_coordinates(sample, targets)
+  expect_identical(choices$labels, c("Parameter CL", "Variance of ETA_V", "Factor entry for other, ETA_V", "ln tau"))
+  plots <- app_posterior_plotset("sample", choices$values, choices$labels)$plots
+  expect_identical(vapply(plots, function(plot) plot$arguments[[2]], ""),
+    c("--coordinate", "--coordinate", "--coordinate", "--hyperparameter"))
   expect_identical(lapply(plots[1:3], function(plot) {
     jsonlite::fromJSON(plot$arguments[[3]], simplifyVector = FALSE)
   }), targets)
-  sample$coordinates <- NULL
-  expect_identical(refusal_code(app_sample_coordinates(sample)), "AMBIGUOUS_COORDINATE")
+  expect_identical(plots[[4]]$arguments[[3]], "ln tau")
+  expect_identical(refusal_code(app_sample_coordinates(sample, targets[1:2])), "UNMATCHED_COORDINATE")
 })
