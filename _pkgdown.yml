@@ -186,4 +186,4 @@ reference:
 
   - title: Running commands
     desc: The functions that build and run a command, and the solver and progress settings.
-    contents: [mantra_run, mantra_read_result, mantra_solver, mantra_progress, mantra_commands, mantra_command_spec, mantra_cli_help, mantra_references, as.data.frame.mantra_result, as.character.mantra_result]
+    contents: [mantra_run, mantra_read_result, mantra_solver, mantra_progress, mantra_commands, mantra_command_spec, mantra_cli_help, mantra_references, mantra_update_check, as.data.frame.mantra_result, as.character.mantra_result]

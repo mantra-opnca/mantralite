@@ -10,6 +10,8 @@ source("_common.R")
 mantralite requires the `mantra` executable, which is a separate download and is not included in the R package. Without the executable, saved
 reports can be read and formatted, but models cannot be fitted or simulated.
 
+**MANTRA is still under development. Installation is not recommended.**
+
 ## The R package
 
 ``` r
@@ -26,10 +28,17 @@ install.packages(c("plumber2", "httpuv", "reqres"))      # the app
 
 ## The MANTRA executable
 
-MANTRA has no public release yet, so the executable cannot be downloaded at present. The download address and a link to the MANTRA installation
-guide will be added here when it is released.
+MANTRA has no public release yet, so the executable cannot be downloaded at present. Once there is a release,
+`mantra_download()` downloads the executable for your computer and installs it in the user data directory of mantralite.
 
-If the directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
+``` r
+mantra_download()
+```
+
+The file is installed only if its SHA-256 matches the release's manifest and it reports the version asked for. The manifest's signature is not
+checked, because this version of mantralite has no MANTRA public key.
+
+If you install the executable yourself and its directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
 below.
 
 ## Location of the executable
@@ -39,6 +48,7 @@ When a command is first run, mantralite checks the following settings in order.
 1. `options(mantralite.executable = "/path/to/mantra")`
 2. the environment variable `MANTRA_CLI`
 3. `mantra` on the `PATH` (`mantra.exe` on Windows)
+4. the file that `mantra_download()` installed
 
 The first setting found is used. If it refers to a file that does not exist, an error is signalled and the remaining settings are ignored, since
 continuing could run an unintended version.
