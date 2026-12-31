@@ -1,0 +1,19 @@
+{
+  "deterministic": true,
+  "eta_tolerance": 0.00001,
+  "eta_max_iterations": 200,
+  "eta_optimizer": "damped_newton",
+  "laplace_gradient_backend": "full_implicit_closure",
+  "eta_predictor": "off",
+  "capture_subject_failures": false,
+  "retry_captured_subjects": true,
+  "unidentifiable_eta_policy": "ignore",
+  "identifiability_threshold": 0.01,
+  "generic_ode_solver": {
+    "value_only": "bdf",
+    "first_order": "bdf",
+    "second_order": "bdf",
+    "higher_order": "bdf"
+  },
+  "occasion_latent_treatment": "production"
+}

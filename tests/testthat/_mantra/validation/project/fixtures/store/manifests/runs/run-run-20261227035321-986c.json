@@ -1,0 +1,118 @@
+{
+  "schema_version": "mantra.run-record/v1alpha1",
+  "run_id": "run-run-20261227035321-986c",
+  "attempt_id": "import-20261017-120000-0001",
+  "bundle_id": "run-20261227035321-986c",
+  "created_at": "2026-12-27T03:53:21Z",
+  "engine_version": "0.1.0",
+  "command": "fit",
+  "status": "success",
+  "environment": {
+    "os": "macos",
+    "arch": "aarch64",
+    "rustc_version": "rustc 1.98.0",
+    "cli_args": [
+      "./target/release/mantra",
+      "fit",
+      "validation/basic/fixtures/simple_initial.model.json",
+      "validation/basic/fixtures/simple_population.events.json",
+      "--max-iterations",
+      "30",
+      "--overwrite",
+      "--bundle",
+      "validation/run-bundle/golden_bundle"
+    ]
+  },
+  "model": {
+    "path": "model/package.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
+      "size_bytes": 3536
+    },
+    "model_id": "simple-population-initial",
+    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9"
+  },
+  "events": {
+    "path": "events.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf",
+      "size_bytes": 12042
+    },
+    "record_count": 72,
+    "subject_count": 8
+  },
+  "runtime_policy": {
+    "path": "runtime-policy.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "50271b81bc4ab969ebeb79ed0715bf3da3667b138a4ba9d8d40157942da7ba4a",
+      "size_bytes": 591
+    }
+  },
+  "artifacts": [
+    {
+      "name": "estimates",
+      "path": "estimates.json",
+      "kind": "fit_estimates",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "dd95d6feb42c1cde88e790126964f4b57123f3081b64f8c5a2a0133a01656677",
+        "size_bytes": 217660
+      }
+    },
+    {
+      "name": "configuration",
+      "path": "configuration.json",
+      "kind": "fit_configuration",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "f5eff1f0d56802b66a02071bc7a76c4c0bab8a0f53cd0010876902b14fc479d9",
+        "size_bytes": 215
+      }
+    },
+    {
+      "name": "subject-results",
+      "path": "subject-results.json",
+      "kind": "population_evaluation",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "fdb0fe3853ac1302a53cc3bdce9dc713450126f6484e624e2408f9efc24d8b4e",
+        "size_bytes": 35021
+      }
+    },
+    {
+      "name": "diagnostics",
+      "path": "diagnostics.json",
+      "kind": "population_diagnostics",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "49ba108a2087c88ab06ba99199ef12ac98ab5aee84e9243414804d3ed9258517",
+        "size_bytes": 50514
+      }
+    },
+    {
+      "name": "uncertainty-request",
+      "path": "uncertainty-request.json",
+      "kind": "parameter_uncertainty_request",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "ec741ebf9e2e926f859f36c1a67c58995fdaf7f92a2feb484bac5b4ff39efbfa",
+        "size_bytes": 372
+      }
+    },
+    {
+      "name": "parameter-uncertainty",
+      "path": "parameter-uncertainty.json",
+      "kind": "parameter_uncertainty_report",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "f0df76ff7dff5485516f9ce594ca9a28e34c1f8f4d0574e9c24a28b48ce2876c",
+        "size_bytes": 58048
+      }
+    }
+  ],
+  "warnings_count": 0,
+  "failures_count": 0
+}

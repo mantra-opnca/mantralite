@@ -1,0 +1,135 @@
+{
+ "schema_version": "mantra.experimental-design-request/v1alpha2",
+ "information": {
+  "operator": {
+   "kind": "first_order_fisher_rao",
+   "variant": "full"
+  },
+  "local_point": {
+   "coordinates": [
+    {
+     "label": "log_CL",
+     "natural_value": 4.0
+    },
+    {
+     "label": "log_V",
+     "natural_value": 20.0
+    },
+    {
+     "label": "log_Ka",
+     "natural_value": 1.2
+    },
+    {
+     "label": "log_SIGMA_ADD",
+     "natural_value": 0.1
+    },
+    {
+     "label": "log_SIGMA_PROP",
+     "natural_value": 0.15
+    },
+    {
+     "label": "omega_log_cholesky_0_0",
+     "natural_value": 0.09
+    },
+    {
+     "label": "omega_log_cholesky_1_0",
+     "natural_value": 0.03
+    },
+    {
+     "label": "omega_log_cholesky_1_1",
+     "natural_value": 0.04
+    },
+    {
+     "label": "omega_log_cholesky_2_0",
+     "natural_value": 0.0
+    },
+    {
+     "label": "omega_log_cholesky_2_1",
+     "natural_value": 0.0
+    },
+    {
+     "label": "omega_log_cholesky_2_2",
+     "natural_value": 0.25
+    }
+   ]
+  }
+ },
+ "parameters": {
+  "chart": "natural",
+  "treatment": {
+   "treatment": "full"
+  }
+ },
+ "criterion": {
+  "kind": "d"
+ },
+ "design": {
+  "horizon": {
+   "start": 0.0,
+   "end": 24.0
+  },
+  "groups": [
+   {
+    "id": "g",
+    "subjects": [
+     "subject-1"
+    ],
+    "size": 24,
+    "samples": [
+     {
+      "id": "s1",
+      "time": 0.5
+     },
+     {
+      "id": "s2",
+      "time": 2.0
+     },
+     {
+      "id": "s3",
+      "time": 6.0
+     },
+     {
+      "id": "s4",
+      "time": 12.0
+     }
+    ]
+   }
+  ]
+ },
+ "search": {
+  "mode": {
+   "kind": "optimize"
+  },
+  "starts": 8,
+  "seed": 20261023,
+  "max_iterations": 200,
+  "gradient_tolerance": 1e-09,
+  "start_spread": 1.0,
+  "comparators": {
+   "grid_points": 0,
+   "grid_limit": 1,
+   "euclidean": false
+  }
+ },
+ "references": [
+  {
+   "kind": "analytical",
+   "source": "validation/scripts/design_criteria_oracle.py (sympy, scipy BFGS)",
+   "design": {
+    "id": "oracle_optimum",
+    "groups": [
+     {
+      "group": "g",
+      "times": {
+       "s1": 0.22404578347720105,
+       "s2": 2.756256362093705,
+       "s3": 7.390734584775949,
+       "s4": 17.093641598703897
+      }
+     }
+    ]
+   },
+   "criterion_value": 62.78181714512072
+  }
+ ]
+}

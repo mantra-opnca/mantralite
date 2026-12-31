@@ -38,6 +38,16 @@ test: install
 parity-live: install
     MANTRALITE_PARITY=1 Rscript -e 'testthat::test_local(filter = "parity", stop_on_failure = TRUE)'
 
+# Records what the executable answers the tests, for the tests to replay where there is none
+# (GitHub Actions). After `just sync`, and when a test asks MANTRA something new.
+answers: install
+    Rscript tools/record-answers.R
+
+# The tests on the recorded answers, as they run in GitHub Actions.
+answers-check: install
+    Rscript tools/record-answers.R --check
+    MANTRALITE_ANSWERS=replay MANTRA_CLI=/no/executable MANTRA_ROOT=/no/checkout Rscript -e 'testthat::test_local(stop_on_failure = TRUE)'
+
 build:
     rm -rf _check && mkdir -p _check
     cd _check && R CMD build ..
@@ -85,4 +95,4 @@ screenshots *names:
 screenshots-check:
     Rscript tools/screenshots.R --check
 
-gate: parity-static site-check screenshots-check test parity-live check size
+gate: parity-static site-check screenshots-check test answers-check parity-live check size

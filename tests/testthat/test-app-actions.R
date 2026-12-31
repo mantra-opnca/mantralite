@@ -505,18 +505,18 @@ test_that("an event option a run does not take is refused before a step is writt
 
 # A project of the test's own with one of MANTRA's models and its data, opened in the app.
 project_of <- function(model, events, env = parent.frame()) {
-  skip_without_cli()
-  source_root <- Sys.getenv("MANTRA_ROOT", path.expand("~/mantra"))
-  skip_if_not(all(file.exists(file.path(source_root, c(model, events)))), "needs a MANTRA checkout (MANTRA_ROOT)")
+  model <- mantra_file(model)
+  events <- mantra_file(events)
+  skip_without_cli(env)
   root <- withr::local_tempdir(.local_envir = env)
   path <- file.path(root, "own")
   mantra_project_init(path, "own", progress = FALSE)
-  suppressWarnings(mantra_project_add_model(file.path(source_root, model), path, name = "base", progress = FALSE))
-  suppressWarnings(mantra_project_add_data(file.path(source_root, events), path, name = "study", progress = FALSE))
+  suppressWarnings(mantra_project_add_model(model, path, name = "base", progress = FALSE))
+  suppressWarnings(mantra_project_add_data(events, path, name = "study", progress = FALSE))
   workspace <- app_workspace(root)
   pid <- workspace$projects[[1]]$id
   payload <- app_project_payload(workspace, pid)
-  list(root = root, source = source_root, path = workspace$projects[[1]]$path, workspace = workspace, pid = pid,
+  list(root = root, path = workspace$projects[[1]]$path, workspace = workspace, pid = pid,
     revision = payload$models[[1]]$id, view = payload$views[[1]]$id)
 }
 
@@ -551,7 +551,7 @@ test_that("the traces of a posterior sample are drawn, one figure for each coord
   skip_on_cran()
   own <- project_of("validation/basic/fixtures/simple_initial.model.json", "validation/basic/fixtures/simple_population.events.json")
   withr::local_envvar(R_USER_DATA_DIR = withr::local_tempdir())
-  given <- file.path(own$source, "crates", "mantra-cli", "tests", "fixtures")
+  given <- mantra_file("crates", "mantra-cli", "tests", "fixtures")
   mantra_project_new_step("nuts", c("--optimizer", "nuts", "--population-objective", "bayesian-joint-continuous"),
     own$path, own$revision, own$view, "fit", requests = c(
       paste0("population_prior=", file.path(given, "probe_population_prior.json")),

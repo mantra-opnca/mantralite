@@ -95,8 +95,7 @@ test_that("a virtual population is drawn by MANTRA and is a data view of the pro
   workspace <- app_workspace(root)
   pid <- workspace$projects[[1]]$id
   path <- workspace$projects[[1]]$path
-  model_path <- file.path(Sys.getenv("MANTRA_ROOT", path.expand("~/mantra")), "fixtures", "neural_hybrid_ode.model.json")
-  skip_if_not(file.exists(model_path))
+  model_path <- mantra_file("fixtures", "neural_hybrid_ode.model.json")
   recorded <- unclass(mantra_project_add_model(model_path, path, name = "reads-covariates", progress = FALSE))
   revision <- recorded$revision_id
   code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)

@@ -1,0 +1,29 @@
+{
+  "schema_version": "mantra.data-view/v1alpha1",
+  "view_id": "view:9f9394062bd454f6fa86d743b8edac95aec0224e67ee91b785957c38ccc41791",
+  "source": "data:84eef5c852f3a693aa5b2c8fe4f31baf9f953fbec7c8680c47ef8c679a8a7cbf",
+  "selection": {
+    "kind": "select",
+    "operations": [
+      {
+        "op": "exclude_records",
+        "records": [
+          {
+            "subject": "subject-2",
+            "source_row": 12,
+            "reason": "the sample tube was mislabelled; the laboratory flagged the result as unreliable"
+          }
+        ]
+      }
+    ]
+  },
+  "effective": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "289dc6e2486682c6489501c6c78cb0a7f3fd5453cdfe80959f78abfee4b2b892",
+      "size_bytes": 2495
+    },
+    "record_count": 14,
+    "subject_count": 2
+  }
+}

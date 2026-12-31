@@ -1,0 +1,17 @@
+{
+  "schema_version": "mantra.data-view/v1alpha1",
+  "view_id": "view:95ba4163646bf140501df38ad4437d308473666640c2af0a64de3fd73cc8228d",
+  "source": "data:b1aaa3a7031ce501c77bcd2beda5a12d7f3f21b1a49561a6ece0a3d659867134",
+  "selection": {
+    "kind": "whole"
+  },
+  "effective": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "6fbe4953082def631e86ba437dc340567ca789e3a5553b5310333ad911a892ad",
+      "size_bytes": 2387
+    },
+    "record_count": 14,
+    "subject_count": 2
+  }
+}

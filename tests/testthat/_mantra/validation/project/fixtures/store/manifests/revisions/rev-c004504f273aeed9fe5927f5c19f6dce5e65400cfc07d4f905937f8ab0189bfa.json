@@ -1,0 +1,26 @@
+{
+  "schema_version": "mantra.model-revision/v1alpha1",
+  "revision_id": "rev:c004504f273aeed9fe5927f5c19f6dce5e65400cfc07d4f905937f8ab0189bfa",
+  "model": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "c75aaa3d5dbdd8a9f62bff42f1ff2727e6e40055f216dd4098981963eab70a9a",
+      "size_bytes": 3528
+    },
+    "model_id": "simple-population-truth",
+    "semantic_hash": "a8a98fc26dd75230757c06c85771e1fece269bbd5db185cda3f186ec44b27483",
+    "package_hash": "9dbb4ff989d2c43568854041a36c38e2fdadfd918d91d3f8c7ccb4a13896e4be",
+    "schema_version": "mantra.model-package/v1alpha5"
+  },
+  "derivation": {
+    "kind": "imported_from",
+    "source_digest": "aa6174d262aa68d3edd85cae6d9be8335956529059059304bda71da3ee70f336",
+    "adapter": "mantra.run-bundle/v1alpha1"
+  },
+  "capture": "unknown",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "ingested from bundle run-20261227035322-d153"
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": "mantra.project/v1alpha1",
+  "project_id": "proj-20261017-120000-1a2b",
+  "name": "warfarin-population",
+  "created_at": "2026-10-17T12:00:00Z",
+  "layout_version": 1,
+  "store": {
+    "kind": "local"
+  }
+}

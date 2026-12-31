@@ -1,0 +1,89 @@
+{
+  "schema_version": "mantra.run-record/v1alpha1",
+  "run_id": "run-run-20261001035609",
+  "attempt_id": "import-20261017-120000-0003",
+  "bundle_id": "run-20261001035609",
+  "created_at": "2026-10-01T03:56:09Z",
+  "engine_version": "0.1.0",
+  "command": "surface-exploration",
+  "status": "success",
+  "environment": {
+    "os": "macos",
+    "arch": "aarch64",
+    "rustc_version": "rustc 1.98.0",
+    "cli_args": [
+      "/home/user/mantra/target/release/mantra",
+      "explore",
+      "/home/user/mantra/validation/explore/fixtures/simple.model.json",
+      "/home/user/mantra/validation/explore/fixtures/simple.events.json",
+      "/home/user/mantra/validation/explore/fixtures/cl_profile.request.json",
+      "--bundle",
+      "/home/user/mantra/validation/explore/reports/cl_profile.bundle",
+      "--overwrite",
+      "--output",
+      "/home/user/mantra/validation/explore/reports/cl_profile.report.json"
+    ]
+  },
+  "model": {
+    "path": "model/package.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
+      "size_bytes": 3536
+    },
+    "model_id": "simple-population-initial",
+    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9"
+  },
+  "events": {
+    "path": "events.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "4205ec0acebe71c745c9585b44ebac0124232468fcd00965319b692e5fb16fcf",
+      "size_bytes": 12042
+    },
+    "record_count": 72,
+    "subject_count": 8
+  },
+  "runtime_policy": {
+    "path": "runtime-policy.json",
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "92afd7c044625e5fffda56d31da158d31472b00cdbabcb93718298500edcafd5",
+      "size_bytes": 531
+    }
+  },
+  "artifacts": [
+    {
+      "name": "request",
+      "path": "request.json",
+      "kind": "surface_exploration_request",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "d1a844d725679e4417e85d3c135cfcf2588e855ba8a615dbf5fa8d0f9e27f320",
+        "size_bytes": 523
+      }
+    },
+    {
+      "name": "report",
+      "path": "report.json",
+      "kind": "surface_exploration_report",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "944232e829962c339b98174621123fc968fe8bc8175005a977417e53dad23021",
+        "size_bytes": 3744
+      }
+    },
+    {
+      "name": "points",
+      "path": "points.ndjson",
+      "kind": "surface_exploration_points",
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "cd029eae3c5562a9c7288c7a0efe8bb61ed26df6b14a0811d4790f81263e8a79",
+        "size_bytes": 8769
+      }
+    }
+  ],
+  "warnings_count": 0,
+  "failures_count": 0
+}

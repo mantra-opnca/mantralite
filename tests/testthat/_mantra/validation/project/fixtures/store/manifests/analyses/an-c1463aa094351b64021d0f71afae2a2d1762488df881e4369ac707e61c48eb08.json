@@ -1,0 +1,29 @@
+{
+  "schema_version": "mantra.analysis/v1alpha1",
+  "analysis_id": "an:c1463aa094351b64021d0f71afae2a2d1762488df881e4369ac707e61c48eb08",
+  "command": "surface-exploration",
+  "model": "rev:91b1f57f0be0dfd0785f4ac67fcbe9c4b8b17f400a9f0d0365fba532fc7e4a1b",
+  "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+  "requests": {
+    "request": {
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "d1a844d725679e4417e85d3c135cfcf2588e855ba8a615dbf5fa8d0f9e27f320",
+        "size_bytes": 523
+      },
+      "schema_version": "mantra.surface-exploration-request/v1alpha1"
+    }
+  },
+  "runtime_policy": {
+    "algorithm": "sha256",
+    "hex": "92afd7c044625e5fffda56d31da158d31472b00cdbabcb93718298500edcafd5",
+    "size_bytes": 531
+  },
+  "arguments": {
+    "bundle": "/home/user/mantra/validation/explore/reports/cl_profile.bundle",
+    "output": "/home/user/mantra/validation/explore/reports/cl_profile.report.json",
+    "overwrite": true
+  },
+  "fingerprint": "afp1:1cc20d8644ba4e8d5e12140404c3b68ea6eca22e347ef2b5dd62248b5d9b831f",
+  "engine_version": "0.1.0"
+}

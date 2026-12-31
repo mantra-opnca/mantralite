@@ -1,0 +1,20 @@
+{
+  "schema_version": "mantra.data-artifact/v1alpha1",
+  "data_id": "data:b1aaa3a7031ce501c77bcd2beda5a12d7f3f21b1a49561a6ece0a3d659867134",
+  "kind": "canonical_events",
+  "payload": {
+    "algorithm": "sha256",
+    "hex": "6fbe4953082def631e86ba437dc340567ca789e3a5553b5310333ad911a892ad",
+    "size_bytes": 2387
+  },
+  "events": {
+    "schema_version": "mantra.events/v1alpha5",
+    "record_count": 14,
+    "subject_count": 2,
+    "semantic_fingerprint": "c50e3bbd8416f6fa2a68ffee3343fd4788a244dae0f9695cd9eb321e83e40ab4"
+  },
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  }
+}

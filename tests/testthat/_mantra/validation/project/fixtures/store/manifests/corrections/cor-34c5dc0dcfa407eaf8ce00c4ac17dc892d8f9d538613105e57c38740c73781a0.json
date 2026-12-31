@@ -1,0 +1,11 @@
+{
+  "schema_version": "mantra.data-correction/v1alpha1",
+  "correction_id": "cor:34c5dc0dcfa407eaf8ce00c4ac17dc892d8f9d538613105e57c38740c73781a0",
+  "supersedes": "view:e137ca067fda69f9dfe6906e32c8309e32bd0cc7d9dc6c2bb1ea667fc453de08",
+  "by": "view:95ba4163646bf140501df38ad4437d308473666640c2af0a64de3fd73cc8228d",
+  "reason": "the first observation of the first subject was transcribed with its decimal point shifted; the corrected cut divides it by ten",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  }
+}

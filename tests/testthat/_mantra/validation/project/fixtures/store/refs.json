@@ -1,0 +1,46 @@
+{
+  "schema_version": "mantra.project-refs/v1alpha1",
+  "generation": 10,
+  "refs": {
+    "base": {
+      "kind": "revision",
+      "id": "rev:7f64507299a324c502397aa57f6331c72c17f0629b20df0505107c3e8cc56762"
+    },
+    "base-fit": {
+      "kind": "analysis",
+      "id": "an:e803293a05af226e4fb79bf0295b1eeac61d25356136f2c1a1e7388b06b2a54f"
+    },
+    "compared": {
+      "kind": "comparison",
+      "id": "cmp:75f26d00af7abd4874ed3825231bd58773798d181c283ce66ebb59e461ce566d"
+    },
+    "golden": {
+      "kind": "attempt",
+      "id": "import-20261017-120000-0001"
+    },
+    "selected-for-report": {
+      "kind": "decision",
+      "id": "dec:4ea7d1ca4c3885db3817f9cb13200daae139840a0813e357bec3d786a4a0a726"
+    },
+    "trial": {
+      "kind": "view",
+      "id": "view:e137ca067fda69f9dfe6906e32c8309e32bd0cc7d9dc6c2bb1ea667fc453de08"
+    },
+    "trial-corrected": {
+      "kind": "view",
+      "id": "view:95ba4163646bf140501df38ad4437d308473666640c2af0a64de3fd73cc8228d"
+    },
+    "trial-excluded": {
+      "kind": "view",
+      "id": "view:9f9394062bd454f6fa86d743b8edac95aec0224e67ee91b785957c38ccc41791"
+    },
+    "two-compartment": {
+      "kind": "revision",
+      "id": "rev:1fd4229d113ad22c5955d2f0d3f4187c48c2774f93e0684d21087a498e27a936"
+    },
+    "two-compartment-warm": {
+      "kind": "revision",
+      "id": "rev:b32feccb90969133cf5db378789d3778f5b38bda9744c15e3227d43a54837c36"
+    }
+  }
+}

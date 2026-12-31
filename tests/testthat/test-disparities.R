@@ -25,7 +25,7 @@ test_that("a device is refused only by the executable", {
   expect_identical(mantralite:::device_line(device), "cuda (a card), 45 of 45 items")
 
   # The installed one: a refusal is its own, word for word.
-  skip_without_cli()
+  skip_without_cli(direct = TRUE)
   skip_if_not("device" %in% vapply(
     jsonlite::fromJSON(processx::run(mantra_cli_info()$path, "commands",
       env = mantralite:::child_environment())$stdout, simplifyVector = FALSE)$global,

@@ -1,0 +1,20 @@
+{
+  "schema_version": "mantra.step/v1alpha1",
+  "project": {
+    "project_id": "proj-20261017-120000-1a2b",
+    "name": "warfarin-population"
+  },
+  "resolver": {
+    "kind": "relative",
+    "path": "../../.."
+  },
+  "origin": {
+    "revision_id": "rev:7f64507299a324c502397aa57f6331c72c17f0629b20df0505107c3e8cc56762",
+    "view_id": "view:e137ca067fda69f9dfe6906e32c8309e32bd0cc7d9dc6c2bb1ea667fc453de08"
+  },
+  "inputs": {
+    "model": "model.json",
+    "analysis": "analysis.json",
+    "runtime_policy": "runtime-policy.json"
+  }
+}

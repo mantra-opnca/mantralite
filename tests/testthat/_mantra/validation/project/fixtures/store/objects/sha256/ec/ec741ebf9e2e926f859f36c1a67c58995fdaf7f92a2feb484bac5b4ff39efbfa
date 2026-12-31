@@ -1,0 +1,14 @@
+{
+  "schema_version": "mantra.parameter-uncertainty-request/v1alpha1",
+  "provider": "geometry",
+  "metric_operator": "full_observed_laplace_hessian",
+  "chart": "model_declared_product",
+  "finite_difference_step": 0.0001,
+  "regularization": {
+    "initial_relative_ridge": 1e-6,
+    "multiplier": 10.0,
+    "maximum_attempts": 14
+  },
+  "draws": null,
+  "d_ofv": null
+}
