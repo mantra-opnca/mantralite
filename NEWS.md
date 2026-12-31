@@ -1,5 +1,8 @@
 # mantralite (development version)
 
+* `mantra_download()` downloads the MANTRA executable of a release, checks its SHA-256 against the
+  release's manifest, and installs it where mantralite looks after the `PATH`. Nothing is downloaded
+  unless it is called.
 * Parameter tables and the app use declared effects and likelihood fields for symbols
   and shrinkage. Older standalone reports keep their literal names where the model is
   needed. Supply it with `mantra_parameters(report, model = fit$model)` or open the

@@ -37,11 +37,15 @@ resolve_executable <- function() {
   if (nzchar(found)) {
     return(list(path = normalizePath(found), source = "PATH"))
   }
+  installed <- download_destination()
+  if (file.exists(installed)) {
+    return(list(path = normalizePath(installed), source = "mantra_download()"))
+  }
   stop(cli_condition(
     "mantra_cli_missing",
     paste0(
-      "the MANTRA command line (`", executable_name(), "`) was not found. Install MANTRA and ",
-      "put it on the PATH, or name the executable with ",
+      "the MANTRA command line (`", executable_name(), "`) was not found. `mantra_download()` ",
+      "installs a released one. Or put yours on the PATH, or name the executable with ",
       "`options(mantralite.executable = \"/path/to/", executable_name(), "\")` or the ",
       "environment variable MANTRA_CLI. An IDE may have another PATH than a terminal."
     )
@@ -203,7 +207,8 @@ build_label <- function(build) {
 #' guarding examples and scripts.
 #'
 #' The executable is looked for in `options(mantralite.executable = )`, then the environment
-#' variable `MANTRA_CLI`, then as `mantra` (`mantra.exe` on Windows) on the `PATH`. A setting
+#' variable `MANTRA_CLI`, then as `mantra` (`mantra.exe` on Windows) on the `PATH`, then where
+#' [mantra_download()] installs it. A setting
 #' that names a missing file is reported and nothing else is tried. An IDE started from a
 #' desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
 #' in `.Renviron`. A path with spaces needs no quoting.

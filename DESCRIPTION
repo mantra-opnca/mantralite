@@ -37,6 +37,7 @@ Suggests:
     httpuv,
     knitr,
     officer,
+    openssl,
     plumber2 (>= 0.2.0),
     reqres,
     rmarkdown,

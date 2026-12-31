@@ -21,10 +21,11 @@ if (!file.exists(file.path(upstream, "NAMESPACE"))) {
 lite_exports <- c(
   "mantra_cli_available", "mantra_cli_info",
   "mantra_parameters", "mantra_table",
-  "mantra_app", "MantraAppSession"
+  "mantra_app", "MantraAppSession",
+  "mantra_download"
 )
 lite_methods <- c(
-  "print,mantra_cli_info",
+  "print,mantra_cli_info", "print,mantra_download_result",
   "mantra_parameters,default", "mantra_parameters,mantra_result", "print,mantra_parameters",
   "[,mantra_parameters",
   "mantra_table,default", "mantra_table,mantra_result", "mantra_table,mantra_parameters",

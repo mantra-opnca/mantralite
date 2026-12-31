@@ -1,0 +1,113 @@
+# `mantra_download()` against releases made in a temporary directory and read over file://.
+
+# A release with one executable, a text file that is never run: what it reports is replaced.
+fake_release <- function(version = "9.1.0", sha256 = NULL, env = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = env)
+  directory <- file.path(root, "download", paste0("v", version))
+  dir.create(directory, recursive = TRUE)
+  platform <- mantralite:::release_platform()
+  asset <- file.path(directory, mantralite:::release_asset(platform))
+  writeLines("a stand-in for mantra", asset)
+  manifest <- list(schema = 1L, version = version, assets = list(list(platform = platform,
+    name = basename(asset), sha256 = if (is.null(sha256)) mantralite:::file_sha256(asset) else sha256)))
+  writeLines(jsonlite::toJSON(manifest, auto_unbox = TRUE), file.path(directory, "manifest.json"))
+  url <- paste0(if (.Platform$OS.type == "windows") "file:///" else "file://",
+    normalizePath(root, winslash = "/"))
+  latest <- file.path(root, "latest.json")
+  writeLines(sprintf('{"tag_name": "v%s"}', version), latest)
+  withr::local_options(mantralite.release_url = url,
+    mantralite.latest_release_url = paste0(url, "/latest.json"), .local_envir = env)
+  local_mocked_bindings(reported_version = function(path) paste("mantra", version),
+    release_keys = function() character(), .env = env)
+  list(directory = directory, version = version)
+}
+
+destination <- function(env = parent.frame()) {
+  file.path(withr::local_tempdir(.local_envir = env), "bin", "mantra")
+}
+
+test_that("a release is installed once its checksum and version are confirmed", {
+  release <- fake_release()
+  path <- destination()
+  expect_output(result <- mantra_download(path = path), "signature: not checked")
+  expect_true(result$downloaded)
+  expect_identical(result$version, release$version)
+  expect_identical(readLines(path), "a stand-in for mantra")
+  expect_identical(list.files(dirname(path), all.files = TRUE, no.. = TRUE), "mantra")
+  expect_error(mantra_download(path = path), "overwrite", class = "mantra_download_error")
+  expect_output(mantra_download(release$version, path = path, overwrite = TRUE), "installed")
+})
+
+test_that("a file with another checksum is not installed", {
+  fake_release(sha256 = strrep("0", 64))
+  path <- destination()
+  expect_error(mantra_download("9.1.0", path = path), "SHA-256", class = "mantra_download_error")
+  expect_false(file.exists(path))
+})
+
+test_that("a file that reports another version is not installed", {
+  fake_release()
+  local_mocked_bindings(reported_version = function(path) "mantra 9.0.0")
+  path <- destination()
+  expect_error(mantra_download("9.1.0", path = path), "does not report", class = "mantra_download_error")
+  expect_false(file.exists(path))
+})
+
+test_that("with a public key, only a manifest it signed is accepted", {
+  skip_if_not_installed("openssl")
+  release <- fake_release()
+  key <- openssl::ed25519_keygen()
+  public <- withr::local_tempfile(fileext = ".pem")
+  openssl::write_pem(as.list(key)$pubkey, public)
+  local_mocked_bindings(release_keys = function() public)
+  manifest <- file.path(release$directory, "manifest.json")
+  sign <- function(with) {
+    signature <- openssl::signature_create(readBin(manifest, "raw", file.size(manifest)), hash = NULL, key = with)
+    writeBin(as.raw(signature), paste0(manifest, ".sig"))
+  }
+  path <- destination()
+  sign(openssl::ed25519_keygen())
+  expect_error(mantra_download("9.1.0", path = path), "not signed", class = "mantra_download_error")
+  expect_false(file.exists(path))
+  sign(key)
+  expect_output(result <- mantra_download("9.1.0", path = path), "signature: verified")
+  expect_identical(result$signature, "verified")
+})
+
+test_that("an old, malformed or missing version is refused", {
+  fake_release()
+  path <- destination()
+  expect_error(mantra_download("0.0.9", path = path), "older", class = "mantra_download_error")
+  expect_error(mantra_download("../x", path = path), "exact version", class = "mantra_download_error")
+  expect_error(mantra_download("9.9.9", path = path), "could not download", class = "mantra_download_error")
+  expect_false(file.exists(path))
+})
+
+test_that("a transfer that runs out of time says where to get the file", {
+  local_mocked_bindings(fetch_file = function(url, destination, timeout) {
+    stop(structure(class = c("mantra_download_timeout", "error", "condition"),
+      list(message = "timed out", call = NULL)))
+  })
+  expect_output(result <- mantra_download("9.1.0", path = destination()), "was not downloaded")
+  expect_false(result$downloaded)
+  expect_match(result$url, "releases/download/v9.1.0/mantra-", fixed = TRUE)
+})
+
+test_that("each platform has the publisher's file name", {
+  name <- function(sysname, arch) mantralite:::release_asset(mantralite:::release_platform(sysname, arch))
+  expect_identical(name("Darwin", "aarch64"), "mantra-darwin-arm64")
+  expect_identical(name("Linux", "x86_64"), "mantra-linux-x64")
+  expect_identical(name("Windows", "x86_64"), "mantra-win32-x64.exe")
+  expect_identical(name("Windows", "aarch64"), "mantra-win32-arm64.exe")
+  expect_error(name("SunOS", "sparc"), class = "mantra_download_error")
+})
+
+test_that("a downloaded executable is found after the PATH", {
+  withr::local_envvar(MANTRA_CLI = "", PATH = withr::local_tempdir(), R_USER_DATA_DIR = withr::local_tempdir())
+  withr::local_options(mantralite.executable = NULL)
+  expect_error(mantralite:::resolve_executable(), "mantra_download", class = "mantra_cli_missing")
+  path <- mantralite:::download_destination()
+  dir.create(dirname(path), recursive = TRUE)
+  file.create(path)
+  expect_identical(mantralite:::resolve_executable()$source, "mantra_download()")
+})

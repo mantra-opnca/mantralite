@@ -102,7 +102,7 @@ reference:
   - title: Only in mantralite
     desc: Functions that the native mantra package does not have.
   - subtitle: The executable
-    contents: [mantra_cli_info, mantra_cli_available]
+    contents: [mantra_cli_info, mantra_cli_available, mantra_download]
   - subtitle: Tables
     contents: [mantra_parameters, mantra_table]
   - subtitle: The application
