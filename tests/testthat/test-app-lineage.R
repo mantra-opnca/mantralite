@@ -87,3 +87,14 @@ test_that("a project's models and links are what MANTRA recorded", {
   expect_identical(warm$parent, recorded$base)
   expect_identical(lapply(warm$carried$parameters, function(entry) entry$value), unname(recorded$transfer$parameters))
 })
+
+test_that("an operation is said in a few words, one of an unknown kind too", {
+  text <- function(...) mantralite:::app_operation_text(list(...))
+  expect_identical(text(kind = "set_covariance", row = "ETA_CL", column = "ETA_CL", value = 0.123456), "omega(ETA_CL) = 0.1235")
+  expect_identical(text(kind = "set_covariance", row = "ETA_CL", column = "ETA_V", value = "x"), "omega(ETA_CL, ETA_V) = x")
+  expect_identical(text(kind = "set_residual_error", endpoint = "CP"), "residual error of CP")
+  expect_identical(text(kind = "json_patch"), "edited as a JSON patch")
+  expect_identical(text(kind = "remove_effect", effect = list(id = "ETA_KA")), "remove effect ETA_KA")
+  expect_identical(text(kind = "a_later_kind"), "a later kind")
+  expect_identical(text(), "edit")
+})

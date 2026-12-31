@@ -99,3 +99,36 @@ test_that("a run bundle names mantralite and the R call as its frontend", {
   expect_match(manifest$environment$frontend$call, "mantra_simulate(", fixed = TRUE)
   expect_false(any(grepl("mantra_simulate", manifest$environment$cli_args)))
 })
+
+test_that("an executable that cannot be started is a launch error", {
+  local_mocked_bindings(cli_executable = function() file.path(tempdir(), "no-such-mantra"))
+  expect_error(mantra_units("kg"), "could not be started", class = "mantra_launch_error")
+})
+
+test_that("a callback that fails stops receiving, and the command goes on", {
+  skip_on_os("windows")
+  path <- withr::local_tempfile()
+  writeLines(c("#!/bin/sh", "printf '{\"event\": \"one\"}\\n\\n{\"event\": \"two\"}\\n' > \"$4\"",
+    "printf '{\"status\": \"success\", \"warnings\": [], \"error\": []}' > \"$MANTRA_OUTCOME\"", "echo '{\"unit\": \"kg\"}'"), path)
+  Sys.chmod(path, "0755")
+  local_mocked_bindings(cli_executable = function() path)
+  run <- function(callback) mantralite:::rust_run(c("mantra", "units", "kg"), "1", "call", callback)
+  seen <- character()
+  answer <- run(function(line) seen <<- c(seen, line))
+  expect_identical(seen, c("{\"event\": \"one\"}", "{\"event\": \"two\"}"))
+  expect_identical(jsonlite::fromJSON(answer)$status, "success")
+  seen <- character()
+  run(function(line) { seen <<- c(seen, line); stop("full") })
+  expect_length(seen, 1L)
+})
+
+test_that("a status line still being written is left for the next look", {
+  path <- withr::local_tempfile()
+  cat("one\ntwo\nthr", file = path)
+  first <- mantralite:::read_new_lines(path, 0)
+  expect_identical(first, list(lines = c("one", "two"), offset = 8))
+  expect_identical(mantralite:::read_new_lines(path, 8)$lines, character())
+  expect_identical(mantralite:::read_new_lines(tempfile(), 0)$lines, character())
+  cat("ee\n", file = path, append = TRUE)
+  expect_identical(mantralite:::read_new_lines(path, 8)$lines, "three")
+})

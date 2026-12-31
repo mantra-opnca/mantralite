@@ -159,3 +159,14 @@ test_that("the covariates a model reads are found by every operation that names 
   expect_identical(read$SEX, list("M"))
   expect_length(read$WT, 0L)
 })
+
+test_that("the search for CSV files stops at its depth and its limit", {
+  root <- withr::local_tempdir()
+  dir.create(file.path(root, "a", "b"), recursive = TRUE)
+  dir.create(file.path(root, ".hidden"))
+  for (path in c("1.csv", "a/2.CSV", "a/b/3.csv", ".hidden/4.csv", "a/notes.txt")) writeLines("x", file.path(root, path))
+  names <- function(...) basename(app_data_files(root, ...))
+  expect_setequal(names(), c("1.csv", "2.CSV", "3.csv"))
+  expect_setequal(names(depth = 2L), c("1.csv", "2.CSV"))
+  expect_identical(names(limit = 1L), "1.csv")
+})

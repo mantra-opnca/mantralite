@@ -62,3 +62,10 @@ fixture_store <- function() {
   file.copy(store, workspace, recursive = TRUE)
   workspace
 }
+
+# Replaces functions of the package, given by name, for the test that calls it.
+local_replaced <- function(replacements, env = parent.frame()) {
+  do.call(testthat::local_mocked_bindings, c(replacements, list(.package = "mantralite", .env = env)))
+}
+
+refusal_code <- function(expr) tryCatch({ expr; "none" }, mantra_app_refusal = function(refusal) refusal$code)

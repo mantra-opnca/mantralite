@@ -111,3 +111,17 @@ test_that("compatibility is read from the surface, and a changed default is name
   expect_false(older$available)
   expect_match(older$reason, "no command surface")
 })
+
+test_that("the executable's facts are printed with what differs from this package", {
+  info <- structure(list(available = TRUE, version = "0.2.0", path = "/opt/mantra", source = "PATH",
+    catalog_schema = "mantra.command-spec/v1alpha1", differences = list(only_in_cli = "new-command", only_in_package = character(),
+      changed = c("fit", "simulate"))), class = "mantra_cli_info")
+  text <- paste(capture.output(print(info)), collapse = "\n")
+  expect_match(text, "<MANTRA command line 0.2.0>", fixed = TRUE)
+  expect_match(text, "commands without a function: new-command", fixed = TRUE)
+  expect_match(text, "commands with other arguments: fit, simulate", fixed = TRUE)
+  expect_no_match(text, "functions without a command")
+  probed <- mantralite:::probe_executable(file.path(tempdir(), "no-such-mantra"))
+  expect_false(probed$compatible)
+  expect_match(probed$reason, "could not be run")
+})

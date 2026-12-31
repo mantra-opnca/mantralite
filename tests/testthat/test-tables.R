@@ -55,3 +55,46 @@ test_that("numbers keep their significant digits", {
   expect_identical(format(c(4.0267, 17.93, 0.025758, 120, NA, 0, 1234567, 0.00001234), 3),
     c("4.03", "17.9", "0.0258", "120", "", "0", "1.23e+06", "1.23e-05"))
 })
+
+test_that("an interval is the outermost quantiles of the report's draws, and is named in the table", {
+  summary <- function(id, estimate) list(descriptor = list(parameter = id, kind = "structural"), relative_standard_error_percent = 5,
+    natural = list(estimate = estimate, standard_deviation = 0.1, quantiles = list(
+      list(probability = 0.5, value = estimate), list(probability = 0.975, value = estimate + 1), list(probability = 0.025, value = estimate - 1))))
+  rows <- mantralite:::uncertainty_rows(list(parameter_summaries = list(summary("CL", 4), summary("V", 20))))
+  expect_identical(rows$lower, c(3, 19))
+  expect_identical(rows$upper, c(5, 21))
+  expect_identical(attr(rows, "interval"), c(0.025, 0.975))
+
+  skip_if_not_installed("flextable")
+  parameters <- mantra_parameters(fit)
+  parameters$lower <- parameters$estimate / 2
+  parameters$upper <- parameters$estimate * 2
+  attr(parameters, "interval") <- c(0.025, 0.975)
+  attr(parameters, "symbols") <- NULL
+  table <- mantra_table(parameters, symbols = TRUE)
+  written <- flextable::information_data_chunk(table)$txt
+  expect_true("95% interval" %in% written)
+  expect_match(paste(written, collapse = " "), "the 0.025 and 0.975 quantiles")
+})
+
+test_that("any data frame and any result that is one are formatted, a list cell as its values", {
+  skip_if_not_installed("flextable")
+  data <- data.frame(id = c("a", "b"), value = c(1.23456, 2))
+  data$parts <- list(1:2, "x")
+  table <- mantra_table(data, labels = c(value = "Value", absent = "No"), caption = "A table")
+  expect_identical(table$body$dataset$parts, c("1, 2", "x"))
+  expect_identical(table$body$dataset$value, c("1.23", "2.00"))
+  expect_true("Value" %in% flextable::information_data_chunk(table)$txt)
+  records <- structure(list(), class = "mantra_result", json = '[{"time": 1, "value": 2}]')
+  expect_identical(names(mantra_table(records)$body$dataset), c("time", "value"))
+  local_mocked_bindings(requireNamespace = function(...) FALSE, .package = "base")
+  expect_error(mantra_table(data), "needs the flextable package")
+})
+
+test_that("a model is read from what a person holds it as", {
+  path <- extdata("simple.model.json")
+  held <- structure(list(path = path), class = "mantra_model")
+  expect_identical(mantralite:::model_list(held), mantralite:::model_list(path))
+  expect_error(mantralite:::model_list("absent.json"), "is not a file: absent.json")
+  expect_error(mantralite:::model_list(list(1)), "is a MANTRA model")
+})
