@@ -90,7 +90,7 @@ jobs:
           sed -n 's/^mantra-r: /r=/p' mantralite/tools/UPSTREAM >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
-          repository: jprybylski/mantra-r
+          repository: mantra-opnca/mantra-r
           ref: ${{ steps.upstream.outputs.r }}
           ssh-key: ${{ secrets.MANTRA_R_DEPLOY_KEY }}
           persist-credentials: false
