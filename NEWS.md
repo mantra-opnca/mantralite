@@ -5,6 +5,8 @@
   parameter.
 * `mantra_fit()` and `mantra_fit_pipeline()` have the argument `ode_solver`, and `mantra_qsp_fit()`
   has `no_uncertainty`.
+* On Windows, the application's tasks (drawing a plotset, choosing a dose, drawing a virtual
+  population) no longer end without a result.
 
 # mantralite 0.1.0
 
