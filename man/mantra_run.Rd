@@ -42,9 +42,9 @@ as \code{\link[=mantra_fit]{mantra_fit()}}, calls \code{mantra_run()} with the s
 they share.
 }
 \details{
-Each call runs the parser and command of the \code{mantra} command line. A report has the bytes
-\verb{mantra <command> --output} writes, and a run bundle matches the one \code{--bundle} writes. The
-bundle also records the R call.
+Each call runs the installed \code{mantra} executable (see \code{\link[=mantra_cli_info]{mantra_cli_info()}}). A report has the
+bytes \verb{mantra <command> --output} writes, and a run bundle is the one \code{--bundle} writes, which
+also records the R call.
 
 Set an optional argument to \code{NULL} to use the CLI default. A flag that takes no value is \code{TRUE}
 or \code{FALSE}, and a flag that may be repeated takes a vector or a list. A flag written

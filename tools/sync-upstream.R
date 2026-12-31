@@ -24,6 +24,9 @@ if (!file.exists(file.path(upstream, "DESCRIPTION"))) {
 substitutions <- list(
   "R/invoke.R" = list(
     c('utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")'),
+    # The native package enters the command line's library; this one runs the executable.
+    c("#' Each call runs the parser and command of the `mantra` command line. A report has the bytes\n#' `mantra <command> --output` writes, and a run bundle matches the one `--bundle` writes. The\n#' bundle also records the R call.",
+      "#' Each call runs the installed `mantra` executable (see [mantra_cli_info()]). A report has the\n#' bytes `mantra <command> --output` writes, and a run bundle is the one `--bundle` writes, which\n#' also records the R call."),
     # What a device computed (`lite_behaviours`, check-parity.R), from the outcome record: on
     # every kind of result, and printed. The native package never has one.
     c("argv = args[-1]))", "argv = args[-1], device = result$device))"),

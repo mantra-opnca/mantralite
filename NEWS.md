@@ -1,5 +1,6 @@
 # mantralite (development version)
 
+* The help leads with what each function does, and says that commands run the installed executable.
 * `mantra_download()` downloads the MANTRA executable of a release, checks its SHA-256 against the
   release's manifest, and installs it where mantralite looks after the `PATH`. Nothing is downloaded
   unless it is called.

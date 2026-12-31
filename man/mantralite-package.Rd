@@ -6,15 +6,15 @@
 \alias{mantralite-package}
 \title{mantralite: run MANTRA analyses from R through the installed command line}
 \description{
-Every \verb{mantra_*} command function builds the arguments of one \code{mantra} subcommand, runs the
-installed executable and returns the report it wrote. The functions, their arguments and
+Each \verb{mantra_*} command function runs one subcommand of the installed \code{mantra} executable and
+returns the report. The functions, their arguments and
 their results are those of the native \code{mantra} R package, which runs the same commands in
 process; a script written for one runs with the other.
 }
 \details{
 The executable is found when a command first runs: \code{options(mantralite.executable = )},
-then the environment variable \code{MANTRA_CLI}, then \code{mantra} on the \code{PATH}. See
-\code{\link[=mantra_cli_info]{mantra_cli_info()}}.
+then the environment variable \code{MANTRA_CLI}, then \code{mantra} on the \code{PATH}, then where
+\code{\link[=mantra_download]{mantra_download()}} installs it. See \code{\link[=mantra_cli_info]{mantra_cli_info()}}.
 }
 \seealso{
 Useful links:

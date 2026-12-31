@@ -1,34 +1,34 @@
 # mantralite <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
-> [!WARNING]
-> **This package is under development.** mantralite runs the MANTRA command line, which has no public
-> release yet. Until MANTRA is released, the functions that run a command cannot be used. Reports that were
-> already saved can be read and formatted. The interface may change.
-
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/mantra-opnca/mantralite/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mantra-opnca/mantralite/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/mantra-opnca/mantralite/actions/workflows/pkgdown.yaml/badge.svg)](https://lite.mantra.tools/)
 [![Codecov test coverage](https://codecov.io/gh/mantra-opnca/mantralite/graph/badge.svg)](https://app.codecov.io/gh/mantra-opnca/mantralite)
 <!-- badges: end -->
 
-An R interface to the separately installed MANTRA command line. Each `mantra` subcommand has an
-R function whose arguments are its flags and whose result is the report the command line
-writes. The package is plain R: it compiles nothing and does not install MANTRA.
+mantralite is an R interface to the separately installed MANTRA command line. MANTRA fits and
+simulates population pharmacokinetic and nonlinear mixed-effects models. Each `mantra` subcommand has
+an R function whose arguments are the flags and whose result is the report the command line writes.
+The package is plain R. It compiles nothing.
+
+**MANTRA is still under development. Installation is not recommended.**
+
+MANTRA has no public release yet, so the functions that run a command cannot be used without your own
+build of the executable. Saved reports can be read and formatted without it. The interface may change.
 
 ## Installation
 
-mantralite requires the `mantra` executable, which is a separate program. Without it, saved reports can
-be read and formatted, but models cannot be fitted or simulated.
-
-1. Obtain the executable for your operating system. MANTRA has no public release yet, and the download
-   address will be added here when there is one.
-2. Install the R package.
+1. Install the R package.
 
    ```r
    # install.packages("remotes")
    remotes::install_github("mantra-opnca/mantralite")
    ```
 
+2. Get the `mantra` executable. Once MANTRA publishes a release, `mantralite::mantra_download()`
+   downloads the one for your computer, checks the SHA-256 against the release's manifest and installs
+   it. It does not check the manifest's signature, because this version of mantralite has no MANTRA
+   public key.
 3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
 
    ```r
@@ -37,26 +37,54 @@ be read and formatted, but models cannot be fitted or simulated.
 
 ## Example
 
+The example fits a one-compartment model with oral absorption to eight simulated subjects shipped with
+the package.
+
 ```r
 library(mantralite)
-mantra_cli_info()
 
 model  <- mantra_model(system.file("extdata", "simple.model.json", package = "mantralite"))
 events <- system.file("extdata", "simple.events.json", package = "mantralite")
 
-fit <- mantra_fit(model, events, bundle = file.path(tempdir(), "fit-1"))
-uncertainty <- mantra_uncertainty(model, events, fit_result = fit, draws = 200)
-mantra_verify_bundle(file.path(tempdir(), "fit-1"))
+bundle <- file.path(tempdir(), "fit-1")
+fit <- mantra_fit(model, events, bundle = bundle)
+fit$converged
+#> [1] TRUE
+mantra_parameters(fit)[1:3, c("parameter", "estimate", "rse_percent")]
+#>   parameter  estimate rse_percent
+#> 1        CL  4.026707    4.169515
+#> 2         V 17.930955    5.462560
+#> 3        Ka  1.051188   10.314377
+mantra_verify_bundle(bundle)$valid
+#> [1] TRUE
 
-mantra_parameters(fit)   # a data frame
-mantra_table(fit)        # a flextable
-mantra_app(fit)          # a browser application
+mantra_table(fit, symbols = TRUE)   # a flextable
+mantra_app(fit)                     # a browser application
 ```
 
 `vignette("mantralite")` introduces the package. The [website](https://lite.mantra.tools/)
 has an illustrated walkthrough of the application and articles on data, models, diagnostics, simulation and
 projects. GitHub Actions builds the website without the executable, so until MANTRA is released the articles
 show the code without its output. `just site` builds the website in `docs/`, with the output if an executable is found.
+
+## Experimental features and limits
+
+- MANTRA is research software. It has not been validated for clinical, regulatory or production
+  decisions. Check any result you rely on independently.
+- Some commands are research methods. Their help says so in the title or description, for example
+  `?mantra_geometric_residuals` and the `mantra_propose_effect_*` functions.
+- MANTRA does not claim NONMEM or FOCEI compatibility.
+- The package is tested on macOS. GitHub Actions checks it on Linux and Windows without the
+  executable, and no run with the executable has been made on either.
+- `mantra ui` and `mantra dsl` have no R function, as in the native package.
+
+## Related repositories
+
+- [mantra-opnca/mantralite](https://github.com/mantra-opnca/mantralite): this package and its issues.
+- [mantra-opnca/mantra-book](https://github.com/mantra-opnca/mantra-book): the book on population
+  modeling with MANTRA, at <https://book.mantra.tools/>.
+- [mantra-opnca](https://github.com/mantra-opnca): the organization, where MANTRA's releases will be
+  published.
 
 ## The same interface as the native package
 
@@ -77,8 +105,8 @@ its namespace (`mantralite::mantra_fit()`).
   `mantra_error` conditions.
 - **Status**: `mantra_progress()` and `options(mantra.progress = )`, drawn with cli.
 
-What mantralite adds: `mantra_cli_info()` and `mantra_cli_available()`, `mantra_parameters()`
-and `mantra_table()`, and `mantra_app()`.
+What mantralite adds: `mantra_download()`, `mantra_cli_info()` and `mantra_cli_available()`,
+`mantra_parameters()` and `mantra_table()`, and `mantra_app()`.
 
 ## The executable
 
@@ -87,6 +115,7 @@ Found when a command first runs, in this order:
 1. `options(mantralite.executable = "/path/to/mantra")`
 2. the environment variable `MANTRA_CLI`
 3. `mantra` (`mantra.exe` on Windows) on the `PATH`
+4. where `mantra_download()` installed it
 
 A setting that names a missing file is an error; nothing else is tried. An IDE started from the
 desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
@@ -111,14 +140,15 @@ test in `tests/testthat/test-disparities.R`.
 
 ## Development
 
-`R/invoke.R`, `R/document.R`, `R/model_map.R`, `R/progress.R` and `R/virtual_population.R` are copies
-of mantra-r's files and `R/commands.R` is generated from the command catalog. Do not edit them here.
+`R/invoke.R`, `R/document.R`, `R/model_map.R`, `R/progress.R` and `R/virtual_population.R` and the tests in
+`tests/testthat/upstream/` are copies of mantra-r's files, and `R/commands.R` is generated from the command
+catalog. Do not edit them here. mantra-r and the MANTRA checkout are not public yet.
 
 ```sh
 git config core.hooksPath .githooks   # once per clone
 just sync            # copy from mantra-r, refresh the catalog snapshot, regenerate
 just parity-static   # copies current, commands current, interface equal to mantra-r's
-just test            # the package's tests
+just test            # the package's tests, and mantra-r's against this package
 just parity-live     # MANTRA's R/CLI parity matrix with mantralite as the R side
 just check           # R CMD check --as-cran, with the executable and with none
 just site            # the pkgdown site, into docs/; `just site-preview` serves it
@@ -135,8 +165,9 @@ and, when a commit changes the application, takes its screenshots again and adds
 `npm ci && npx playwright install chromium` in `tests/e2e`. The pre-push hook runs `just gate`. `.claude/settings.json` runs the static gate after Claude Code
 edits the interface and before it ends a turn.
 
-GitHub Actions checks each pull request and each push to `main`, without the executable. The jobs that need
-MANTRA are written and commented out in `.github/workflows/mantra.yaml` until there is a release.
+GitHub Actions checks each pull request and each push to `main`, without the executable. The jobs in
+`.github/workflows/mantra.yaml` that need MANTRA are skipped until the repository variable
+`MANTRA_VERSION` names a release.
 
 ### Releases
 

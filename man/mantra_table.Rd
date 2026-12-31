@@ -5,7 +5,7 @@
 \alias{mantra_table.mantra_result}
 \alias{mantra_table.mantra_parameters}
 \alias{mantra_table.data.frame}
-\title{A MANTRA result as a formatted table}
+\title{Format a result as a table}
 \usage{
 mantra_table(x, ...)
 
@@ -50,16 +50,15 @@ A \code{flextable}.
 }
 \description{
 Formats a result as a \code{\link[flextable:flextable]{flextable::flextable()}}, for a report or a slide. For a fit, an
-uncertainty report or a SIR report the table is the parameter table of
-\code{\link[=mantra_parameters]{mantra_parameters()}}: parameters grouped by kind, the estimate, its standard error, the
-relative standard error, the interval of the report's draws and, for a fit, shrinkage. A
-random effect's variance or covariance is named by its random effects. A
-result that is an array of records (such as \code{mantra_simulate()}'s predictions) and any data
-frame are formatted column by column.
+uncertainty report or a SIR report, the table lists the parameters of \code{\link[=mantra_parameters]{mantra_parameters()}}
+grouped by kind, with the estimate, standard error, relative standard error, interval of the
+report's draws and, for a fit, shrinkage. A variance or covariance is named by the random
+effects. A result that is an array of records (such as \code{mantra_simulate()}'s predictions) and
+any data frame are formatted column by column.
 }
 \details{
-Formatting only: the numbers are the report's, rounded to \code{digits} significant digits for
-display. Columns with no value are left out.
+Numbers are rounded to \code{digits} significant digits for display. Columns with no value are
+left out.
 
 The flextable package must be installed.
 }

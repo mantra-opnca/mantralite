@@ -184,22 +184,22 @@ app_inputs <- function(result, model, events, bundle, scratch) {
 
 #' Open MANTRA projects and results in a browser application
 #'
-#' Starts a local web application for a directory of MANTRA projects: each project's models
-#' with their lineage, its runs, comparisons and decisions, its figures, and a shelf of plotsets
-#' that can be drawn on any run. A single report or run bundle opens too, with the model, the
+#' Starts a local web application for a directory of MANTRA projects. For each project it shows
+#' the models with their lineage, the runs, comparisons, decisions and figures, and a shelf of
+#' plotsets that can be drawn on any run. A single report or run bundle opens too, with the model, the
 #' parameter estimates and their uncertainty, the fit's trace, residual diagnostics and the
-#' bundle's manifest. The application shows what MANTRA's reports hold and the `mantralite`
-#' calls that read them; it computes nothing itself.
+#' bundle's manifest. Values come from MANTRA's reports, shown with the `mantralite` calls that
+#' read them.
 #'
-#' With no argument it opens the working directory when that holds a MANTRA project (a
+#' With no argument it opens the working directory when that is a MANTRA project (a
 #' directory with a `project.json`), and otherwise the small fit shipped with the package.
 #'
 #' The application is served from this computer to this computer: the server binds to the
 #' loopback interface only, answers only requests addressed to that loopback address or to a
 #' host named in `allowed_hosts` (so a page open in another browser tab cannot reach it under
 #' another name), and refuses a state-changing request a browser marks as coming from another
-#' site. There is no access token: the Viewer pane and a page behind a proxy could not hold one,
-#' and the two checks cover what it would. It is a personal viewer, not a service for several
+#' site. There is no access token, since the Viewer pane and a page behind a proxy could not keep one;
+#' the two checks replace it. It is a personal viewer, not a service for several
 #' users. The page names a project by an id the server issued, never by a path.
 #'
 #' Behind a reverse proxy (Posit Workbench, code-server) the host the proxy forwards is accepted
