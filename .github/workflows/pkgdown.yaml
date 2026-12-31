@@ -4,7 +4,8 @@
 # proxied, to mantra-opnca.github.io, and the custom domain in the repository's Pages settings.
 #
 # The articles run MANTRA, which has no public release. Until it has, they are built here with
-# their code and no output (vignettes/articles/_common.R). The commented steps change that.
+# their code and no output (vignettes/articles/_common.R). Setting the repository variable
+# MANTRA_VERSION to a release downloads it and runs them (see mantra.yaml).
 #
 # release.yaml starts this workflow, since neither its commit nor its release does: GitHub starts
 # no workflow for what is done with the workflow token.
@@ -38,12 +39,16 @@ jobs:
           extra-packages: any::pkgdown, any::xml2, local::.
           needs: website
 
-      # When MANTRA is released (see mantra.yaml):
-      # - uses: mantra-opnca/mantra-actions/setup@<reviewed commit>
-      #   id: mantra
-      #   with:
-      #     version: '0.1.0'
-      # - run: echo "MANTRA_CLI=${{ steps.mantra.outputs.path }}" >> "$GITHUB_ENV"
+      - name: Download the released executable
+        if: vars.MANTRA_VERSION != ''
+        shell: Rscript {0}
+        env:
+          MANTRA_VERSION: ${{ vars.MANTRA_VERSION }}
+        run: |
+          result <- mantralite::mantra_download(Sys.getenv("MANTRA_VERSION"),
+            path = file.path(Sys.getenv("RUNNER_TEMP"), "mantra"))
+          stopifnot(result$downloaded)
+          cat("MANTRA_CLI=", result$path, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
 
       - name: Knit the home page
         run: Rscript tools/build-site.R --home

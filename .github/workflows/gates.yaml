@@ -1,5 +1,5 @@
 # The parts of `just gate` that need neither MANTRA nor mantra-r, which is private. The
-# comparisons with mantra-r stay with the git hooks until mantra.yaml can make them.
+# comparisons with mantra-r stay with the git hooks until mantra.yaml can make them (MANTRA_VERSION).
 on:
   push:
     branches: [main]
