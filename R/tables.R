@@ -63,20 +63,22 @@ model_rows <- function(model) {
       estimate = or_na(parameter$value), stringsAsFactors = FALSE
     )
   })
+  targets <- lapply(model$parameters, function(parameter) list(kind = "parameter", id = parameter$id))
   for (block in model$random_effects) {
     effects <- unlist(block$effects)
     # Named as an uncertainty report names them: by the level the block is drawn at.
-    matrix <- or_na(level_matrix(block_level(block)), "omega")
+    matrix <- level_matrix(block_level(block))
     for (row in seq_along(effects)) {
       for (column in seq_len(row)) {
         diagonal <- row == column
         kind <- paste0(matrix, if (diagonal) "_variance" else "_covariance")
+        targets[[length(targets) + 1L]] <- if (diagonal) {
+          list(kind = "variance", effect = effects[[row]])
+        } else {
+          list(kind = "covariance_cell", effects = effects[c(row, column)])
+        }
         rows[[length(rows) + 1L]] <- data.frame(
-          parameter = if (diagonal) {
-            sprintf("%s[%s]", kind, effects[[row]])
-          } else {
-            sprintf("%s[%s,%s]", kind, effects[[row]], effects[[column]])
-          },
+          parameter = report_cell(kind, effects[[row]], effects[[column]]),
           kind = kind,
           estimate = or_na(block$covariance[[row]][[column]]), stringsAsFactors = FALSE
         )
@@ -88,6 +90,7 @@ model_rows <- function(model) {
   table$rse_percent <- NA_real_
   table$lower <- NA_real_
   table$upper <- NA_real_
+  attr(table, "targets") <- targets
   table
 }
 
@@ -113,7 +116,8 @@ uncertainty_rows <- function(report) {
       lower = lower, upper = upper, stringsAsFactors = FALSE
     )
   })
-  structure(do.call(rbind, rows), interval = interval)
+  structure(do.call(rbind, rows), interval = interval,
+    targets = lapply(report$parameter_summaries, function(summary) summary$descriptor[["target"]]))
 }
 
 # A model as a list, from what a person may hold it as.
@@ -147,22 +151,27 @@ mantra_parameters.mantra_result <- function(x, model = NULL, ...) {
   }
   interval <- attr(table, "interval")
 
+  ids <- parameter_ids(table$parameter, table$kind, model, attr(table, "targets"))
   units <- character()
   if (is.list(model)) {
     for (parameter in model$parameters) {
       units[[parameter$id]] <- or_na(parameter$unit$symbol, NA_character_)
     }
   }
-  table$unit <- unname(units[table$parameter])
-  table$unit[is.na(match(table$parameter, names(units)))] <- NA_character_
+  table$unit <- unname(units[ids$id])
 
-  # A random-effect variance of a fit beside its random effect's shrinkage.
   table$shrinkage_percent <- NA_real_
   for (entry in x[["diagnostics"]][["eta_shrinkage"]]) {
-    row <- match(sprintf("omega_variance[%s]", entry$name), table$parameter)
-    if (!is.na(row)) table$shrinkage_percent[[row]] <- or_na(entry$sd_shrinkage_percent)
+    row <- which(table$kind == "omega_variance" & ids$first == entry$name)
+    if (length(row) == 1L) table$shrinkage_percent[row] <- or_na(entry$sd_shrinkage_percent)
   }
 
+  display <- ifelse(is.na(ids$first), ids$id,
+    ifelse(ids$first == ids$second, ids$first, paste(ids$first, ids$second, sep = ", ")))
+  display[is.na(display)] <- table$parameter[is.na(display)]
+  names(display) <- table$parameter
+  ambiguous <- duplicated(names(display)) | duplicated(names(display), fromLast = TRUE)
+  display[ambiguous] <- table$parameter[ambiguous]
   table <- table[c("parameter", "kind", "unit", "estimate", "se", "rse_percent", "lower",
     "upper", "shrinkage_percent")]
   rownames(table) <- NULL
@@ -172,7 +181,8 @@ mantra_parameters.mantra_result <- function(x, model = NULL, ...) {
     interval = interval,
     source = or_na(attr(x, "command"), NA_character_),
     objective = if (is.numeric(x[["objective"]])) x[["objective"]] else NULL,
-    symbols = parameter_symbols(table$parameter, table$kind, model)
+    display = display,
+    symbols = parameter_symbols(ids, model)
   )
 }
 
@@ -182,7 +192,7 @@ mantra_parameters.mantra_result <- function(x, model = NULL, ...) {
 `[.mantra_parameters` <- function(x, ...) {
   part <- NextMethod()
   if (is.data.frame(part)) {
-    for (name in c("interval", "source", "objective", "symbols")) attr(part, name) <- attr(x, name)
+    for (name in c("interval", "source", "objective", "symbols", "display")) attr(part, name) <- attr(x, name)
   }
   part
 }
@@ -250,9 +260,13 @@ require_flextable <- function() {
 #' effect, a power or another parameter of a likelihood, a variance between groups. So do
 #' parameters that would otherwise read alike. A name in `labels` is used before a symbol.
 #'
-#' An uncertainty report read on its own does not hold its model. Its variances still have their
-#' symbols, from the report's own kinds, and a residual parameter has one if it is also named
-#' `SIGMA_...`. With `mantra_parameters(x, model = )` the model decides.
+#' For an effect on one individual parameter, the subscript is the unique declared fixed
+#' parameter in its expression, or the individual parameter's id when there is no unique
+#' fixed parameter. A shared effect keeps its own id.
+#'
+#' An uncertainty report read on its own may lack effect ids or likelihood fields. Rows
+#' without enough information keep their report names. Supply the model with
+#' `mantra_parameters(x, model = )` to recover the corresponding symbols.
 #'
 #' @param x A `mantra_result`, a `mantra_parameters` data frame, or a data frame.
 #' @param digits Significant digits shown.
@@ -311,8 +325,10 @@ mantra_table.mantra_parameters <- function(x, digits = 3, labels = NULL, caption
   group <- unname(kind_labels[x$kind])
   group[is.na(group)] <- x$kind[is.na(group)]
   # A random effect's variance or covariance is named by its effects, under its group.
-  name <- sub("^(?:omega|pi|rho|sigma_group)_(variance|covariance)\\[(.*)\\]$", "\\2", x$parameter, perl = TRUE)
-  name <- gsub(",", ", ", name, fixed = TRUE)
+  name <- x$parameter
+  display <- attr(x, "display")
+  mapped <- name %in% names(display)
+  name[mapped] <- unname(display[name[mapped]])
   labelled <- rep(FALSE, length(name))
   if (!is.null(labels)) {
     renamed <- match(x$parameter, names(labels))
@@ -323,8 +339,9 @@ mantra_table.mantra_parameters <- function(x, digits = 3, labels = NULL, caption
   written <- NULL
   if (!is.null(letters)) {
     known <- attr(x, "symbols")
-    if (is.null(known)) known <- parameter_symbols(x$parameter, x$kind)
-    written <- written_symbols(known[known$parameter %in% x$parameter[!labelled], , drop = FALSE], letters)
+    if (!is.null(known)) {
+      written <- written_symbols(known[known$parameter %in% x$parameter[!labelled], , drop = FALSE], letters)
+    }
   }
   symbol <- if (is.null(written)) rep(NA_integer_, length(name)) else match(x$parameter, written$parameter)
   symbol[labelled] <- NA_integer_

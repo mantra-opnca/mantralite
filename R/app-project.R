@@ -53,7 +53,10 @@ app_comparison_symbols <- function(comparison, model_of) {
     ids <- vapply(result$parameters, function(parameter) parameter$id, "")
     # An occasion's variance is called an omega there, so the model is asked, not the kind.
     model <- if (!is.null(result$attempt_id)) model_of(result$attempt_id)
-    list(ids = ids, map = if (is.null(model)) app_symbol_map(written_symbols(parameter_symbols(character()))) else app_symbols(ids, model = model))
+    kinds <- vapply(result$parameters, function(parameter) or_default(parameter$kind, NA_character_), "")
+    cells <- unique(rbind(model_cells(model), model_cells(model, comparison = TRUE)))
+    list(ids = ids, map = app_symbols(ids, kinds, model,
+      targets = lapply(result$parameters, function(parameter) parameter[["target"]]), cells = cells))
   })
   shared <- structure(list(), names = character())
   for (id in unique(unlist(lapply(maps, function(entry) entry$ids)))) {

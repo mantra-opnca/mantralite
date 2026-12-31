@@ -1,5 +1,11 @@
 # mantralite (development version)
 
+* Parameter tables and the app use declared effects and likelihood fields for symbols
+  and shrinkage. Older standalone reports keep their literal names where the model is
+  needed. Supply it with `mantra_parameters(report, model = fit$model)` or open the
+  report and model together in `mantra_app()`.
+* Posterior trace settings offer the coordinates recorded by the sampler.
+
 * New functions: `mantra_geometric_residuals()` computes the shortest-distance residuals of one
   endpoint, and `mantra_model_add_iov_lumped()` adds lumped occasion effects on an individual
   parameter.

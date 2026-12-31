@@ -208,8 +208,34 @@ app_run_coordinates <- function(workspace, pid, attempt) {
     app_stop(400L, "NO_SAMPLE", "This run is not a posterior sample.")
   }
   sample <- stage$payload$result
-  list(coordinates = as.list(c(unlist(sample$parameters), app_ids(sample$auxiliary, "name"))),
+  choices <- app_sample_coordinates(sample)
+  list(coordinates = as.list(choices$values), labels = as.list(choices$labels),
     qualified = isTRUE(sample$qualification$qualified))
+}
+
+# A sampler name is opaque. Never flatten a structured selector into separate menu
+# entries, or silently pick the first of two coordinates with the same selector.
+app_sample_coordinates <- function(sample) {
+  choices <- lapply(seq_along(sample$parameters), function(i) {
+    entry <- sample$parameters[[i]]
+    summary <- if (length(sample$coordinates) >= i) sample$coordinates[[i]]
+    target <- if (is.list(entry)) or_default(entry[["target"]], entry) else summary[["target"]]
+    if (is.null(target)) return(list(value = entry, label = entry))
+    value <- as.character(jsonlite::toJSON(target, auto_unbox = TRUE, digits = NA))
+    label <- switch(target$kind,
+      parameter = paste("Parameter", target$id),
+      variance = paste("Variance of", target$effect),
+      covariance_factor = paste("Factor entry for", paste(unlist(target$effects), collapse = ", ")),
+      mixture_weight = paste("Weight of class", target$class),
+      value)
+    list(value = value, label = label)
+  })
+  auxiliary <- app_ids(sample$auxiliary, "name")
+  values <- c(app_ids(choices, "value"), auxiliary)
+  if (anyDuplicated(values)) {
+    app_stop(400L, "AMBIGUOUS_COORDINATE", "This sample lists the same coordinate twice. Its traces cannot be distinguished.")
+  }
+  list(values = values, labels = c(app_ids(choices, "label"), auxiliary))
 }
 
 # A plotset of posterior traces: one plot for each coordinate, as a sample's names are its own
@@ -547,12 +573,29 @@ app_plot_themes <- function(workspace, project, plotset, plot) {
   list(base = base, under = under, own = own, drawn = drawn, patch = patch)
 }
 
+# Editing a trace offers the same choices as drawing it.
+app_figure_options <- function(workspace, pid, found) {
+  builder <- found$plotset$plots[[found$at]]$builder
+  options <- app_builder_options(builder)
+  if (identical(builder, "posterior-trace")) {
+    attempt <- found$entry$sources[[1]]$attempt_id
+    choices <- app_run_coordinates(workspace, pid, attempt)
+    for (i in seq_along(options)) {
+      if (identical(options[[i]]$id, "coordinate")) {
+        options[[i]]$choices <- choices$coordinates
+        options[[i]]$labels <- choices$labels
+      }
+    }
+  }
+  options
+}
+
 app_figure_settings <- function(workspace, pid, figure) {
   project <- app_project(workspace, pid)
   app_need_cli("Reading a figure's settings")
   found <- app_figure_plot(workspace, project, figure)
   plot <- found$plotset$plots[[found$at]]
-  options <- app_builder_options(plot$builder)
+  options <- app_figure_options(workspace, pid, found)
   set <- app_plot_settings(plot$arguments, options)$values
   shape <- app_theme_shape(workspace)
   themes <- app_plot_themes(workspace, project, found$plotset, plot)
@@ -606,7 +649,7 @@ app_figure_target <- function(workspace, pid, project, found, values = NULL, siz
   at <- found$at
   builder <- document$plots[[at]]$builder
   if (!is.null(values)) {
-    options <- app_builder_options(builder)
+    options <- app_figure_options(workspace, pid, found)
     unknown <- setdiff(names(values), vapply(options, function(option) option$id, ""))
     if (length(unknown)) app_stop(400L, "BAD_OPTION", sprintf("`mantra plot %s` has no option `%s`.", builder, unknown[1]))
     set <- list()

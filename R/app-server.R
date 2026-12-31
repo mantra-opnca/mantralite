@@ -85,10 +85,11 @@ app_model <- function(state) {
   if (is.null(model)) return(NULL)
   text <- function(value) if (is.null(value)) NULL else as.character(value)
   roles <- vapply(model$parameters, function(parameter) or_default(parameter$role, ""), "")
+  cells <- model_cells(model, transfer = TRUE)
   summary <- list(
     id = model$id, schema_version = model$schema_version,
-    symbols = app_symbols(c(vapply(model$parameters, function(parameter) parameter$id, ""), app_model_cells(model)),
-      c(roles, rep(NA_character_, length(app_model_cells(model)))), model),
+    symbols = app_symbols(c(vapply(model$parameters, function(parameter) parameter$id, ""), cells$parameter),
+      c(roles, cells$kind), model, cells = cells),
     parameters = lapply(model$parameters, function(parameter) {
       list(id = parameter$id, value = parameter$value, unit = parameter$unit$symbol,
         domain = text(parameter$domain), role = text(parameter$role))
@@ -124,20 +125,10 @@ app_model <- function(state) {
   summary
 }
 
-# The cells of a model's covariance matrices, as a transfer of estimates names them: with the
-# two effects in either order.
-app_model_cells <- function(model) {
-  unlist(lapply(model$random_effects, function(block) {
-    effects <- unlist(block$effects)
-    unlist(lapply(seq_along(effects), function(row) {
-      sprintf("omega(%s,%s)", effects[[row]], effects)
-    }))
-  }))
-}
-
 app_parameters <- function(state) {
   if (is.null(state$result)) return(NULL)
-  tryCatch(mantra_parameters(state$result), error = function(error) NULL)
+  model <- if (!is.null(uncertainty_report(state$result))) state$model
+  tryCatch(mantra_parameters(state$result, model = model), error = function(error) NULL)
 }
 
 app_parameters_payload <- function(state) {
@@ -145,7 +136,7 @@ app_parameters_payload <- function(state) {
   if (is.null(table)) return(NULL)
   result <- state$result
   list(
-    rows = rows(as.data.frame(table)),
+    rows = rows(data.frame(as.data.frame(table), display = unname(attr(table, "display")[table$parameter]))),
     symbols = app_symbol_map(written_symbols(attr(table, "symbols"))),
     interval = attr(table, "interval"),
     objective = attr(table, "objective"),
@@ -166,7 +157,8 @@ app_uncertainty_payload <- function(report, model = NULL) {
   descriptors <- lapply(report$parameter_summaries, function(summary) summary$descriptor)
   list(
     symbols = app_symbols(vapply(descriptors, function(entry) entry$parameter, ""),
-      vapply(descriptors, function(entry) or_default(entry$kind, NA_character_), ""), model),
+      vapply(descriptors, function(entry) or_default(entry$kind, NA_character_), ""), model,
+      targets = lapply(descriptors, function(entry) entry[["target"]])),
     status = report$status, diagnostics = report$diagnostics, qualification = report$qualification,
     spectrum = if (!is.null(spectrum)) list(
       operator = spectrum$operator, outcome = spectrum$outcome, positive = spectrum$positive,
@@ -196,7 +188,7 @@ app_uncertainty <- function(state) {
   candidates <- list(state$result, state$result[["uncertainty"]],
     if (!is.null(state$inputs$bundle)) read_json_file(file.path(state$inputs$bundle, "parameter-uncertainty.json")))
   for (candidate in candidates) {
-    payload <- app_uncertainty_payload(candidate, state$model)
+    payload <- app_uncertainty_payload(candidate, or_default(state$result[["model"]], state$model))
     if (!is.null(payload)) return(payload)
   }
   NULL
@@ -331,8 +323,13 @@ app_code <- function(state) {
     }
     lines <- c(lines, "", reader)
     if (!is.null(app_parameters(state))) {
-      lines <- c(lines, "mantra_parameters(result)   # the parameter table, as a data frame",
-        "mantra_table(result)        # formatted, as a flextable")
+      if (!is.null(state$model_path) && is.null(state$result[["model"]])) {
+        lines <- c(lines, "estimates <- mantra_parameters(result, model = model)",
+          "mantra_table(estimates)     # formatted, as a flextable")
+      } else {
+        lines <- c(lines, "mantra_parameters(result)   # the parameter table, as a data frame",
+          "mantra_table(result)        # formatted, as a flextable")
+      }
     }
   }
   arguments <- unlist(state$manifest$environment$cli_args)

@@ -126,7 +126,7 @@ window.mantra = (function () {
   // A parameter as it is shown: its symbol with a subscript where it has one, or its name. The
   // server says which symbol, from the model; the name in the report is always the tooltip.
   function parameter(name, symbols) {
-    const symbol = symbolsOn() && symbols && symbols[name];
+    const symbol = symbolsOn() && symbols && Object.hasOwn(symbols, name) && symbols[name];
     return symbol ? el("span", { class: "symbol", title: name }, symbol.base, el("sub", { text: symbol.sub })) : el("span", { title: name, text: name });
   }
 
