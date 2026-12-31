@@ -44,30 +44,30 @@ mantra_postre_export(
 
 \item{output}{A path the command writes (\code{--output}). The export record}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_postre_export}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_postre_export}.
 }
 \description{
-Runs \verb{mantra postre export} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Export a structure for a direct Bayesian fit (\code{mantra.postre-export/v1alpha1}): the structure's model package, a population prior of the request's declared shrinkage family over its coefficient groups (the groups and units a bank reference reads) with explicit flat factors on what is sampled beside them, and a held request for what the request's \code{nuisance} holds. The structure is the full dictionary, or the one \code{--report} selected (a \code{projpred} or \code{stepwise} report of this bank), whose coefficients start the fit. Only the structure and the starts transfer: no posterior of the recycled objective is written as a prior. Fit the export with \verb{mantra fit --optimizer nuts} or \code{metropolis-gibbs}, \code{--population-prior}, \code{--held-request} and a sampling request
 }
 \details{
-Export a structure for a direct Bayesian fit (\code{mantra.postre-export/v1alpha1}, issue #379): the structure's model package, a population prior of the request's declared shrinkage family over its coefficient groups (the groups and units a bank reference reads) with explicit flat factors on what is sampled beside them, and a held request for what the request's \code{nuisance} holds. The structure is the full dictionary, or the one \code{--report} selected (a \code{projpred} or \code{stepwise} report of this bank), whose coefficients start the fit. Only the structure and the starts transfer: no posterior of the recycled objective is written as a prior. Fit the export with \verb{mantra fit --optimizer nuts} or \code{metropolis-gibbs}, \code{--population-prior}, \code{--held-request} and a sampling request
+The command is \verb{mantra postre export}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{regularized-horseshoe}: \code{piironen2017} (origin), \code{pourzanjani2026} (pharmacometric introduction); \code{mantra_references("regularized-horseshoe")}.
 \item \code{bayesian-group-lasso}: \code{kyung2010} (variant implemented); \code{mantra_references("bayesian-group-lasso")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -77,7 +77,9 @@ Piironen, Juho; Vehtari, Aki (2017). Sparsity information and regularization in 
 Pourzanjani, Arya; Davis, Casey (2026). The Regularized Horseshoe for Covariate Selection Improves Convenience and Predictive Performance in Population PK/PD Models. CPT: Pharmacometrics & Systems Pharmacology 15(2):e70198. https://doi.org/10.1002/psp4.70198
 
 Kyung, Minjung; Gill, Jeff; Ghosh, Malay; Casella, George (2010). Penalized regression, standard errors, and Bayesian lassos. Bayesian Analysis 5(2):369-411. https://doi.org/10.1214/10-BA607
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"postre export"}.
+\code{mantra_cli_help("postre export")} prints the command line help.
 }

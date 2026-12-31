@@ -20,23 +20,34 @@ mantra_document_schemas(
 
 \item{format}{A string (\code{--format}). CLI default \code{text}. One of \code{text}, \code{json}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_document_schemas}; see \code{\link[=mantra_run]{mantra_run()}}.
+The printed text, of class \code{mantra_document_schemas} and \code{mantra_text}. With \code{format = "json"}, where the command has it, a \code{mantra_result} of class \code{mantra_document_schemas}.
 }
 \description{
-Runs \verb{mantra document schemas} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 The registered contracts: key, version, role, how each is built, the owner layers that check it, the context it can be checked against and the command arguments that read it. Versions held by more than one contract are listed; such a document is identified only by an explicit \code{--schema}
 }
+\details{
+The command is \verb{mantra document schemas}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"document schemas"}.
+\code{mantra_cli_help("document schemas")} prints the command line help.
 }

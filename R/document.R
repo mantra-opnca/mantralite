@@ -8,15 +8,17 @@
 
 document_edit_schema <- "mantra.document-edit/v1alpha1"
 
-#' Values a document draft takes, written as their JSON kind
+#' Specify the JSON type of a document value
 #'
-#' R's own types say most kinds: a character string is a JSON string however numeric it looks, a
-#' logical is a boolean, an integer an integer, a double a number. These constructors say the
-#' rest: `mantra_null()` the JSON `null` (`NULL` in R means "leave the field out"),
-#' `mantra_integer()` an integer beyond R's 32 bits written exactly from its digits,
-#' `mantra_array()` an array (a length-one vector is a value, not an array; an empty
-#' `mantra_array()` is the empty array), `mantra_object()` an object (empty: the empty object),
-#' and `mantra_choice()` the alternative of a union with its fields.
+#' Use these functions when an R value alone does not say what to write into a document draft. A
+#' character string is written as a string even if it looks like a number, a logical as a boolean,
+#' an integer or whole double as an integer, and any other double as a number.
+#'
+#' * `mantra_null()` writes `null`. An R `NULL` leaves the field out.
+#' * `mantra_integer()` writes an integer too large for an R integer, from its digits.
+#' * `mantra_array()` writes an array. A vector of length one is otherwise a single value.
+#' * `mantra_object()` writes an object, also an empty one.
+#' * `mantra_choice()` selects one alternative of a union and gives its fields.
 #'
 #' @param text The integer's digits, such as `"18446744073709551615"`.
 #' @param alternative The union's alternative, as `mantra_document_show()` names it.
@@ -211,19 +213,17 @@ draft_path <- function(draft) {
 
 #' Write R values into a document draft
 #'
-#' `mantra_document_fill()` writes a named list of fields, nested as the document nests them;
-#' `mantra_document_put()` writes one value at a pointer. Both become `mantra document`
-#' operations applied all or none (`mantra_document_apply()`), so a refusal changes nothing and
-#' names the field, the value and the repair. Kinds follow [mantra_document_values]: a string
-#' stays a string, `NULL` leaves a field out, `NA` is refused, a whole double is written as an
-#' integer.
+#' `mantra_document_fill()` writes several fields from a named list, nested as in the document.
+#' `mantra_document_put()` writes one value at a pointer. Either call applies all its changes or
+#' none. A refused call names the field, the value and the repair. `NA` is refused, and
+#' [mantra_document_values] describes how other R values are written.
 #'
 #' @param draft A draft path or the result of a `mantra_document_*` edit.
 #' @param values A named list of fields.
 #' @param pointer An RFC 6901 pointer (`"/binning/grid_points"`); `""` is the document.
 #' @param value The value to write.
 #' @param at Where `values` go; `""` is the document.
-#' @return The edit report, a `mantra_document`.
+#' @return The edited draft, a `mantra_document`.
 #' @export
 mantra_document_fill <- function(draft, values, at = "") {
   path <- draft_path(draft)
@@ -248,19 +248,19 @@ apply_operations <- function(path, ops) {
   mantra_run("document apply", list(draft = path, ops = file), call = sys.call(-1))
 }
 
-#' Guided entry at the R console
+#' Fill in a draft by answering questions
 #'
-#' Asks for each field of a draft in turn, as `mantra document build --interactive` does at a
-#' terminal, through `mantra_document_prompt()`: plain answers (`3.5`, `square` or its number,
-#' `yes`) and the same words (`:skip`, `:back`, `:done`, `:help`, `:include /field`, `:quit`).
-#' `:done` with nothing left to ask ends the session; export the draft with
-#' [mantra_document_export()]. No browser and no Shiny: `input` and `output` are functions, so a
-#' script or a test can answer.
+#' Asks for each field of a draft at the R console, like `mantra document build --interactive` in
+#' a terminal. Answer with a value (`3.5`, `yes`, or a listed choice or its number) or a command
+#' (`:skip`, `:back`, `:help`, `:include /field`, `:done`, `:quit`). `:done` ends the session once
+#' nothing is left to ask. Export the finished draft with [mantra_document_export()].
+#'
+#' A script can answer the questions by supplying `input` and `output`.
 #'
 #' @param draft A draft path or a `mantra_document`.
 #' @param input A function of the prompt text returning the answer, or `NULL` at the end of input.
 #' @param output A function that shows a line of text.
-#' @return The draft's last guided step (`mantra.document-prompt/v1alpha1`), invisibly.
+#' @return The last step (`mantra.document-prompt/v1alpha1`), invisibly.
 #' @export
 mantra_document_guided <- function(draft, input = function(prompt) readline(prompt),
                                    output = function(text) cat(text, "\n", sep = "")) {

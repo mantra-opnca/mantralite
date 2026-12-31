@@ -6,7 +6,8 @@
 \usage{
 mantra_plot_posterior_trace(
   source,
-  coordinate,
+  coordinate = NULL,
+  hyperparameter = NULL,
   transform = NULL,
   label = NULL,
   y_min = NULL,
@@ -21,9 +22,11 @@ mantra_plot_posterior_trace(
 \arguments{
 \item{source}{A path, or a data frame (written as CSV) (positional). Required. A posterior stage result (its draws inline, or in the artifact beside it), or a fit's run bundle. Draws that do not match their recorded digest are refused}
 
-\item{coordinate}{A string (\code{--coordinate}). Required. The population coordinate, by the name the sampler reports it under, or a hyperparameter of a hierarchical prior factor. A name the sample lacks lists its names}
+\item{coordinate}{A string (\code{--coordinate}). What is drawn: a parameter by its declared id (\code{CL}), or \code{variance(EFFECT)}, \code{factor(EFFECT, EFFECT)}, \code{weight(CLASS)}. One the sample lacks lists what it has}
 
-\item{transform}{A string (\code{--transform}). CLI default \code{identity}. One of \code{identity}, \code{exp}. Draw each draw as it is, or its exponential (a clearance from its logarithm). The diagnostics stay the coordinate's own}
+\item{hyperparameter}{A string (\code{--hyperparameter}). A hyperparameter of a hierarchical prior factor, by the name the result lists, in place of a coordinate}
+
+\item{transform}{A string (\code{--transform}). CLI default \code{identity}. One of \code{identity}, \code{natural}, \code{exp}. Draw each draw as the sampler stepped in it, on the model's own scale (a clearance from its logarithm), or as its exponential. The diagnostics stay the coordinate's own}
 
 \item{label}{A string (\code{--label}). The value axis's title, unit included; the coordinate's name without it}
 
@@ -35,23 +38,34 @@ mantra_plot_posterior_trace(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_plot_posterior_trace}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_plot_posterior_trace}.
 }
 \description{
-Runs \verb{mantra plot posterior-trace} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 The retained draws of a posterior sample by chain (\verb{fit --optimizer nuts} or \code{metropolis-gibbs}): one coordinate against the draw's index, a line per chain, with the run's qualification and the coordinate's split R-hat and effective sample sizes. An unqualified run is drawn and says so
 }
+\details{
+The command is \verb{mantra plot posterior-trace}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"plot posterior-trace"}.
+\code{mantra_cli_help("plot posterior-trace")} prints the command line help.
 }

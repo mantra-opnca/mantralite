@@ -29,29 +29,29 @@ mantra_imm(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_imm}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_imm}.
 }
 \description{
-Runs \verb{mantra imm} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+The sequential interacting multiple-model filter (\code{docs/segmented-iov.md} section 10; Bayard and Jelliffe 2004): each subject filtered over the frozen support of an NPAG stage (\verb{mantra fit --optimizer npag}), mass moving between support points at each update by the request's declared transition law (\code{stay_or_jump} or a matrix), at the declared update grid (\code{each_observation} or \code{each_dose_interval}), under the stage's fitted parameters. Per subject and update: the filtered probabilities over the support, the filtered mean of each random effect, the one-step-ahead predictive log density of the interval's records before they are seen, and each record's predictive and filtered means. The mixed compartment amounts are IMM's approximation, named in the report; \code{p_jump = 0} is the exact multiple-model filter. A subject whose propagation fails is kept with its reason. An analysis of a frozen population, never a fit
 }
 \details{
-The sequential interacting multiple-model filter (issue #293, \code{docs/segmented-iov.md} section 10; Bayard and Jelliffe 2004): each subject filtered over the frozen support of an NPAG stage (\verb{mantra fit --optimizer npag}), mass moving between support points at each update by the request's declared transition law (\code{stay_or_jump} or a matrix), at the declared update grid (\code{each_observation} or \code{each_dose_interval}), under the stage's fitted parameters. Per subject and update: the filtered probabilities over the support, the filtered mean of each random effect, the one-step-ahead predictive log density of the interval's records before they are seen, and each record's predictive and filtered means. The mixed compartment amounts are IMM's approximation, named in the report; \code{p_jump = 0} is the exact multiple-model filter. A subject whose propagation fails is kept with its reason. An analysis of a frozen population, never a fit
+The command is \verb{mantra imm}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{imm}: \code{bayard2004} (pharmacometric introduction), \code{macdonald2008} (advocacy); \code{mantra_references("imm")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -59,7 +59,9 @@ Published methods this command runs, each claim checked in the work cited
 Bayard, David S.; Jelliffe, Roger W. (2004). A Bayesian approach to tracking patients having changing pharmacokinetic parameters. Journal of Pharmacokinetics and Pharmacodynamics 31(1):75-107. https://doi.org/10.1023/b:jopa.0000029490.76908.0c
 
 Macdonald, Iona; Staatz, Christine E; Jelliffe, Roger W; Thomson, Alison H (2008). Evaluation and comparison of simple multiple model, richer data multiple model, and sequential interacting multiple model (IMM) Bayesian analyses of gentamicin and vancomycin data collected from patients undergoing cardiothoracic surgery. Therapeutic Drug Monitoring 30(1):67-74. https://doi.org/10.1097/ftd.0b013e318161a38c
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"imm"}.
+\code{mantra_cli_help("imm")} prints the command line help.
 }

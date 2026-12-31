@@ -26,23 +26,31 @@ mantra_generate_events(
 
 \item{report_output}{A path the command writes (\code{--report-output}). Where the \code{mantra.virtual-population-report/v1alpha1} is written}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_generate_events}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_generate_events}.
 }
 \description{
-Runs \verb{mantra generate-events} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Generates the events of a virtual population from a declared request (\code{docs/virtual-population-events.md}): arms of subjects with their dosing and sampling, and covariates drawn from a distribution (by the level of another, or correlated), resampled as whole subjects, fixed, or spread evenly over a range. The events are an ordinary event document, read by \code{simulate}, \code{design} and every other command; the report has the seed, the generator and each covariate's realised summary. Each draw is keyed by the seed, the subject and the covariate, so the same request gives the same events everywhere. Whatever the request leaves open is refused, never defaulted
 }
 \details{
-Generates the events of a virtual population from a declared request (issue #470, \code{docs/virtual-population-events.md}): arms of subjects with their dosing and sampling, and covariates drawn from a distribution (by the level of another, or correlated), resampled as whole subjects, fixed, or spread evenly over a range. The events are an ordinary event document, read by \code{simulate}, \code{design} and every other command; the report has the seed, the generator and each covariate's realised summary. Each draw is keyed by the seed, the subject and the covariate, so the same request gives the same events everywhere. Whatever the request leaves open is refused, never defaulted
+The command is \verb{mantra generate-events}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 study <- system.file("extdata", "study", package = "mantralite")
@@ -52,6 +60,9 @@ people <- mantra_generate_events(file.path(study, "population.request.json"),
 mantra_population_covariates(report)
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"generate-events"}.
+\code{mantra_cli_help("generate-events")} prints the command line help.
 }

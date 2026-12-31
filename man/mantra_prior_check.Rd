@@ -23,31 +23,31 @@ mantra_prior_check(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_prior_check}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_prior_check}.
 }
 \description{
-Runs \verb{mantra prior check} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Resolve a \code{mantra.population-prior/v1alpha1} document against a model, every refusal applied, and report each factor: the chart coordinates it reads, its measure, its family's numbers with every dispersion converted, its value at the model's own point and, for an inverse-Wishart, the mode, mean (where it exists) and \code{E[Omega^-1]^-1} of its matrix under its declared convention (\code{nwpri}: \code{Psi = df * omega_p}; \code{mode}: \code{Psi = (df + q + 1) * matrix})
 }
 \details{
-Resolve a \code{mantra.population-prior/v1alpha1} document against a model, every refusal applied, and report each factor: the chart coordinates it reads, its measure, its family's numbers with every dispersion converted, its value at the model's own point and, for an inverse-Wishart, the mode, mean (where it exists) and \code{E[Omega^-1]^-1} of its matrix under its declared convention (\code{nwpri}: \code{Psi = df * omega_p}; \code{mode}: \code{Psi = (df + q + 1) * matrix})
+The command is \verb{mantra prior check}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{population-prior}: \code{gisleskog2002} (pharmacometric introduction), \code{nmhelpnwpri} (software precedent), \code{bauer2022} (software precedent), \code{johnston2024} (advocacy), \code{gelman2006} (advocacy); \code{mantra_references("population-prior")}.
 \item \code{regularized-horseshoe}: \code{piironen2017} (origin), \code{pourzanjani2026} (pharmacometric introduction); \code{mantra_references("regularized-horseshoe")}.
 \item \code{bayesian-group-lasso}: \code{kyung2010} (variant implemented); \code{mantra_references("bayesian-group-lasso")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -67,7 +67,9 @@ Piironen, Juho; Vehtari, Aki (2017). Sparsity information and regularization in 
 Pourzanjani, Arya; Davis, Casey (2026). The Regularized Horseshoe for Covariate Selection Improves Convenience and Predictive Performance in Population PK/PD Models. CPT: Pharmacometrics & Systems Pharmacology 15(2):e70198. https://doi.org/10.1002/psp4.70198
 
 Kyung, Minjung; Gill, Jeff; Ghosh, Malay; Casella, George (2010). Penalized regression, standard errors, and Bayesian lassos. Bayesian Analysis 5(2):369-411. https://doi.org/10.1214/10-BA607
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"prior check"}.
+\code{mantra_cli_help("prior check")} prints the command line help.
 }

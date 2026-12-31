@@ -29,23 +29,34 @@ mantra_prior_policy(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_prior_policy}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_prior_policy}.
 }
 \description{
-Runs \verb{mantra prior policy} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Derive a prior from a base prior by a declared \code{mantra.prior-policy/v1alpha1} (\code{docs/population-priors.md} section 17): retain, weaken, release (a Gaussian's marginal), a proper weak target, a skeptical deviation, hold or recenter, in order. The result keeps the base's provenance and records the base's digest and every step; it is checked against \code{--model}. A \code{hold} step's held-parameter request is written to \code{--held-output}
 }
 \details{
-Derive a prior from a base prior by a declared \code{mantra.prior-policy/v1alpha1} (issue #383, \code{docs/population-priors.md} section 17): retain, weaken, release (a Gaussian's marginal), a proper weak target, a skeptical deviation, hold or recenter, in order. The result keeps the base's provenance and records the base's digest and every step; it is checked against \code{--model}. A \code{hold} step's held-parameter request is written to \code{--held-output}
+The command is \verb{mantra prior policy}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"prior policy"}.
+\code{mantra_cli_help("prior policy")} prints the command line help.
 }

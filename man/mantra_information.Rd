@@ -25,7 +25,7 @@ mantra_information(
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
 
-\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point (issue #312): a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
+\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point: a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
 
 \item{kind}{A string (\code{--kind}). CLI default \code{individual_expected_fim_at_eta_zero}. The declared information operator, by its snake_case name (\code{InformationKind}, \code{docs/architecture.md}): \code{individual_expected_fim_at_eta_zero} (the default), \code{conditional_gauss_newton}, \code{population_observed_hessian}, \code{population_laplace_nll_observed_hessian}, \code{monte_carlo_expected_fim}, \code{subject_score_outer_product}, \code{complete_data_louis} and the others the type lists; an unknown name is an error}
 
@@ -35,35 +35,35 @@ mantra_information(
 
 \item{matrix_free_check}{\code{TRUE} or \code{FALSE} (\code{--matrix-free-check}). CLI default \code{false}. For a kind with a matrix-free form, also form it matrix-free and fail unless it matches the dense matrix entry by entry to \code{1e-10}}
 
-\item{louis_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--louis-request}). The sampling request of \verb{--kind complete_data_louis} (issue #54, \code{docs/saem.md}): a JSON \code{LouisRequest} (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics}
+\item{louis_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--louis-request}). The sampling request of \verb{--kind complete_data_louis} (\code{docs/saem.md}): a JSON \code{LouisRequest} (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics}
 
 \item{threads}{A whole number (\code{--threads}). Worker threads; runtime policy, which changes no bit of the report}
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_information}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_information}.
 }
 \description{
-Runs \verb{mantra information} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Computes one declared information operator at the package's parameters (\code{--kind}, named in the report with its expectation, chart and random-effect treatment; default \code{individual_expected_fim_at_eta_zero}), by Monte Carlo where the operator is an expectation over data (\code{--samples}, \code{--seed}), or the Louis observed information over sampled latent draws (\verb{--kind complete_data_louis})
 }
 \details{
-Computes one declared information operator at the package's parameters (\code{--kind}, named in the report with its expectation, chart and random-effect treatment; default \code{individual_expected_fim_at_eta_zero}), by Monte Carlo where the operator is an expectation over data (\code{--samples}, \code{--seed}), or the Louis observed information over sampled latent draws (\verb{--kind complete_data_louis})
+The command is \verb{mantra information}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{complete-data-louis}: \code{louis1982} (origin); \code{mantra_references("complete-data-louis")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -76,7 +76,9 @@ names(mantra_information(model, events, threads = 2))
 }
 \references{
 Louis, Thomas A. (1982). Finding the observed information matrix when using the EM algorithm. Journal of the Royal Statistical Society Series B: Statistical Methodology 44(2):226-233. https://doi.org/10.1111/j.2517-6161.1982.tb01203.x
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"information"}.
+\code{mantra_cli_help("information")} prints the command line help.
 }

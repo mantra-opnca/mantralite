@@ -4,6 +4,12 @@
 
 cli_cache <- new.env(parent = emptyenv())
 
+# Commands the executable has and the native package, so this one, does not: `mantra dsl` is a
+# part of the command line that mantra-r is built without. tools/sync-upstream.R leaves them out
+# of the catalog snapshot, and an executable that has them is not a different one.
+omitted_commands <- c("dsl build", "dsl builds", "dsl check", "dsl export", "dsl fmt",
+  "dsl reference")
+
 executable_name <- function() if (.Platform$OS.type == "windows") "mantra.exe" else "mantra"
 
 # Where the executable is and which setting named it. An explicit setting that names no file is
@@ -84,7 +90,7 @@ catalog_differences <- function(live, snapshot) {
   theirs <- catalog_signature(live)
   shared <- intersect(names(ours), names(theirs))
   list(
-    only_in_cli = setdiff(names(theirs), names(ours)),
+    only_in_cli = setdiff(names(theirs), c(names(ours), omitted_commands)),
     only_in_package = setdiff(names(ours), names(theirs)),
     changed = shared[ours[shared] != theirs[shared]]
   )

@@ -2,12 +2,12 @@
 % Please edit documentation in R/virtual_population.R
 \name{mantra_population_covariates}
 \alias{mantra_population_covariates}
-\title{The covariates of a generated population, as a data frame}
+\title{Summarize the covariates of a generated population}
 \usage{
 mantra_population_covariates(report)
 }
 \arguments{
-\item{report}{The report: its path, or the object \code{\link[=mantra_read_result]{mantra_read_result()}} gives.}
+\item{report}{The report file, or the result of \code{\link[=mantra_read_result]{mantra_read_result()}}.}
 }
 \value{
 A data frame with one row for a numeric covariate, and one row per level for a
@@ -16,9 +16,9 @@ is the number of subjects at \code{level}; the statistics are \code{NA} for a ca
 \code{values} and \code{missing} count the subjects with and without a value.
 }
 \description{
-Reads the report \code{\link[=mantra_generate_events]{mantra_generate_events()}} writes to \code{report_output}: what each covariate's
-values came out as, over all subjects and by arm. The seed, the generator and the hash of the
-request are in the report itself.
+Reads the report that \code{\link[=mantra_generate_events]{mantra_generate_events()}} writes to \code{report_output} and returns the
+summary of each covariate over all subjects and by arm. The seed, generator and request hash
+are in the report.
 }
 \examples{
 \dontrun{

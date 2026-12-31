@@ -2,7 +2,7 @@
 % Please edit documentation in R/commands.R
 \name{mantra_sir}
 \alias{mantra_sir}
-\title{Sampling-importance-resampling parameter uncertainty}
+\title{Estimate parameter uncertainty by sampling-importance-resampling}
 \usage{
 mantra_sir(
   model,
@@ -43,34 +43,34 @@ mantra_sir(
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_sir}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_sir}.
 }
 \description{
-Runs \verb{mantra sir} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Iterative sampling-importance-resampling over the fitted \code{LaplaceContinuous} objective. \code{--output} receives the full SIR report; \code{--uncertainty-output} the provider-neutral resample report that \code{simulate}, derived metrics and \code{decision} accept through \code{--parameter-uncertainty-report}
 }
 \details{
-Iterative sampling-importance-resampling over the fitted \code{LaplaceContinuous} objective (issue #108). \code{--output} receives the full SIR report; \code{--uncertainty-output} the provider-neutral resample report that \code{simulate}, derived metrics and \code{decision} accept through \code{--parameter-uncertainty-report}
+The command is \verb{mantra sir}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{d-ofv}: \code{niebecker2013} (origin), \code{dosne2016b} (variant implemented), \code{dosne2016a} (variant implemented); \code{mantra_references("d-ofv")}.
 \item \code{sir}: \code{dosne2013} (pharmacometric introduction), \code{dosne2016a} (pharmacometric introduction), \code{dosne2017} (variant implemented), \code{psn2024} (software precedent); \code{mantra_references("sir")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -86,7 +86,9 @@ Dosne, Anne-Gaëlle; Bergstrand, Martin; Karlsson, Mats O. (2013). Application o
 Dosne, Anne-Gaëlle; Bergstrand, Martin; Karlsson, Mats O. (2017). An automated sampling importance resampling procedure for estimating parameter uncertainty. Journal of Pharmacokinetics and Pharmacodynamics 44(6):509-520. https://doi.org/10.1007/s10928-017-9542-0
 
 PsN (Perl-speaks-NONMEM) (2024). SIR user guide, PsN 5.7.2 (revised 2024-06-19). PsN (Perl-speaks-NONMEM) documentation, Uppsala University Pharmacometrics. https://github.com/UUPharmacometrics/PsN/releases/download/v5.7.2/sir_userguide.pdf
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"sir"}.
+\code{mantra_cli_help("sir")} prints the command line help.
 }

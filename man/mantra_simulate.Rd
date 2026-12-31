@@ -45,15 +45,15 @@ mantra_simulate(
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
 
-\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have (issue #401): \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
+\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have: \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
 
-\item{follow_up_ends_at}{A string (\code{--follow-up-ends-at}). The \code{time_to_event} endpoint whose event ends a subject's follow-up (issue #401), as death does: each record of another endpoint after the drawn event is kept in the report as excluded, with that reason}
+\item{follow_up_ends_at}{A string (\code{--follow-up-ends-at}). The \code{time_to_event} endpoint whose event ends a subject's follow-up, as death does: each record of another endpoint after the drawn event is kept in the report as excluded, with that reason}
 
 \item{replicates}{A whole number (\code{--replicates}). CLI default \code{1}.}
 
 \item{seed}{A whole number (\code{--seed}).}
 
-\item{segmentation_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--segmentation-request}). The segmentation request of a model with an \code{inferred_occasion} block (issue #293): each replicate's subject draws its segmentation from its prior over the segmentations the request admits on its design, recorded in the report's \code{segmentations}. Required to simulate such a model stochastically; refused for every other. Reads \code{segmentation-request} (\code{mantra_document_show()}).}
+\item{segmentation_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--segmentation-request}). The segmentation request of a model with an \code{inferred_occasion} block: each replicate's subject draws its segmentation from its prior over the segmentations the request admits on its design, recorded in the report's \code{segmentations}. Required to simulate such a model stochastically; refused for every other. Reads \code{segmentation-request} (\code{mantra_document_show()}).}
 
 \item{with_variability}{\code{TRUE} or \code{FALSE} (\code{--with-variability}). CLI default \code{false}.}
 
@@ -61,7 +61,7 @@ mantra_simulate(
 
 \item{no_residual_noise}{\code{TRUE} or \code{FALSE} (\code{--no-residual-noise}). CLI default \code{false}.}
 
-\item{sde_step}{A number (\code{--sde-step}). Issue #22: the Euler-Maruyama grid's base step \code{h} (the cells of each driver's Brownian tree) for a plan whose \code{generic_ode} declares \code{process_noise}; required to simulate one, refused for every other plan. Recorded in the run's policy and report}
+\item{sde_step}{A number (\code{--sde-step}). The Euler-Maruyama grid's base step \code{h} (the cells of each driver's Brownian tree) for a plan whose \code{generic_ode} declares \code{process_noise}; required to simulate one, refused for every other plan. Recorded in the run's policy and report}
 
 \item{sde_refinement}{A whole number (\code{--sde-refinement}). The grid's refinement \code{L} (default 0): the scheme steps \code{h / 2^L} on the same Brownian paths, so refining compares one path at several steps}
 
@@ -73,57 +73,57 @@ mantra_simulate(
 
 \item{capture_failures}{\code{TRUE} or \code{FALSE} (\code{--capture-failures}). CLI default \code{false}.}
 
-\item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). Simulate the fitted model: a fit result (\code{estimates.json}) or a fit's run bundle, verified, whose estimates replace the package's values (issue #87). A bundle fitted from another package is refused; the report records the estimates' digest and bundle}
+\item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). Simulate the fitted model: a fit result (\code{estimates.json}) or a fit's run bundle, verified, whose estimates replace the package's values. A bundle fitted from another package is refused; the report records the estimates' digest and bundle}
 
-\item{sample_grid}{A string (\code{--sample-grid}). Sample every subject beyond the design's records on a time grid \code{START:END:STEP} (issue #87): each grid time a missing record of the design, simulated with residual noise on a stream of its own and marked \code{grid} in the report, which records the grid. The design's records draw exactly what they draw without it. A stochastic simulation only; for the typical individual's profile give \verb{--no-random-effects --no-residual-noise --seed S}}
+\item{sample_grid}{A string (\code{--sample-grid}). Sample every subject beyond the design's records on a time grid \code{START:END:STEP}: each grid time a missing record of the design, simulated with residual noise on a stream of its own and marked \code{grid} in the report, which records the grid. The design's records draw exactly what they draw without it. A stochastic simulation only; for the typical individual's profile give \verb{--no-random-effects --no-residual-noise --seed S}}
 
 \item{sample_grid_endpoint}{A string (\code{--sample-grid-endpoint}). The endpoint the grid samples, where the model has more than one}
 
-\item{guard_reads}{A string (\code{--guard-reads}). What a model event rule's guard reads of an endpoint it assesses (issue #326): its \code{prediction} (the default, as evaluation and fitting read it) or, in simulation only, its \code{measured} value, the prediction with a residual draw (the draw of the subject's own record at that instant where it has one, so the guard and the record read one draw). A stochastic simulation only}
+\item{guard_reads}{A string (\code{--guard-reads}). What a model event rule's guard reads of an endpoint it assesses: its \code{prediction} (the default, as evaluation and fitting read it) or, in simulation only, its \code{measured} value, the prediction with a residual draw (the draw of the subject's own record at that instant where it has one, so the guard and the record read one draw). A stochastic simulation only}
 
-\item{supplied_draws}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--supplied-draws}). Draws to simulate with (\code{mantra.simulation-draws/v1alpha1}, issue #326): per subject, the random effects in place of a draw and residual draws at \verb{(time, endpoint)}, \code{standardized} or \code{measured}, which replace the draw of the record (and guard) there. One replicate. Recorded in a bundle as its own artifact. Reads \code{simulation-draws} (\code{mantra_document_show()}).}
+\item{supplied_draws}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--supplied-draws}). Draws to simulate with (\code{mantra.simulation-draws/v1alpha1}): per subject, the random effects in place of a draw and residual draws at \verb{(time, endpoint)}, \code{standardized} or \code{measured}, which replace the draw of the record (and guard) there. One replicate. Recorded in a bundle as its own artifact. Reads \code{simulation-draws} (\code{mantra_document_show()}).}
 
-\item{posterior_sample}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--posterior-sample}). Simulate at the retained draws of a posterior sample (issue #304): a \verb{mantra fit} run bundle of \code{nuts} or \code{metropolis-gibbs}, or a stage result, its draws inline or in the artifact beside it, read under the digest the result records. One replicate per draw the thinning rule selects (\code{--replicates} is not read); every chart coordinate is the draw's, under the sample's held request. The report names the sample, its qualification and each replicate's draw}
+\item{posterior_sample}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--posterior-sample}). Simulate at the retained draws of a posterior sample: a \verb{mantra fit} run bundle of \code{nuts} or \code{metropolis-gibbs}, or a stage result, its draws inline or in the artifact beside it, read under the digest the result records. One replicate per draw the thinning rule selects (\code{--replicates} is not read); every chart coordinate is the draw's, under the sample's held request. The report names the sample, its qualification and each replicate's draw}
 
-\item{support_distribution}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--support-distribution}). Simulate new subjects from a support distribution (issue #304): a \verb{mantra fit --optimizer npag} run bundle or its stage result. Each replicate gives every design subject one support point, drawn by its weight on a keyed stream, at the fit's shared parameters; the report names each replicate's points}
+\item{support_distribution}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--support-distribution}). Simulate new subjects from a support distribution: a \verb{mantra fit --optimizer npag} run bundle or its stage result. Each replicate gives every design subject one support point, drawn by its weight on a keyed stream, at the fit's shared parameters; the report names each replicate's points}
 
 \item{posterior_subjects}{A string (\code{--posterior-subjects}). Whose records a posterior predictive simulation draws: \code{new} subjects (the default; each replicate draws every subject's effects from the draw's Omega) or the \code{sampled} subjects, each at its effects in the draw (the sample must retain them)}
 
 \item{posterior_thin}{A whole number (\code{--posterior-thin}). Every K-th retained draw of each chain, from its first (default 1)}
 
-\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). Issue #199: see \code{Command::Fit}'s own doc comment. \code{simulate}/\code{evaluate-population}/ \code{diagnostics} are the entry points a held-\emph{zero} (deterministic) Omega group actually reaches — unlike \code{fit}, which rejects it — so this is where that boundary case is exercised from the CLI. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
+\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). See \code{Command::Fit}'s own doc comment. \code{simulate}/\code{evaluate-population}/ \code{diagnostics} are the entry points a held-\emph{zero} (deterministic) Omega group actually reaches — unlike \code{fit}, which rejects it — so this is where that boundary case is exercised from the CLI. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
 \item{output}{A path the command writes (\code{--output}).}
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_simulate}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_simulate}.
 }
 \description{
-Runs \verb{mantra simulate} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Simulates a model on an event document at the package's parameters, a fit's (\code{--fit}), or each draw of a parameter-uncertainty report or posterior sample: the residual-free predictions, or stochastic replicates on keyed streams when \code{--with-variability}, \code{--seed}, \code{--replicates} above 1 or parameter draws ask for them (random effects and residual noise each on unless \code{--no-random-effects}, \code{--no-residual-noise}). Failed replicates stay in the report's counts
 }
 \details{
-Simulates a model on an event document at the package's parameters, a fit's (\code{--fit}), or each draw of a parameter-uncertainty report or posterior sample: the residual-free predictions, or stochastic replicates on keyed streams when \code{--with-variability}, \code{--seed}, \code{--replicates} above 1 or parameter draws ask for them (random effects and residual noise each on unless \code{--no-random-effects}, \code{--no-residual-noise}). Failed replicates stay in the report's counts
+The command is \verb{mantra simulate}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{posterior-predictive}: \code{gelman1996} (variant implemented); \code{mantra_references("posterior-predictive")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -141,7 +141,9 @@ simulation$records[[1]]$prediction
 }
 \references{
 Gelman, Andrew; Meng, Xiao-Li; Stern, Hal (1996). Posterior predictive assessment of model fitness via realized discrepancies. Statistica Sinica 6(4):733-807. https://www3.stat.sinica.edu.tw/statistica/j6n4/j6n41/j6n41.htm
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"simulate"}.
+\code{mantra_cli_help("simulate")} prints the command line help.
 }

@@ -32,17 +32,17 @@ mantra_model_add_mixture(
 
 \item{weights}{A number (several allowed) (\code{--weights}). Required. One weight per class, comma separated; summing to one}
 
-\item{split}{\verb{PARAM=V1,V2,...} strings, or a named vector (several allowed) (\code{--split}). Required.}
+\item{split}{\verb{PARAM=[ID:]V1,[ID:]V2,...} strings, or a named vector (several allowed) (\code{--split}). Required. A parameter and its value in each class, in class order. \verb{CL=CL_SLOW:2,CL_FAST:6} also names the class parameters, which are \verb{<PARAM>_<CLASS>} otherwise}
 
 \item{output}{A path the command writes (\code{--output}). Write the edited package here and leave MODEL as it is}
 
 \item{dry_run}{\code{TRUE} or \code{FALSE} (\code{--dry-run}). CLI default \code{false}. Print the report and write nothing}
 
-\item{require}{A string (\code{--require}). One of \code{compiles}. Refuse the edit, write nothing and exit 1 unless its result meets this (issue #336): \code{compiles} requires the result to compile. Without it an edit that applies exits 0 whether or not the result compiles, and the report's \code{status.ready} says which}
+\item{require}{A string (\code{--require}). One of \code{compiles}. Refuse the edit, write nothing and exit 1 unless its result meets this: \code{compiles} requires the result to compile. Without it an edit that applies exits 0 whether or not the result compiles, and the report's \code{status.ready} says which}
 
 \item{summary}{\code{TRUE} or \code{FALSE} (\code{--summary}). CLI default \code{false}. Also print the draft's status for a person on stderr: what is missing and what to run next. stdout is the report alone either way}
 
-\item{to_batch}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--to-batch}). Append the edit's operations to this batch file and leave the model as it is (issue #336): the edit is checked against the model with the file's operations applied, so a batch is built one leaf at a time and committed whole with \code{apply --op @FILE}}
+\item{to_batch}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--to-batch}). Append the edit's operations to this batch file and leave the model as it is: the edit is checked against the model with the file's operations applied, so a batch is built one leaf at a time and committed whole with \code{apply --op @FILE}}
 
 \item{preview}{\code{TRUE} or \code{FALSE} (\code{--preview}). CLI default \code{false}. Write nothing and add to the report what each operation did to the draft's status, the model's listing before and after, and the digest of the bytes a commit would write}
 
@@ -50,23 +50,34 @@ mantra_model_add_mixture(
 
 \item{fixed_weights}{\code{TRUE} or \code{FALSE} (\code{--fixed-weights}). CLI default \code{false}. The weights are fixed, not fitted}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_model_add_mixture}; see \code{\link[=mantra_run]{mantra_run()}}.
+A \code{mantra_model_add_mixture} result. When the command wrote a model package, the result is also a \code{mantra_model} that can be passed as \code{model}.
 }
 \description{
-Runs \verb{mantra model add-mixture} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Introduces a population mixture: \code{--class} in order, its weights (\code{--weights}, fitted unless \code{--fixed-weights}), and each \verb{--split PARAM=v1,v2,...} parameter split into \verb{<PARAM>_<class>} with one value per class, every read of it a \code{mixture_select} over the classes
 }
 \details{
-Introduces a population mixture (issue #176): \code{--class} in order, its weights (\code{--weights}, fitted unless \code{--fixed-weights}), and each \verb{--split PARAM=v1,v2,...} parameter split into \verb{<PARAM>_<class>} with one value per class, every read of it a \code{mixture_select} over the classes
+The command is \verb{mantra model add-mixture}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"model add-mixture"}.
+\code{mantra_cli_help("model add-mixture")} prints the command line help.
 }

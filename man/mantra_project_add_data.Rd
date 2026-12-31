@@ -38,23 +38,31 @@ mantra_project_add_data(
 
 \item{name}{A string (\code{--name}). A name for the view in \code{refs.json}}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_add_data}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_project_add_data}.
 }
 \description{
-Runs \verb{mantra project add-data} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Registers a canonical event document as a data artifact and the view that is the whole of it. With \verb{--source CSV --binding PROFILE --report REPORT} the three are registered too and the events name them as what they were bound from. \verb{--corrects VIEW --reason TEXT} records a data correction (\code{mantra.data-correction/v1alpha1}): the new view supersedes VIEW for new work, and the evidence on VIEW stays as it was
 }
+\details{
+The command is \verb{mantra project add-data}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 project <- tempfile("project-")
@@ -63,6 +71,9 @@ events <- system.file("extdata", "simple.events.json", package = "mantralite")
 added <- mantra_project_add_data(events, project, name = "trial")
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project add-data"}.
+\code{mantra_cli_help("project add-data")} prints the command line help.
 }

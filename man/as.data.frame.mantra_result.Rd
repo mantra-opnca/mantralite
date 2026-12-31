@@ -2,7 +2,7 @@
 % Please edit documentation in R/invoke.R
 \name{as.data.frame.mantra_result}
 \alias{as.data.frame.mantra_result}
-\title{A MANTRA result that is a table, as a data frame}
+\title{Convert a tabular result to a data frame}
 \usage{
 \method{as.data.frame}{mantra_result}(x, ...)
 }
@@ -12,6 +12,6 @@
 \item{...}{Unused.}
 }
 \description{
-For a report whose JSON is an array of records (such as \code{mantra_simulate()}'s eta-zero
-predictions), the rows simplified by \code{jsonlite}.
+Applies to a report that is a JSON array of records, such as the predictions of
+\code{mantra_simulate()} with every random effect at zero. Other reports are an error.
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_map.R
 \name{mantra_model_map_tables}
 \alias{mantra_model_map_tables}
-\title{A model map's tables, as data frames}
+\title{Read the tables of a model map into data frames}
 \usage{
 mantra_model_map_tables(x)
 }
@@ -14,12 +14,11 @@ the JSON text of a tables document.}
 A named list of data frames, of class \code{mantra_model_map_tables}.
 }
 \description{
-Reads the tables of a model map (\code{mantra.model-map-tables/v1alpha2}, from
-\code{mantra_model_show(model, view = "map", format = "tables")}) into one data frame per table:
-one row per node, relation, read, detail, annotation, omission and dependency entry, with the
-ids as the join keys (\code{relations$source} and \code{relations$target} name \code{nodes$id}, a read's
-\code{node} or \code{relation} names its owner) and \code{NA} where the binary writes \code{null}. A table with no
-row is a data frame with its columns and no row, so it can be joined or filtered like any
-other. The map's header (schema, model, semantic hash, component, profile, direction) is kept
-as attributes. The rows are the binary's, in its order; nothing is computed here.
+Turns the result of \code{mantra_model_show(model, view = "map", format = "tables")}
+(\code{mantra.model-map-tables/v1alpha2}) into data frames of nodes, relations, reads, details,
+annotations, omissions and dependencies. Join the tables by id: \code{relations$source} and
+\code{relations$target} name \code{nodes$id}, and the \code{node} or \code{relation} column of a read names the
+owner. A \code{null} is \code{NA}, and an empty table keeps its columns. The schema, model, semantic
+hash, component, profile and direction are attributes of the list. Rows keep the order of the
+command.
 }

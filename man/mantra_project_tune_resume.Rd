@@ -26,23 +26,34 @@ mantra_project_tune_resume(
 
 \item{wait}{\code{TRUE} or \code{FALSE} (\code{--wait}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_tune_resume}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_project_tune_resume}.
 }
 \description{
-Runs \verb{mantra project tune-resume} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Resumes a tuning sweep from its frozen inventory: every trial recorded with a result or a failure is kept and not run again, a cancelled or lost one runs again as a new attempt, and the new report supersedes the latest one. Refused by name when the inventory was frozen under another engine, when an input changed or is no longer available, or while a trial job of the sweep is still running
 }
 \details{
-Resumes a tuning sweep from its frozen inventory (issue #176): every trial recorded with a result or a failure is kept and not run again, a cancelled or lost one runs again as a new attempt, and the new report supersedes the latest one. Refused by name when the inventory was frozen under another engine, when an input changed or is no longer available, or while a trial job of the sweep is still running
+The command is \verb{mantra project tune-resume}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project tune-resume"}.
+\code{mantra_cli_help("project tune-resume")} prints the command line help.
 }

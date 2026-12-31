@@ -28,7 +28,7 @@ mantra_bind_data(
 
 \item{report_output}{A path the command writes (\code{--report-output}).}
 
-\item{unit_definitions}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--unit-definitions}). The \code{mantra.unit-definitions/v1alpha1} document the profile names by digest (issue #240): a conversion crossing a molar mass or a potency equivalence is checked against it, and the bound events carry it. Reads \code{unit-definitions} (\code{mantra_document_show()}).}
+\item{unit_definitions}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--unit-definitions}). The \code{mantra.unit-definitions/v1alpha1} document the profile names by digest: a conversion crossing a molar mass or a potency equivalence is checked against it, and the bound events carry it. Reads \code{unit-definitions} (\code{mantra_document_show()}).}
 
 \item{adppk_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--adppk-request}). The \code{mantra.adppk-import/v1alpha1} request to bind the source by, in place of a profile. Reads \code{adppk-import} (\code{mantra_document_show()}).}
 
@@ -38,25 +38,33 @@ mantra_bind_data(
 
 \item{normalized_output}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--normalized-output}). Where the normalized CSV that profile binds is written; its row k is the source's row k}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_bind_data}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_bind_data}.
 }
 \description{
-Runs \verb{mantra bind-data} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Binds a CSV dataset to a canonical event document by a declared data-binding profile (\code{--binding}, \code{docs/data-binding.md}): each source row resolved to typed dose, observation, covariate and reset records, the events written to \code{--output} (or stdout) and the binding report, every row's disposition and diagnostics, to \code{--report-output}. A binding that fails writes its report and no events.
 }
 \details{
-Binds a CSV dataset to a canonical event document by a declared data-binding profile (\code{--binding}, \code{docs/data-binding.md}): each source row resolved to typed dose, observation, covariate and reset records, the events written to \code{--output} (or stdout) and the binding report, every row's disposition and diagnostics, to \code{--report-output}. A binding that fails writes its report and no events.
+\code{--adppk-request} binds a CSV laid out after CDISC ADPPK instead (\code{docs/adppk-import.md}): the request declares every reading, expands to an ordinary profile and a normalized table, and every source row's state, rule and records are written to \code{--provenance-output}. ADaM conformance is not evaluated.
 
-\code{--adppk-request} binds a CSV laid out after CDISC ADPPK instead (issue #428, \code{docs/adppk-import.md}): the request declares every reading, expands to an ordinary profile and a normalized table, and every source row's state, rule and records are written to \code{--provenance-output}. ADaM conformance is not evaluated.
+The command is \verb{mantra bind-data}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 study <- system.file("extdata", "study", package = "mantralite")
@@ -68,6 +76,9 @@ events <- mantra_bind_data(file.path(study, "study.csv"),
 unlist(mantra_read_result(report)$state_counts)
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"bind-data"}.
+\code{mantra_cli_help("bind-data")} prints the command line help.
 }

@@ -63,8 +63,6 @@ substitutions <- list(
         "  help <- sub(\"a program built without a device back end (the R package)\",\n",
         "    \"an executable built without a device back end\", help, fixed = TRUE)"
       )),
-    c("#' Runs `mantra %s` in process: the CLI's own parser and command, so the report",
-      "#' Runs `mantra %s` with the installed MANTRA command line, so the report"),
     c("# own spec (issue #43): `mantra_command_spec()` of the installed package. Run from the package\n# root after installing it;",
       "# own spec: the catalog snapshot `inst/catalog/commands.json.xz`. Run from the package\n# root;")
   )
@@ -105,8 +103,19 @@ for (file in names(substitutions)) {
 
 # The catalog snapshot: what `mantra commands` prints, xz-compressed.
 snapshot <- file.path("inst", "catalog", "commands.json.xz")
+# Without the commands R/executable.R declares that mantra-r does not have.
+declared <- new.env()
+sys.source(file.path("R", "executable.R"), declared)
+without_omitted <- function(text) {
+  catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+  keep <- vapply(catalog$commands, function(entry) !entry$name %in% declared$omitted_commands, TRUE)
+  if (all(keep)) return(text)
+  catalog$commands <- catalog$commands[keep]
+  as.character(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null", digits = NA,
+    pretty = TRUE))
+}
 if (file.exists(cli)) {
-  live <- paste(system2(cli, "commands", stdout = TRUE), collapse = "\n")
+  live <- without_omitted(paste(system2(cli, "commands", stdout = TRUE), collapse = "\n"))
   if (check) {
     current <- if (file.exists(snapshot)) {
       paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")

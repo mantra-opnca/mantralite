@@ -20,30 +20,41 @@ mantra_units(
 
 \item{unit_definitions}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--unit-definitions}). Reads \code{unit-definitions} (\code{mantra_document_show()}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_units}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_units}.
 }
 \description{
-Runs \verb{mantra units} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Parse a UCUM unit (and optionally compare it with a second one) under the same engine the compiler uses: its dimension and scale in SI base units, and whether the two are commensurable and by what factor (\code{x [from] = factor * x [to]}). An unparseable unit is reported as \code{valid: false} with the reason, not as a process failure; adapters use this to certify a unit translation instead of comparing spellings.
 }
 \details{
-Parse a UCUM unit (and optionally compare it with a second one) under the same engine the compiler uses (issue #71): its dimension and scale in SI base units, and whether the two are commensurable and by what factor (\code{x [from] = factor * x [to]}). An unparseable unit is reported as \code{valid: false} with the reason, not as a process failure; adapters use this to certify a unit translation instead of comparing spellings.
+With \code{--unit-definitions} (a \code{mantra.unit-definitions/v1alpha1} document) an annotation naming a declared substance is part of the unit (\verb{mg\{morphine\}}), and the report adds the declared conversion between the two units (\code{conversion}: factor, basis and the molar masses and equivalences it used) or why there is none (\code{conversion_error}).
 
-With \code{--unit-definitions} (a \code{mantra.unit-definitions/v1alpha1} document, issue #240) an annotation naming a declared substance is part of the unit (\verb{mg\{morphine\}}), and the report adds the declared conversion between the two units (\code{conversion}: factor, basis and the molar masses and equivalences it used) or why there is none (\code{conversion_error}).
+The command is \verb{mantra units}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 mantra_units("mg/L", to = "ng/mL")$factor
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"units"}.
+\code{mantra_cli_help("units")} prints the command line help.
 }

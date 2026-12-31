@@ -29,23 +29,34 @@ mantra_job_submit(
 
 \item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--profile}). Run the job at the site this execution profile describes (\code{mantra.execution-profile/v1alpha1}, or a \code{.lua} file that gives one and may choose the job's queue and resources; \code{docs/remote-execution.md}): its inputs are staged there and its site's manager runs it under the same supervisor. Returns when the manager has answered; \verb{job sync} brings its records back and \verb{job retrieve} its result. Reads \code{execution-profile} (\code{mantra_document_show()}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_job_submit}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_job_submit}.
 }
 \description{
-Runs \verb{mantra job submit} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Submits a \code{mantra} command as a detached job: \verb{mantra job submit [--jobs-root DIR] -- fit model.json events.json --bundle DIR}. The command must write its result with \code{--bundle} or \code{--output} (stdout never carries a job's result) and may carry no status flag (the supervisor injects the live feed's). Paths that exist relative to the working directory are made absolute. Returns the job's status as soon as its supervisor is started; \code{--wait} returns when the command has ended. Closing the terminal or the R session that submitted it does not touch the job
 }
+\details{
+The command is \verb{mantra job submit}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"job submit"}.
+\code{mantra_cli_help("job submit")} prints the command line help.
 }

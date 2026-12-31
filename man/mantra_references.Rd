@@ -17,23 +17,27 @@ mantra_references(
 
 \item{format}{A string (\code{--format}). CLI default \code{text}. One of \code{text}, \code{json}, \code{bibtex}, \code{markdown}. \code{text} (the default), \code{json} (\code{mantra.references/v1alpha1}), \code{bibtex}, or \code{markdown} (the whole of \code{docs/references/README.md}, pending credits included; takes no query)}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_references}; see \code{\link[=mantra_run]{mantra_run()}}.
+The printed text, of class \code{mantra_references} and \code{mantra_text}. With \code{format = "json"}, where the command has it, a \code{mantra_result} of class \code{mantra_references}.
 }
 \description{
-Runs \verb{mantra references} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Credit for the published methods MANTRA implements (\code{docs/references/README.md}): each method with the commands and flags that run it, how MANTRA's version departs from the works it credits, and the works with full citations. Only credits whose claim was checked in the work are shown. With no argument, every credited method; with a method (\code{saem}, \code{vpc}, \code{LaplaceContinuous}) or a reference key (\code{delyon1999}), that one
 }
 \details{
-Credit for the published methods MANTRA implements (issue #427, \code{docs/references/README.md}): each method with the commands and flags that run it, how MANTRA's version departs from the works it credits, and the works with full citations. Only credits whose claim was checked in the work are shown. With no argument, every credited method; with a method (\code{saem}, \code{vpc}, \code{LaplaceContinuous}) or a reference key (\code{delyon1999}), that one
+The command is \verb{mantra references}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
+\section{Keys}{
+
+The keys of the works under References: \code{absil2004}, \code{absil2007}, \code{absil2008}, \code{acharya2016}, \code{allen2016}, \code{amari1998}, \code{aoki2017}, \code{armijo1966}, \code{auger2005}, \code{ayral2021}, \code{baaz2026}, \code{bauer2019}, \code{bauer2022}, \code{bayard2004}, \code{beal2001}, \code{beaumont2009}, \code{bergstrand2011}, \code{betancourt2016}, \code{betancourt2017}, \code{bjugardnyberg2020}, \code{boggs1992}, \code{braniff2026}, \code{brendel2006}, \code{brunton2016}, \code{caffo2005}, \code{chen2024}, \code{coleman1996}, \code{comets2008}, \code{delyon1999}, \code{demmel1999}, \code{dempster1977}, \code{diaz2023}, \code{dosne2013}, \code{dosne2016a}, \code{dosne2016b}, \code{dosne2017}, \code{dunn1996}, \code{durrleman1989}, \code{egea2010}, \code{eilers1996}, \code{ferx2026}, \code{fides2026}, \code{fisher1925}, \code{frohlich2022}, \code{gabay1982}, \code{gastonguay2011}, \code{gelman1992}, \code{gelman1996}, \code{gelman2006}, \code{geyer1992}, \code{gisleskog2002}, \code{glorot2010}, \code{goldfarb1970}, \code{golub1969}, \code{goyal2026}, \code{haem2017}, \code{hainmueller2012}, \code{hansen2001}, \code{hansen2011}, \code{hansen2016}, \code{hardy2006}, \code{higham2005}, \code{hmiscrcs}, \code{hoffman2014}, \code{holford2005}, \code{hooker2014}, \code{huang2015}, \code{hyndman1996}, \code{ibrahim2024}, \code{ibrahim2025}, \code{jamsen2018}, \code{joe2008}, \code{johnston2024}, \code{jonsson1998}, \code{karlsson2008}, \code{karlsson2012}, \code{keil2014}, \code{kingma2014}, \code{krzyzanski2026}, \code{kucherenko2017}, \code{kucukelbir2016}, \code{kuhn2004}, \code{kyung2010}, \code{lacroix2012}, \code{lee2014}, \code{lee2026}, \code{leroux2022}, \code{lin2020}, \code{lindsay1983}, \code{liu1989}, \code{louis1982}, \code{macdonald2008}, \code{mehta2026}, \code{monolix2024}, \code{neely2012}, \code{niebecker2013}, \code{nlmixr2est_saem}, \code{nmhelpnwpri}, \code{nocedal1980}, \code{nyberg2024}, \code{ong2017}, \code{opnca}, \code{owen2023}, \code{penas2017}, \code{pharmsol2026}, \code{pihajoki2017}, \code{piironen2017}, \code{piironen2020}, \code{pillai2017}, \code{pknca}, \code{pourzanjani2026}, \code{prague2022}, \code{psn2024}, \code{psnlasso}, \code{psnscm2020}, \code{psnscmplus2020}, \code{pyscat}, \code{quantreg}, \code{rasmussen2005}, \code{raue2013}, \code{ravva2014}, \code{rcoreteam_bandwidth}, \code{ribbing2007}, \code{richardson1911}, \code{ringwirth2012}, \code{roberts2009}, \code{rockafellar2000}, \code{saltelli2010}, \code{savic2007}, \code{savic2009}, \code{schuirmann1987}, \code{schwarz1978}, \code{sedoglavic2002}, \code{shanno1970}, \code{shun1995}, \code{stan2026}, \code{stanposterior2026}, \code{steihaug1983}, \code{steimer1984}, \code{stromberg2016}, \code{svensson2022}, \code{tandar2026}, \code{taubman2009}, \code{tibshirani1996}, \code{tidyvpc}, \code{tierney1994}, \code{transtrum2014}, \code{transtrum2016}, \code{turnbull1976}, \code{ueckert2014}, \code{ueckert2016}, \code{ueckert2018}, \code{vandebeek2026}, \code{vehtari2021}, \code{vehtari2024}, \code{vong2012}, \code{vuong1989}, \code{yamada2021}, \code{yang2008}, \code{yngman2022}, \code{young2020}, \code{yuan2006}, \code{zhang2003a}, \code{zhang2003b}.
+}
+
 \references{
 Absil, P.-A.; Baker, C. G.; Gallivan, K. A. (2004). Trust-region methods on Riemannian manifolds with applications in numerical linear algebra. Proceedings of the 16th International Symposium on Mathematical Theory of Networks and Systems (MTNS2004), Leuven, Belgium, 5-9 July 2004. https://sites.uclouvain.be/absil/Publi/RTR_MTNS04.htm
 
@@ -65,6 +69,10 @@ Bayard, David S.; Jelliffe, Roger W. (2004). A Bayesian approach to tracking pat
 
 Beal, Stuart L. (2001). Ways to Fit a PK Model with Some Data Below the Quantification Limit. Journal of Pharmacokinetics and Pharmacodynamics 28(5):481-504. https://doi.org/10.1023/A:1012299115260
 
+Beaumont, M. A.; Cornuet, J.-M.; Marin, J.-M.; Robert, C. P. (2009). Adaptive approximate Bayesian computation. Biometrika 96(4):983-990. https://doi.org/10.1093/biomet/asp052
+
+Bergstrand, Martin; Hooker, Andrew C.; Wallin, Johan E.; Karlsson, Mats O. (2011). Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear Mixed-Effects Models. The AAPS Journal 13(2):143-151. https://doi.org/10.1208/s12248-011-9255-z
+
 Betancourt, Michael (2016). Diagnosing Suboptimal Cotangent Disintegrations in Hamiltonian Monte Carlo. arXiv. https://arxiv.org/abs/1604.00695
 
 Betancourt, Michael (2017). A Conceptual Introduction to Hamiltonian Monte Carlo. arXiv. https://arxiv.org/abs/1701.02434
@@ -89,7 +97,11 @@ Comets, Emmanuelle; Brendel, Karl; Mentré, France (2008). Computing normalised 
 
 Delyon, Bernard; Lavielle, Marc; Moulines, Eric (1999). Convergence of a stochastic approximation version of the EM algorithm. The Annals of Statistics 27(1):94-128. https://doi.org/10.1214/aos/1018031103
 
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
 Dempster, A. P.; Laird, N. M.; Rubin, D. B. (1977). Maximum Likelihood from Incomplete Data Via the EM Algorithm. Journal of the Royal Statistical Society Series B: Statistical Methodology 39(1):1-22. https://doi.org/10.1111/j.2517-6161.1977.tb01600.x
+
+Díaz, Iván; Williams, Nicholas; Hoffman, Katherine L.; Schenck, Edward J. (2023). Nonparametric Causal Effects Based on Longitudinal Modified Treatment Policies. Journal of the American Statistical Association 118(542):846-857. https://doi.org/10.1080/01621459.2021.1955691
 
 Dosne, Anne-Gaëlle; Bergstrand, Martin; Karlsson, Mats O. (2013). Application of Sampling Importance Resampling to estimate parameter uncertainty distributions. PAGE 22 (2013) Abstr 2907. https://www.page-meeting.org/?abstract=2907
 
@@ -99,7 +111,11 @@ Dosne, Anne-Gaëlle; Niebecker, Ronald; Karlsson, Mats O. (2016). dOFV distribut
 
 Dosne, Anne-Gaëlle; Bergstrand, Martin; Karlsson, Mats O. (2017). An automated sampling importance resampling procedure for estimating parameter uncertainty. Journal of Pharmacokinetics and Pharmacodynamics 44(6):509-520. https://doi.org/10.1007/s10928-017-9542-0
 
+Dunn, Peter K.; Smyth, Gordon K. (1996). Randomized Quantile Residuals. Journal of Computational and Graphical Statistics 5(3):236-244. https://doi.org/10.1080/10618600.1996.10474708
+
 Durrleman, Sylvain; Simon, Richard (1989). Flexible regression models with cubic splines. Statistics in Medicine 8(5):551-561. https://doi.org/10.1002/sim.4780080504
+
+Egea, Jose A.; Martí, Rafael; Banga, Julio R. (2010). An evolutionary method for complex-process optimization. Computers & Operations Research 37(2):315-324. https://doi.org/10.1016/j.cor.2009.05.003
 
 Eilers, Paul H. C.; Marx, Brian D. (1996). Flexible smoothing with B-splines and penalties. Statistical Science 11(2):89-121. https://doi.org/10.1214/ss/1038425655
 
@@ -110,6 +126,8 @@ The fides developers (2026). fides: python-based Trust Region Optimization toolb
 Fisher, R. A. (1925). Theory of Statistical Estimation. Mathematical Proceedings of the Cambridge Philosophical Society 22(5):700-725. https://doi.org/10.1017/S0305004100009580
 
 Fröhlich, Fabian; Sorger, Peter K. (2022). Fides: Reliable trust-region optimization for parameter estimation of ordinary differential equation models. PLOS Computational Biology 18(7):e1010322. https://doi.org/10.1371/journal.pcbi.1010322
+
+Gabay, D. (1982). Minimizing a differentiable function over a differential manifold. Journal of Optimization Theory and Applications 37(2):177-219. https://doi.org/10.1007/BF00934767
 
 Gastonguay, Marc R. (2011). Full Covariate Models as an Alternative to Methods Relying on Statistical Significance for Inferences about Covariate Effects: A Review of Methodology and 42 Case Studies. PAGE 20 (2011) Abstr 2229. https://www.page-meeting.org/?abstract=2229
 
@@ -128,6 +146,8 @@ Glorot, Xavier; Bengio, Yoshua (2010). Understanding the difficulty of training 
 Goldfarb, Donald (1970). A family of variable-metric methods derived by variational means. Mathematics of Computation 24(109):23-26. https://doi.org/10.1090/S0025-5718-1970-0258249-6
 
 Golub, Gene H.; Welsch, John H. (1969). Calculation of Gauss quadrature rules. Mathematics of Computation 23(106):221-230. https://doi.org/10.1090/S0025-5718-69-99647-1
+
+Goyal, Rahul K.; Mensing, Sven; Fröhlich, Holger; Stodtmann, Sven (2026). Parallax: Population-Boosted Neural Amortized Inference for NLME Models. CPT: Pharmacometrics & Systems Pharmacology 16(1). https://doi.org/10.1002/psp4.70382
 
 Haem, Elham; Harling, Kajsa; Ayatollahi, Seyyed Mohammad Taghi; Zare, Najaf; Karlsson, Mats O. (2017). Adjusted adaptive Lasso for covariate model-building in nonlinear mixed-effect pharmacokinetic models. Journal of Pharmacokinetics and Pharmacodynamics 44(1):55-66. https://doi.org/10.1007/s10928-017-9504-6
 
@@ -203,6 +223,8 @@ Louis, Thomas A. (1982). Finding the observed information matrix when using the 
 
 Macdonald, Iona; Staatz, Christine E; Jelliffe, Roger W; Thomson, Alison H (2008). Evaluation and comparison of simple multiple model, richer data multiple model, and sequential interacting multiple model (IMM) Bayesian analyses of gentamicin and vancomycin data collected from patients undergoing cardiothoracic surgery. Therapeutic Drug Monitoring 30(1):67-74. https://doi.org/10.1097/ftd.0b013e318161a38c
 
+Mehta, Yash; Singh, Chandan; Xu, Weijia; Antonello, Richard J.; Flinker, Adeen; Mesgarani, Nima; Bonner, Michael F.; Jojic, Nebojsa; Gao, Jianfeng (2026). Interpretable weight-space programming builds transparent transformers and brain encoding models. arXiv. https://arxiv.org/abs/2611.18114v1
+
 MonolixSuite (2024). Automatic covariate model building (Monolix 2024R1 documentation). MonolixSuite Documentation. https://monolixsuite.slp-software.com/monolix/2024R1/automatic-covariate-model-building
 
 Neely, Michael N.; van Guilder, Michael G.; Yamada, Walter M.; Schumitzky, Alan; Jelliffe, Roger W. (2012). Accurate detection of outliers and subpopulations with Pmetrics, a nonparametric and parametric pharmacometric modeling and simulation package for R. Therapeutic Drug Monitoring 34(4):467-476. https://doi.org/10.1097/ftd.0b013e31825c4ba6
@@ -253,6 +275,8 @@ Weindl, Daniel (n.d.). pyscat 0.1.0: a Python library for scatter-search metaheu
 
 Koenker, Roger (1999). quantreg: Quantile Regression. CRAN: Contributed Packages. https://doi.org/10.32614/cran.package.quantreg
 
+Rasmussen, Carl Edward; Williams, Christopher K. I. (2005). Gaussian Processes for Machine Learning. The MIT Press. https://doi.org/10.7551/mitpress/3206.001.0001
+
 Raue, Andreas; Schilling, Marcel; Bachmann, Julie; Matteson, Andrew; Schelke, Max; Kaschek, Daniel; Hug, Sabine; Kreutz, Clemens; Harms, Brian D.; Theis, Fabian J.; Klingmüller, Ursula; Timmer, Jens (2013). Lessons Learned from Quantitative Dynamical Modeling in Systems Biology. PLoS ONE 8(9):e74335. https://doi.org/10.1371/journal.pone.0074335
 
 Ravva, Patanjali; Karlsson, Mats O.; French, Jonathan L. (2014). A linearization approach for the model-based analysis of combined aggregate and individual patient data. Statistics in Medicine 33(9):1460-1476. https://doi.org/10.1002/sim.6045
@@ -261,11 +285,15 @@ R Core Team (n.d.). Bandwidth Selectors for Kernel Density Estimation (stats::ba
 
 Ribbing, Jakob; Nyberg, Joakim; Caster, Ola; Jonsson, E. Niclas (2007). The lasso—a novel method for predictive covariate model building in nonlinear mixed effects models. Journal of Pharmacokinetics and Pharmacodynamics 34(4):485-517. https://doi.org/10.1007/s10928-007-9057-1
 
+Richardson, Lewis Fry (1911). The approximate arithmetical solution by finite differences of physical problems involving differential equations, with an application to the stresses in a masonry dam. Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character 210(459-470):307-357. https://doi.org/10.1098/rsta.1911.0009
+
 Ring, Wolfgang; Wirth, Benedikt (2012). Optimization Methods on Riemannian Manifolds and Their Application to Shape Space. SIAM Journal on Optimization 22(2):596-627. https://doi.org/10.1137/11082885X
 
 Roberts, Gareth O.; Rosenthal, Jeffrey S. (2009). Examples of Adaptive MCMC. Journal of Computational and Graphical Statistics 18(2):349-367. https://doi.org/10.1198/jcgs.2009.06134
 
 Rockafellar, R. Tyrrell; Uryasev, Stanislav (2000). Optimization of conditional value-at-risk. The Journal of Risk 2(3):21-41. https://doi.org/10.21314/jor.2000.038
+
+Saltelli, Andrea; Annoni, Paola; Azzini, Ivano; Campolongo, Francesca; Ratto, Marco; Tarantola, Stefano (2010). Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index. Computer Physics Communications 181(2):259-270. https://doi.org/10.1016/j.cpc.2009.09.018
 
 Savic, Radojka M.; Jonker, Daniël M.; Kerbusch, Thomas; Karlsson, Mats O. (2007). Implementation of a transit compartment model for describing drug absorption in pharmacokinetic studies. Journal of Pharmacokinetics and Pharmacodynamics 34(5):711-726. https://doi.org/10.1007/s10928-007-9066-0
 
@@ -274,6 +302,8 @@ Savic, Radojka M.; Karlsson, Mats O. (2009). Importance of Shrinkage in Empirica
 Schuirmann, Donald J. (1987). A comparison of the Two One-Sided Tests Procedure and the Power Approach for assessing the equivalence of average bioavailability. Journal of Pharmacokinetics and Biopharmaceutics 15(6):657-680. https://doi.org/10.1007/bf01068419
 
 Schwarz, Gideon (1978). Estimating the Dimension of a Model. The Annals of Statistics 6(2):461-464. https://doi.org/10.1214/aos/1176344136
+
+Sedoglavic, Alexandre (2002). A Probabilistic Algorithm to Test Local Algebraic Observability in Polynomial Time. Journal of Symbolic Computation 33(5):735-755. https://doi.org/10.1006/jsco.2002.0532
 
 Shanno, D. F. (1970). Conditioning of quasi-Newton methods for function minimization. Mathematics of Computation 24(111):647-656. https://doi.org/10.1090/S0025-5718-1970-0274029-X
 
@@ -290,6 +320,8 @@ Steimer, Jean-Louis; Mallet, Alain; Golmard, Jean-Louis; Boisvieux, Jean-Franço
 Strömberg, Eric A.; Nyberg, Joakim; Hooker, Andrew C. (2016). The effect of Fisher information matrix approximation methods in population optimal design calculations. Journal of Pharmacokinetics and Pharmacodynamics 43(6):609-619. https://doi.org/10.1007/s10928-016-9499-4
 
 Svensson, Robin J.; Jonsson, E. Niclas (2022). Efficient and relevant stepwise covariate model building for pharmacometrics. CPT: Pharmacometrics & Systems Pharmacology 11(9):1210-1222. https://doi.org/10.1002/psp4.12838
+
+Tandar, Sebastian T.; Beldjenna, Massinissa; Nicholl-Morris, Kieran; van Wijk, Rob C.; Guo, Tingjie; Aulin, Linda B. S.; van Hasselt, J. G. Coen (2026). Multi-Objective Optimization of Population-Level Dosing Regimens. Clinical Pharmacokinetics. https://doi.org/10.1007/s40262-026-01714-5
 
 Taubman, Sarah L; Robins, James M; Mittleman, Murray A; Hernán, Miguel A (2009). Intervening on risk factors for coronary heart disease: an application of the parametric g-formula. International Journal of Epidemiology 38(6):1599-1611. https://doi.org/10.1093/ije/dyp192
 
@@ -311,6 +343,8 @@ Ueckert, Sebastian; Karlsson, Mats O.; Hooker, Andrew C. (2016). Accelerating Mo
 
 Ueckert, Sebastian (2018). Modeling Composite Assessment Data Using Item Response Theory. CPT: Pharmacometrics & Systems Pharmacology 7(4):205-218. https://doi.org/10.1002/psp4.12280
 
+van de Beek, H.; Beldjenna, M.; Almquist, J.; Fidler, M. L.; van Hasselt, J. G. C.; Välitalo, P. A. J.; Zwep, L. B. (2026). Efficient adjoint contraction of higher-order sensitivities for the Laplacian population likelihood family. bioRxiv. https://doi.org/10.64898/2026.12.17.774778
+
 Vehtari, Aki; Gelman, Andrew; Simpson, Daniel; Carpenter, Bob; Bürkner, Paul-Christian (2021). Rank-Normalization, Folding, and Localization: An Improved Rˆ for Assessing Convergence of MCMC (with Discussion). Bayesian Analysis 16(2):667-718. https://doi.org/10.1214/20-BA1221
 
 Vehtari, Aki; Simpson, Daniel; Gelman, Andrew; Yao, Yuling; Gabry, Jonah (2024). Pareto Smoothed Importance Sampling. Journal of Machine Learning Research 25:1-58. https://jmlr.org/papers/v25/19-556.html
@@ -321,7 +355,11 @@ Vuong, Quang H. (1989). Likelihood Ratio Tests for Model Selection and Non-Neste
 
 Yamada, Walter M.; Neely, Michael N.; Bartroff, Jay; Bayard, David S.; Burke, James V.; van Guilder, Mike; Jelliffe, Roger W.; Kryshchenko, Alona; Leary, Robert; Tatarinova, Tatiana; Schumitzky, Alan (2021). An algorithm for nonparametric estimation of a multivariate mixing distribution with applications to population pharmacokinetics. Pharmaceutics 13(1):42. https://doi.org/10.3390/pharmaceutics13010042
 
+Yang, Shengxiang (2008). Genetic Algorithms with Memory- and Elitism-Based Immigrants in Dynamic Environments. Evolutionary Computation 16(3):385-416. https://doi.org/10.1162/evco.2008.16.3.385
+
 Yngman, Gunnar; Bjugård Nyberg, Henrik; Nyberg, Joakim; Jonsson, E. Niclas; Karlsson, Mats O. (2022). An introduction to the full random effects model. CPT: Pharmacometrics & Systems Pharmacology 11(2):149-160. https://doi.org/10.1002/psp4.12741
+
+Young, Jessica G.; Stensrud, Mats J.; Tchetgen Tchetgen, Eric J.; Hernán, Miguel A. (2020). A causal framework for classical statistical estimands in failure-time settings with competing events. Statistics in Medicine 39(8):1199-1236. https://doi.org/10.1002/sim.8471
 
 Yuan, Ming; Lin, Yi (2006). Model Selection and Estimation in Regression with Grouped Variables. Journal of the Royal Statistical Society Series B: Statistical Methodology 68(1):49-67. https://doi.org/10.1111/j.1467-9868.2005.00532.x
 
@@ -330,5 +368,5 @@ Zhang, Liping; Beal, Stuart L.; Sheiner, Lewis B. (2003). Simultaneous vs. Seque
 Zhang, Liping; Beal, Stuart L.; Sheiner, Lewis B. (2003). Simultaneous vs. Sequential Analysis for Population PK/PD Data II: Robustness of Methods. Journal of Pharmacokinetics and Pharmacodynamics 30(6):405-416. https://doi.org/10.1023/B:JOPA.0000012999.36063.4e
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"references"}.
+\code{mantra_cli_help("references")} prints the command line help.
 }

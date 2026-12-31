@@ -32,23 +32,34 @@ mantra_exchange_petab_import(
 
 \item{allow_lossy}{\code{TRUE} or \code{FALSE} (\code{--allow-lossy}). CLI default \code{false}. Accept a lossy translation}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_exchange_petab_import}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_exchange_petab_import}.
 }
 \description{
-Runs \verb{mantra exchange petab-import} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Read a PEtab v2 problem (its YAML file) into the four inputs of a QSP calibration (\verb{mantra qsp fit}): \code{model.json}, \code{protocol.json}, \code{measurements.json} and \code{request.json}, with \code{certificate.json}, in \code{--output-dir}. Its one SBML model goes through \code{sbml-import} with the observables written in as assignment rules; a condition's parameter targets become covariates of the protocol's conditions, its species targets declared state assignments; a period at \code{-inf} an equilibrated start (\code{auto}) with its condition the pre-condition; each noise distribution its full density; the parameter table the held set, the estimated parameters' charts and the conventional trust region's box. PEtab v1, a required extension, a later parameter change and every other construct outside the subset are refused by name; priors, labels and units (PEtab's tables carry none) need \code{--allow-lossy}
 }
+\details{
+The command is \verb{mantra exchange petab-import}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"exchange petab-import"}.
+\code{mantra_cli_help("exchange petab-import")} prints the command line help.
 }

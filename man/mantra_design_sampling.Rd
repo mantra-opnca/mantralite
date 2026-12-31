@@ -34,35 +34,35 @@ mantra_design_sampling(
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_design_sampling}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_design_sampling}.
 }
 \description{
-Runs \verb{mantra design-sampling} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Experimental design over observation times and subject allocation: a versioned request (\code{mantra.experimental-design-request/v1alpha3}) declaring the information operator, criterion, worlds, design space and search, against the template EVENTS. It is a design artifact distinct from a \code{design} decision request. With \code{--bundle} the request, report, the event document of every exact design the report evaluates (baseline, rounded, selected, references) and any \code{--certificate} are written as a hash-verified run bundle
 }
 \details{
-Experimental design over observation times and subject allocation (issues #45, #49): a versioned request (\code{mantra.experimental-design-request/v1alpha2}) declaring the information operator, criterion, worlds, design space and search, against the template EVENTS. It is a design artifact distinct from a \code{design} decision request. With \code{--bundle} the request, report, the event document of every exact design the report evaluates (baseline, rounded, selected, references) and any \code{--certificate} are written as a hash-verified run bundle
+The command is \verb{mantra design-sampling}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{agq-nodes}: \code{golub1969} (variant implemented), \code{ferx2026} (software precedent); \code{mantra_references("agq-nodes")}.
 \item \code{first-order-fisher-rao}: \code{stromberg2016} (variant implemented), \code{hooker2014} (software precedent), \code{leroux2022} (software precedent); \code{mantra_references("first-order-fisher-rao")}.
 \item \code{robust-cvar}: \code{rockafellar2000} (origin); \code{mantra_references("robust-cvar")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -78,7 +78,9 @@ Hooker, Andrew C.; Foracchia, Marco; Ueckert, Sebastian; Nyberg, Joakim (2014). 
 Leroux, Romain (2022). PFIM: Population Fisher Information Matrix. CRAN: Contributed Packages. The R Foundation. https://doi.org/10.32614/cran.package.pfim
 
 Rockafellar, R. Tyrrell; Uryasev, Stanislav (2000). Optimization of conditional value-at-risk. The Journal of Risk 2(3):21-41. https://doi.org/10.21314/jor.2000.038
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"design-sampling"}.
+\code{mantra_cli_help("design-sampling")} prints the command line help.
 }

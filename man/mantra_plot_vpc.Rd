@@ -39,13 +39,13 @@ mantra_plot_vpc(
 
 \item{unit}{A string (\code{--unit}). The endpoint's unit (the time unit is the events')}
 
-\item{y_scale}{A string (\code{--y-scale}). CLI default \code{linear}. One of \code{linear}, \code{log10}. The y axis of a continuous check (issue #395): \code{log10} draws a concentration on a log scale; a percentile, interval bound or record at or below zero is then not drawn and is counted in a note, never clipped. Refused with \code{--censored-fraction} and for a categorical, Kaplan-Meier, event-process or derived-metric check}
+\item{y_scale}{A string (\code{--y-scale}). CLI default \code{linear}. One of \code{linear}, \code{log10}. The y axis of a continuous check: \code{log10} draws a concentration on a log scale; a percentile, interval bound or record at or below zero is then not drawn and is counted in a note, never clipped. Refused with \code{--censored-fraction} and for a categorical, Kaplan-Meier, event-process or derived-metric check}
 
 \item{view}{A string (\code{--view}). For a derived-metric check, the view drawn, by name (the first where absent)}
 
 \item{percentiles}{\code{TRUE} or \code{FALSE} (\code{--percentiles}). CLI default \code{false}. For a derived-metric check's \code{comparison} view: each subject's percentile among its own simulations, instead of the statistics across subjects}
 
-\item{against}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--against}). A second summary of the same check under another model (issue #380): the two are drawn side by side, a column per model and a row per stratum. Refused unless request, observed events, endpoint and strata are the same. Reads \code{vpc-summary} (\code{mantra_document_show()}).}
+\item{against}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--against}). A second summary of the same check under another model: the two are drawn side by side, a column per model and a row per stratum. Refused unless request, observed events, endpoint and strata are the same. Reads \code{vpc-summary} (\code{mantra_document_show()}).}
 
 \item{labels}{A string (\code{--labels}). The two models' names, \verb{SOURCE's,AGAINST's} (\verb{base,refit})}
 
@@ -65,31 +65,31 @@ mantra_plot_vpc(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_plot_vpc}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_plot_vpc}.
 }
 \description{
-Runs \verb{mantra plot vpc} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+A visual predictive check from its summary (\verb{mantra vpc}): each percentile's simulated interval and median against the observed percentile, strata in panels or overlaid in colours; with \code{--censored-fraction} the fraction below the limit per bin instead
 }
 \details{
-A visual predictive check from its summary (\verb{mantra vpc}): each percentile's simulated interval and median against the observed percentile, strata in panels or overlaid in colours; with \code{--censored-fraction} the fraction below the limit per bin instead
+The command is \verb{mantra plot vpc}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{vpc}: \code{holford2005} (pharmacometric introduction), \code{karlsson2008} (advocacy), \code{karlsson2008} (variant implemented); \code{mantra_references("vpc")}.
 \item \code{categorical-vpc}: \code{tidyvpc} (software precedent); \code{mantra_references("categorical-vpc")}.
 \item \code{event-process-vpc}: \code{turnbull1976} (origin); \code{mantra_references("event-process-vpc")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -101,7 +101,9 @@ Karlsson, Mats O.; Holford, Nick (2008). A Tutorial on Visual Predictive Checks.
 Barriere, Olivier; Rich, Benjamin; Craig, James; Mouksassi, Samer (2020). tidyvpc: VPC Percentiles and Prediction Intervals. CRAN: Contributed Packages. https://doi.org/10.32614/cran.package.tidyvpc
 
 Turnbull, Bruce W. (1976). The Empirical Distribution Function with Arbitrarily Grouped, Censored and Truncated Data. Journal of the Royal Statistical Society Series B: Statistical Methodology 38(3):290-295. https://doi.org/10.1111/j.2517-6161.1976.tb01597.x
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"plot vpc"}.
+\code{mantra_cli_help("plot vpc")} prints the command line help.
 }

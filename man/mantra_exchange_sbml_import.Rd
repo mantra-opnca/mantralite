@@ -32,23 +32,34 @@ mantra_exchange_sbml_import(
 
 \item{allow_lossy}{\code{TRUE} or \code{FALSE} (\code{--allow-lossy}). CLI default \code{false}. Accept a lossy translation}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_exchange_sbml_import}; see \code{\link[=mantra_run]{mantra_run()}}.
+The record of the file written, a \code{mantra_result} of class \code{mantra_exchange_sbml_import}.
 }
 \description{
-Runs \verb{mantra exchange sbml-import} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Read an SBML Level 3 Version 1 or 2 Core document (or a Level 2 Version 4 one) into a \code{mantra.model-package/v1alpha5} package with one \code{generic_ode} component, its reactions declared and its derivatives written as \verb{N v}, and a translation certificate. Every construct outside the subset is refused by name; anything lost (annotations, units UCUM cannot express) needs \code{--allow-lossy}. SBML has no observation model or dosing: each \code{--observe} symbol becomes an endpoint with an additive normal error whose SD the caller sets, and doses enter \code{--dose-compartment} (the first state by default)
 }
+\details{
+The command is \verb{mantra exchange sbml-import}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"exchange sbml-import"}.
+\code{mantra_cli_help("exchange sbml-import")} prints the command line help.
 }

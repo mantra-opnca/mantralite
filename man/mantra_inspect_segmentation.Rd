@@ -32,29 +32,29 @@ mantra_inspect_segmentation(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_inspect_segmentation}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_inspect_segmentation}.
 }
 \description{
-Runs \verb{mantra inspect-segmentation} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+A segmented occasion analysis at the model's parameters (\code{docs/segmented-iov.md}): for a model with an \code{inferred_occasion} block and a \code{mantra.segmentation-request/v1alpha1}, each subject's candidate cuts (echoed with their provenance; \code{boundary_support = compiled_record_cuts}), configurations by count, prior and posterior of the count, cut inclusion probabilities, the top segmentations with cumulative mass, entropy, the best segmentation with its ties and its gap to the mixture, and each declared series event's cut mass (descriptive). The request's \code{analysis} names the objective (\code{SegmentedIovMixtureLaplace} or the comparator \code{SegmentedIovProfileMap}); both numbers are reported. A subject past the request's configuration cap is refused by name
 }
 \details{
-A segmented occasion analysis at the model's parameters (issue #293, \code{docs/segmented-iov.md}): for a model with an \code{inferred_occasion} block and a \code{mantra.segmentation-request/v1alpha1}, each subject's candidate cuts (echoed with their provenance; \code{boundary_support = compiled_record_cuts}), configurations by count, prior and posterior of the count, cut inclusion probabilities, the top segmentations with cumulative mass, entropy, the best segmentation with its ties and its gap to the mixture, and each declared series event's cut mass (descriptive). The request's \code{analysis} names the objective (\code{SegmentedIovMixtureLaplace} or the comparator \code{SegmentedIovProfileMap}); both numbers are reported. A subject past the request's configuration cap is refused by name
+The command is \verb{mantra inspect-segmentation}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{agq-nodes}: \code{golub1969} (variant implemented), \code{ferx2026} (software precedent); \code{mantra_references("agq-nodes")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -62,7 +62,9 @@ Published methods this command runs, each claim checked in the work cited
 Golub, Gene H.; Welsch, John H. (1969). Calculation of Gauss quadrature rules. Mathematics of Computation 23(106):221-230. https://doi.org/10.1090/S0025-5718-69-99647-1
 
 FeRx-NLME contributors (2026). ferx-core documentation: docs/estimation/agq.qmd. GitHub repository FeRx-NLME/ferx-core. https://github.com/FeRx-NLME/ferx-core/blob/c50608ed395df81163eed71108e82b9f2054ffd7/docs/estimation/agq.qmd
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"inspect-segmentation"}.
+\code{mantra_cli_help("inspect-segmentation")} prints the command line help.
 }

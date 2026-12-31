@@ -20,23 +20,34 @@ mantra_model_expand(
 
 \item{report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--report}). Also write the report (\code{mantra.model-expansion/v1alpha1}) here}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_model_expand}; see \code{\link[=mantra_run]{mantra_run()}}.
+The record of the file written, a \code{mantra_result} of class \code{mantra_model_expand}.
 }
 \description{
-Runs \verb{mantra model expand} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Expands a model source (\code{mantra.model-source/v1alpha1}: a base package and calls of Lua modules, each file named with its SHA-256) into an ordinary model package (\code{docs/model-macros.md}). A module returns the typed operations \code{apply} takes, so it can write nothing the grammar lacks; the package holds no script, and its semantic hash is that of the same model written by hand. Prints the expansion report: every call's arguments, operations and the declarations it added, changed and removed. Refused, with nothing written: a changed file, a call that touches a declaration it does not list, an id outside its namespace, a script past its limits, and a result that does not compile
 }
 \details{
-Expands a model source (\code{mantra.model-source/v1alpha1}: a base package and calls of Lua modules, each file named with its SHA-256) into an ordinary model package (issue #19, \code{docs/model-macros.md}). A module returns the typed operations \code{apply} takes, so it can write nothing the grammar lacks; the package holds no script, and its semantic hash is that of the same model written by hand. Prints the expansion report: every call's arguments, operations and the declarations it added, changed and removed. Refused, with nothing written: a changed file, a call that touches a declaration it does not list, an id outside its namespace, a script past its limits, and a result that does not compile
+The command is \verb{mantra model expand}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"model expand"}.
+\code{mantra_cli_help("model expand")} prints the command line help.
 }

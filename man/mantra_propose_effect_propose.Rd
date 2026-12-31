@@ -23,35 +23,37 @@ mantra_propose_effect_propose(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_propose_effect_propose}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_propose_effect_propose}.
 }
 \description{
-Runs \verb{mantra propose-effect propose} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Propose compact expressions for sampled effect values (\code{mantra.effect-proposal/v1alpha1}): the request's library (no default), each solver's path (sequentially thresholded least squares, LASSO), the declared complexity rule, and the same selection on bootstrap resamples of the units, so correlated terms show as competing supports with their frequencies. Coefficients are unpenalized least squares on the surrogate \code{SparseLibraryLeastSquares}, a start for a refit and never a population estimate. Reads no model, events or fit. Not SINDy: no dynamics are identified
 }
 \details{
-Propose compact expressions for sampled effect values (\code{mantra.effect-proposal/v1alpha1}): the request's library (no default), each solver's path (sequentially thresholded least squares, LASSO), the declared complexity rule, and the same selection on bootstrap resamples of the units, so correlated terms show as competing supports with their frequencies. Coefficients are unpenalized least squares on the surrogate \code{SparseLibraryLeastSquares}, a start for a refit and never a population estimate. Reads no model, events or fit. Not SINDy: no dynamics are identified
+The command is \verb{mantra propose-effect propose}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{stlsq}: \code{brunton2016} (origin); \code{mantra_references("stlsq")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
 \references{
 Brunton, Steven L.; Proctor, Joshua L.; Kutz, J. Nathan (2016). Discovering governing equations from data by sparse identification of nonlinear dynamical systems. Proceedings of the National Academy of Sciences 113(15):3932-3937. https://doi.org/10.1073/pnas.1517384113
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"propose-effect propose"}.
+\code{mantra_cli_help("propose-effect propose")} prints the command line help.
 }

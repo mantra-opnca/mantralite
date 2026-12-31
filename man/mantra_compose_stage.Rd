@@ -29,29 +29,29 @@ mantra_compose_stage(
 
 \item{upstream_fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--upstream-fit}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_compose_stage}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_compose_stage}.
 }
 \description{
-Runs \verb{mantra compose-stage} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Build a sequential stage of a composition (\code{mantra.composition-stage/v1alpha1}): \code{simultaneous}, \code{ppp_and_d}, \code{ppp}, \code{ipp}, \code{ippse} or \code{replay}, from the upstream child's own fit (\code{--upstream-fit}, a \verb{mantra fit} result). Writes \code{model.json}, \code{events.json}, \code{held.json} (where the stage holds parameters) and \code{stage.json} into \code{--out-dir}; fit the stage with \verb{mantra fit model.json events.json --held-request held.json}
 }
 \details{
-Build a sequential stage of a composition (\code{mantra.composition-stage/v1alpha1}, issue #34): \code{simultaneous}, \code{ppp_and_d}, \code{ppp}, \code{ipp}, \code{ippse} or \code{replay}, from the upstream child's own fit (\code{--upstream-fit}, a \verb{mantra fit} result). Writes \code{model.json}, \code{events.json}, \code{held.json} (where the stage holds parameters) and \code{stage.json} into \code{--out-dir}; fit the stage with \verb{mantra fit model.json events.json --held-request held.json}
+The command is \verb{mantra compose-stage}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{compose-stage}: \code{zhang2003a} (pharmacometric introduction), \code{zhang2003b} (pharmacometric introduction), \code{lacroix2012} (origin); \code{mantra_references("compose-stage")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -61,7 +61,9 @@ Zhang, Liping; Beal, Stuart L.; Sheiner, Lewis B. (2003). Simultaneous vs. Seque
 Zhang, Liping; Beal, Stuart L.; Sheiner, Lewis B. (2003). Simultaneous vs. Sequential Analysis for Population PK/PD Data II: Robustness of Methods. Journal of Pharmacokinetics and Pharmacodynamics 30(6):405-416. https://doi.org/10.1023/B:JOPA.0000012999.36063.4e
 
 Lacroix, B. D.; Friberg, L. E.; Karlsson, M. O. (2012). Evaluation of IPPSE, an alternative method for sequential population PKPD analysis. Journal of Pharmacokinetics and Pharmacodynamics 39(2):177-193. https://doi.org/10.1007/s10928-012-9240-x
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"compose-stage"}.
+\code{mantra_cli_help("compose-stage")} prints the command line help.
 }

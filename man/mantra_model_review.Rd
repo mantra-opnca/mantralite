@@ -26,23 +26,34 @@ mantra_model_review(
 
 \item{format}{A string (\code{--format}). CLI default \code{json}. One of \code{json}, \code{text}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_model_review}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_model_review}.
 }
 \description{
-Runs \verb{mantra model review} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Reviews what a model means before it is fit: how each random effect enters, every variance with its standard deviation and every covariance with its correlation, each slot, route and dose quantity, each residual parameter with the scale its likelihood reads it on, and every covariate the model reads. Without \code{--events} a covariate \code{requires_binding}; with them the events' declarations, the covariate check and the unit boundary are read, and \code{--evaluate} adds the model's predictions on those records at zero random effects, counted by record state. An audit aid, not a proof
 }
 \details{
-Reviews what a model means before it is fit (issue #336): how each random effect enters, every variance with its standard deviation and every covariance with its correlation, each slot, route and dose quantity, each residual parameter with the scale its likelihood reads it on, and every covariate the model reads. Without \code{--events} a covariate \code{requires_binding}; with them the events' declarations, the covariate check and the unit boundary are read, and \code{--evaluate} adds the model's predictions on those records at zero random effects, counted by record state. An audit aid, not a proof
+The command is \verb{mantra model review}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"model review"}.
+\code{mantra_cli_help("model review")} prints the command line help.
 }

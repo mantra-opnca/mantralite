@@ -56,29 +56,29 @@ mantra_prior_from_fit(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_prior_from_fit}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_prior_from_fit}.
 }
 \description{
-Runs \verb{mantra prior from-fit} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Make a prior from an earlier fit (\code{docs/population-priors.md} section 9): a verified run bundle, or a project attempt read by the digests its run record names. The fit's estimate is the centre and its qualified uncertainty report's marginal covariance the spread, for the parameters \code{--map} declares (identical names still declared); a covariance unit takes the estimate as its centre and the caller's degrees of freedom. Every conversion choice is recorded in the document's provenance, and the document is checked against \code{--model}, the model the fit that reads it will be of
 }
 \details{
-Make a prior from an earlier fit (\code{docs/population-priors.md} section 9): a verified run bundle, or a project attempt read by the digests its run record names. The fit's estimate is the centre and its qualified uncertainty report's marginal covariance the spread, for the parameters \code{--map} declares (identical names still declared); a covariance unit takes the estimate as its centre and the caller's degrees of freedom. Every conversion choice is recorded in the document's provenance, and the document is checked against \code{--model}, the model the fit that reads it will be of
+The command is \verb{mantra prior from-fit}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{population-prior}: \code{gisleskog2002} (pharmacometric introduction), \code{nmhelpnwpri} (software precedent), \code{bauer2022} (software precedent), \code{johnston2024} (advocacy), \code{gelman2006} (advocacy); \code{mantra_references("population-prior")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -92,7 +92,9 @@ Bauer, Robert J. (2022). NONMEM Users Guide: Introduction to NONMEM 7.5.1. ICON 
 Johnston, Curtis K.; Waterhouse, Timothy; Wiens, Matthew; Mondick, John; French, Jonathan; Gillespie, William R. (2024). Bayesian estimation in NONMEM. CPT: Pharmacometrics & Systems Pharmacology 13(2):192-207. https://doi.org/10.1002/psp4.13088
 
 Gelman, Andrew (2006). Prior distributions for variance parameters in hierarchical models (comment on article by Browne and Draper). Bayesian Analysis 1(3):515-534. https://doi.org/10.1214/06-BA117A
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"prior from-fit"}.
+\code{mantra_cli_help("prior from-fit")} prints the command line help.
 }

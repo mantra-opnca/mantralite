@@ -35,48 +35,49 @@ mantra_design(
 
 \item{capture_failures}{\code{TRUE} or \code{FALSE} (\code{--capture-failures}). CLI default \code{false}.}
 
-\item{sensitivities}{\code{TRUE} or \code{FALSE} (\code{--sensitivities}). CLI default \code{false}. Instead of a search, report the gradient of every criterion with respect to the decision coordinates at a point, with a differentiability certificate (issue #66 stage 3). The point is \code{--point}, or the \code{initial} of a single continuous decision}
+\item{sensitivities}{\code{TRUE} or \code{FALSE} (\code{--sensitivities}). CLI default \code{false}. Instead of a search, report the gradient of every criterion with respect to the decision coordinates at a point, with a differentiability certificate. The point is \code{--point}, or the \code{initial} of a single continuous decision}
 
 \item{point}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--point}). A JSON object mapping each decision id to its coordinate values (with \code{--sensitivities})}
 
-\item{parameter_uncertainty_report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--parameter-uncertainty-report}). The outer parameter-draw axis of an \code{expected_over_parameter_draws} / \code{worst_case_over_draws} treatment: a supported parameter-uncertainty report (\verb{mantra uncertainty}) whose draws become the replicate plans (issue #24)}
+\item{parameter_uncertainty_report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--parameter-uncertainty-report}). The outer parameter-draw axis of an \code{expected_over_parameter_draws} / \code{worst_case_over_draws} treatment: a supported parameter-uncertainty report (\verb{mantra uncertainty}) whose draws become the replicate plans}
 
 \item{allow_unqualified_parameter_uncertainty}{\code{TRUE} or \code{FALSE} (\code{--allow-unqualified-parameter-uncertainty}). CLI default \code{false}.}
 
-\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). A held-parameter request (issue #199) applied to the model and to every \code{--scenario} model: the request a held fit used, so its \code{--parameter-uncertainty-report} draws are read on the plan they were drawn on (issue #421). Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
+\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). A held-parameter request applied to the model and to every \code{--scenario} model: the request a held fit used, so its \code{--parameter-uncertainty-report} draws are read on the plan they were drawn on. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
 \item{scenarios}{\code{ID=MODEL} strings, or a named vector (several allowed) (\code{--scenario}). A structural scenario for a \code{scenario_set} treatment: \code{ID=MODEL.json} (repeatable); the weights are declared in the request's \code{robustness.scenarios}}
 
-\item{vpop}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--vpop}). A prevalence-weighted virtual population (\verb{mantra qsp vpop}) as the population layer (issue #452): every candidate is evaluated over its VPs and every criterion reduced by their weights. The request's \code{virtual_population} names it and \code{--ledger} by digest}
+\item{vpop}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--vpop}). A prevalence-weighted virtual population (\verb{mantra qsp vpop}) as the population layer: every candidate is evaluated over its VPs and every criterion reduced by their weights. The request's \code{virtual_population} names it and \code{--ledger} by digest}
 
 \item{ledger}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--ledger}). The cohort ledger (\verb{mantra qsp cohort}) the \code{--vpop} was weighted over}
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_design}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_design}.
 }
 \description{
-Runs \verb{mantra design} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Choose an intervention (dose amount/interval/lag, a banded dosing policy) against declared exposure/response criteria. The decision request is a separate artifact from the model — it never changes the model hash — and EVENTS is the scenario template the decisions bind into. Decisions are chosen, not fitted: no model parameter or random effect is involved
 }
 \details{
-Choose an intervention (dose amount/interval/lag, a banded dosing policy) against declared exposure/response criteria (issue #66). The decision request is a separate artifact from the model — it never changes the model hash — and EVENTS is the scenario template the decisions bind into. Decisions are chosen, not fitted: no model parameter or random effect is involved
+The command is \verb{mantra design}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{scrambled-sobol}: \code{joe2008} (variant implemented), \code{owen2023} (variant implemented); \code{mantra_references("scrambled-sobol")}.
 \item \code{qsp-virtual-population}: \code{allen2016} (pharmacometric introduction), \code{hainmueller2012} (origin); \code{mantra_references("qsp-virtual-population")}.
+\item \code{pareto-epsilon-constraint}: \code{tandar2026} (pharmacometric introduction); \code{mantra_references("pareto-epsilon-constraint")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 \item \code{composite-score}: \code{ueckert2014} (pharmacometric introduction), \code{ueckert2014} (advocacy), \code{ueckert2018} (pharmacometric introduction); \code{mantra_references("composite-score")}.
 }
 }
@@ -90,10 +91,14 @@ Allen, RJ; Rieger, TR; Musante, CJ (2016). Efficient Generation and Selection of
 
 Hainmueller, Jens (2012). Entropy Balancing for Causal Effects: A Multivariate Reweighting Method to Produce Balanced Samples in Observational Studies. Political Analysis 20(1):25-46. https://doi.org/10.1093/pan/mpr025
 
+Tandar, Sebastian T.; Beldjenna, Massinissa; Nicholl-Morris, Kieran; van Wijk, Rob C.; Guo, Tingjie; Aulin, Linda B. S.; van Hasselt, J. G. Coen (2026). Multi-Objective Optimization of Population-Level Dosing Regimens. Clinical Pharmacokinetics. https://doi.org/10.1007/s40262-026-01714-5
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
 Ueckert, Sebastian; Plan, Elodie L.; Ito, Kaori; Karlsson, Mats O.; Corrigan, Brian; Hooker, Andrew C. (2014). Improved Utilization of ADAS-Cog Assessment Data Through Item Response Theory Based Pharmacometric Modeling. Pharmaceutical Research 31(8):2152-2165. https://doi.org/10.1007/s11095-014-1315-5
 
 Ueckert, Sebastian (2018). Modeling Composite Assessment Data Using Item Response Theory. CPT: Pharmacometrics & Systems Pharmacology 7(4):205-218. https://doi.org/10.1002/psp4.12280
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"design"}.
+\code{mantra_cli_help("design")} prints the command line help.
 }
