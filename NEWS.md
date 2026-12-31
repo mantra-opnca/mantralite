@@ -10,6 +10,8 @@
 * The application's posterior traces name each coordinate by the parameter or random effect it
   moves, read from `mantra model coordinates`, and draw a prior's hyperparameters by name. MANTRA
   no longer takes the sampler's labels, so no trace could be drawn.
+* `mantra_run("ui")` is refused, as in the native package, rather than starting the terminal
+  application inside R.
 * New functions: `mantra_model_coordinates()` lists what a fit would estimate, and
   `mantra_update_check()` asks whether a newer MANTRA release exists.
 

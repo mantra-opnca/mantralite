@@ -114,6 +114,38 @@ without_omitted <- function(text) {
   as.character(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null", digits = NA,
     pretty = TRUE))
 }
+# mantra-r's own tests, run against this package (`just test-upstream`). Copied with the package's
+# name for the native one's and nothing else changed; tests that cannot hold here are listed, with
+# why, in tests/testthat/upstream/helper-skips.R. test-parity.R is not copied: tests/testthat has
+# the same matrix with mantralite as the R side.
+tests_dir <- file.path("tests", "testthat", "upstream")
+upstream_tests <- setdiff(
+  list.files(file.path(upstream, "tests", "testthat"), pattern = "^test-.*[.]R$"), "test-parity.R"
+)
+render_test <- function(file) {
+  text <- read_text(file.path(upstream, "tests", "testthat", file))
+  for (pair in list(c("mantra:::", "mantralite:::"), c("mantra::", "mantralite::"),
+    c("library(mantra)", "library(mantralite)"),
+    c('packageVersion("mantra")', 'packageVersion("mantralite")'),
+    c('"mantra-r"', '"mantralite"'))) {
+    text <- gsub(pair[[1]], pair[[2]], text, fixed = TRUE)
+  }
+  paste0(header(file.path("tests", "testthat", file)), text)
+}
+stale <- setdiff(list.files(tests_dir, pattern = "^test-.*[.]R$"), upstream_tests)
+if (check) {
+  for (file in upstream_tests) {
+    path <- file.path(tests_dir, file)
+    if (!file.exists(path) || !identical(read_text(path), render_test(file))) failed <- c(failed, path)
+  }
+  failed <- c(failed, file.path(tests_dir, stale)[length(stale) > 0L])
+} else {
+  dir.create(tests_dir, showWarnings = FALSE)
+  unlink(file.path(tests_dir, stale))
+  for (file in upstream_tests) writeLines(render_test(file), file.path(tests_dir, file), sep = "")
+  cat("wrote", length(upstream_tests), "test files in", tests_dir, "\n")
+}
+
 if (file.exists(cli)) {
   live <- without_omitted(paste(system2(cli, "commands", stdout = TRUE), collapse = "\n"))
   if (check) {

@@ -27,3 +27,4 @@
 ^\.gitattributes$
 ^tests/testthat/_answers$
 ^tests/testthat/_mantra$
+^tests/testthat/upstream$

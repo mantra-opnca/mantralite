@@ -29,9 +29,14 @@ parity-static:
 install:
     @R CMD INSTALL --no-test-load . > /dev/null 2>&1 || R CMD INSTALL --no-test-load .
 
-# The package's tests against the installed executable.
-test: install
+# The package's tests against the installed executable, then mantra-r's own.
+test: install test-upstream
     Rscript -e 'testthat::test_local(stop_on_failure = TRUE)'
+
+# mantra-r's tests with mantralite in the native package's place (copied by `just sync`). They
+# need MANTRA's fixtures (MANTRA_ROOT) and its executable (MANTRA_CLI).
+test-upstream: install
+    Rscript -e 'library(testthat); library(mantralite); test_dir("tests/testthat/upstream", package = "mantralite", load_package = "installed", stop_on_failure = TRUE)'
 
 # MANTRA's R/CLI parity matrix with mantralite as the R side: every report, written file and
 # bundle manifest equal to the binary's.
