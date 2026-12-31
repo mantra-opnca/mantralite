@@ -98,6 +98,15 @@ test_that("what mantra_app() is given is a path or the object that stands for on
   expect_error(app_base_path("a b"), "must be one path")
 })
 
+test_that("a path given to another R process is read back as it is", {
+  path <- file.path(withr::local_tempdir(), "it's a \"d\u00e9p\u00f4t\"")
+  if (.Platform$OS.type == "windows") path <- file.path(dirname(path), "it's a d\u00e9p\u00f4t")
+  dir.create(path)
+  quoted <- quote_path(path)
+  expect_no_match(quoted, "\\\\[A-Za-z]")
+  expect_identical(normalizePath(eval(parse(text = quoted))), normalizePath(path))
+})
+
 test_that("a task's worker is an R process that writes its value", {
   skip_on_cran()
   # The worker loads the installed package.
