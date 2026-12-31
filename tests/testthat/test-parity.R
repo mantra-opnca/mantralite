@@ -31,6 +31,9 @@ text <- replace(
   'identical(unlist(environment$cli_args), c("mantra", attr(r_value, "argv")))',
   'identical(unlist(environment$cli_args)[-1], attr(r_value, "argv"))'
 )
+# On Windows the matrix runs the CLI side inside the native package, for one math library. Both
+# sides here run an executable, so that branch would compare mantralite with itself.
+text <- replace(text, 'in_process_cli <- .Platform$OS.type == "windows"', "in_process_cli <- FALSE")
 eval(parse(text = text, keep.source = FALSE))
 
 test_that("every subcommand's report, written files and run bundle match the binary's", {

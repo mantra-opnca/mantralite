@@ -211,7 +211,8 @@ build_label <- function(build) {
 #' [mantra_download()] installs it. A setting
 #' that names a missing file is reported and nothing else is tried. An IDE started from a
 #' desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
-#' in `.Renviron`. A path with spaces needs no quoting.
+#' in `.Renviron`. A path with spaces needs no quoting. On Windows write it with forward slashes
+#' or doubled backslashes, such as `"C:/Program Files/MANTRA/mantra.exe"`.
 #'
 #' The executable is run once, as `mantra commands`, to read its build and command catalog.
 #' The answer is kept until the file changes.

@@ -106,11 +106,11 @@ test_that("an executable that cannot be started is a launch error", {
 })
 
 test_that("a callback that fails stops receiving, and the command goes on", {
-  skip_on_os("windows")
-  path <- withr::local_tempfile()
-  writeLines(c("#!/bin/sh", "printf '{\"event\": \"one\"}\\n\\n{\"event\": \"two\"}\\n' > \"$4\"",
-    "printf '{\"status\": \"success\", \"warnings\": [], \"error\": []}' > \"$MANTRA_OUTCOME\"", "echo '{\"unit\": \"kg\"}'"), path)
-  Sys.chmod(path, "0755")
+  path <- stand_in_executable(withr::local_tempdir(), c(
+    "writeLines(c('{\"event\": \"one\"}', '', '{\"event\": \"two\"}'), args[4])",
+    "writeLines('{\"status\": \"success\", \"warnings\": [], \"error\": []}', Sys.getenv('MANTRA_OUTCOME'))",
+    "cat('{\"unit\": \"kg\"}\\n')"
+  ))
   local_mocked_bindings(cli_executable = function() path)
   run <- function(callback) mantralite:::rust_run(c("mantra", "units", "kg"), "1", "call", callback)
   seen <- character()

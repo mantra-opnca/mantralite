@@ -43,24 +43,18 @@ test_that("with no executable, commands fail by name and everything local works"
 })
 
 test_that("an executable that is not a compatible MANTRA is refused with the reason", {
-  skip_on_os("windows")
   dir <- tempfile()
-  dir.create(dir)
-  not_mantra <- file.path(dir, "mantra")
-  writeLines(c("#!/bin/sh", "echo hello"), not_mantra)
-  Sys.chmod(not_mantra, "0755")
+  not_mantra <- stand_in_executable(dir, "cat('hello\\n')")
   withr::local_options(mantralite.executable = not_mantra)
   expect_false(mantra_cli_available())
   expect_error(mantra_units("kg"), class = "mantra_cli_incompatible")
 
-  writeLines(c("#!/bin/sh", "echo '{\"schema_version\": \"mantra.command-spec/v9\", \"version\": \"9.0.0\", \"commands\": []}'"), not_mantra)
-  Sys.chmod(not_mantra, "0755")
+  stand_in_executable(dir, "cat('{\"schema_version\": \"mantra.command-spec/v9\", \"version\": \"9.0.0\", \"commands\": []}\\n')")
   Sys.setFileTime(not_mantra, Sys.time() + 5)
   expect_match(mantra_cli_info()$reason, "command-spec/v9")
 })
 
 test_that("an executable with other commands is used, and named once", {
-  skip_on_os("windows")
   path <- fake_mantra()
   catalog <- jsonlite::fromJSON(mantralite:::snapshot_text(), simplifyVector = FALSE)
   catalog$commands <- c(catalog$commands, list(list(name = "brand-new", arguments = list())))
@@ -81,7 +75,6 @@ test_that("an executable with other commands is used, and named once", {
 })
 
 test_that("compatibility is read from the surface, and a changed default is named", {
-  skip_on_os("windows")
   path <- fake_mantra()
   withr::local_options(mantralite.executable = path)
   file <- file.path(dirname(path), "catalog.json")
