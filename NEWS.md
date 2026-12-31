@@ -1,3 +1,11 @@
+# mantralite (development version)
+
+* New functions: `mantra_geometric_residuals()` computes the shortest-distance residuals of one
+  endpoint, and `mantra_model_add_iov_lumped()` adds lumped occasion effects on an individual
+  parameter.
+* `mantra_fit()` and `mantra_fit_pipeline()` have the argument `ode_solver`, and `mantra_qsp_fit()`
+  has `no_uncertainty`.
+
 # mantralite 0.1.0
 
 * First version. The interface of the native `mantra` R package (one function per `mantra`

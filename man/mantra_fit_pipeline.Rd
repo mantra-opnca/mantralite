@@ -26,6 +26,7 @@ mantra_fit_pipeline(
   retry_captured_subjects = NULL,
   no_retry_captured_subjects = FALSE,
   sde_information_route = NULL,
+  ode_solver = NULL,
   max_quadrature_points = NULL,
   held_request = NULL,
   no_uncertainty = FALSE,
@@ -80,6 +81,8 @@ mantra_fit_pipeline(
 \item{no_retry_captured_subjects}{\code{TRUE} or \code{FALSE} (\code{--no-retry-captured-subjects}). CLI default \code{false}. The same as \verb{--retry-captured-subjects false}}
 
 \item{sde_information_route}{A string (\code{--sde-information-route}). CLI default \code{sensitivity-filter}. One of \code{sensitivity-filter}, \code{joint-covariance}. Issue #22: how the exact expected information of the Kalman innovation law of a plan with process noise is computed, the sensitivity filter or the declared joint covariance of the records. The same matrix either way; read only for such a plan (its fit's confounding report and the fixed block of the fitters' metric)}
+
+\item{ode_solver}{A string (\code{--ode-solver}). One of \code{declared}, \code{per_fit}. Who chooses the \code{generic_ode} solver of every stage (issue #476): \code{declared}, the default, integrates on the solver methods \verb{--generic-ode-solver-*} name or default to, and \code{per_fit} leaves one choice to the fit. It solves every subject once at the starting values on an explicit pair (\code{vern7_jet}, else \code{tsit45_jet}) and on the default methods, takes the pair for the whole fit where every solve arrives in no more steps, and starts the whole pipeline again on the default methods where a later solve fails or takes more. Taken by a \code{LaplaceContinuous} or adaptive Gauss-Hermite fit of a single-level integrated plan by an optimizer that reads \code{--joint-pass}, or, where the factored pass does not cover the plan (a network's weights, a baseline that reads the parameters), by one that reads the contracted adjoint; every other fit integrates as declared. The result's \code{ode_solver} entry says what was chosen, why, and any restart. Refused beside a named solver method. \code{docs/execution-contract.md}}
 
 \item{max_quadrature_points}{A whole number (\code{--max-quadrature-points}). Refuse an adaptive grid larger than this many nodes per subject in any stage (default 100000)}
 

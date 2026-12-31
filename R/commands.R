@@ -2498,6 +2498,116 @@ mantra_average_models <- function(
   )
 }
 
+#' Shortest-distance residuals of one endpoint (research)
+#'
+#' Runs `mantra geometric-residuals` with the installed MANTRA command line, so the report
+#' is the one the CLI writes for `--output`, and a bundle the one it writes for `--bundle`.
+#' An argument left `NULL` keeps the CLI's default.
+#'
+#' How far each observed record of an endpoint lies from its subject's predicted curve, by the shortest distance in declared units of time and response (issue #501, research, `docs/geometric-residuals.md`): the nearest point, the vector to it, the signed distance and, with a dispersion, the record under the normalized distance law. A request may also fit the curve of least summed squared distance (`MinimumDistanceLoss`), which is no likelihood: it has no standard error and no information criterion. A nearest point is a place on the curve, never a corrected sampling time
+#'
+#' @param model A path, or an R object (a MANTRA result, a list, a `mantra_model`) (positional). Required. Reads `model-package` (`mantra_document_show()`).
+#' @param events A path, or an R object (a MANTRA result, a list, a `mantra_model`) (positional). Required. Reads `events` (`mantra_document_show()`).
+#' @param request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (positional). Required. The `mantra.geometric-residual-request/v1alpha1`. Reads `geometric-residual-request` (`mantra_document_show()`).
+#' @param eta_optimizer A string (`--eta-optimizer`). CLI default `damped-newton`. One of `damped-newton`, `fisher-scoring`, `trust-region`. How each subject's conditional mode is searched for: `damped-newton` (the default; the exact observed Hessian with damping and backtracking), `fisher-scoring` (the expected information in its place, same step mechanism) or `trust-region` (the exact Hessian in a Steihaug-Toint truncated-CG trust region). Every mode searches for the same mode of the same objective, and the Laplace log-determinant is always the exact Hessian's
+#' @param laplace_gradient_backend A string (`--laplace-gradient-backend`). CLI default `auto`. One of `auto`, `full-implicit-closure`, `implicit-adjoint`. `auto` (issue #253) picks `implicit-adjoint` for a `generic_ode` model or a model with networks (issue #103) under `bfgs`, `lbfgs` or `rbfgs` (2.5-6x faster there), and under the factored joint pass (`--joint-pass`) for every model it covers (issue #434), and `full-implicit-closure` for every other model and optimizer, `rtr` included; the choice made is written to the fit result's `laplace_gradient_backend`, and for a model with networks how it was computed to `gradient_realization`. An explicit value is never overridden
+#' @param eta_predictor A string (`--eta-predictor`). CLI default `off`. One of `off`, `accepted-step`, `accepted-step-and-line-search`. Issue #138 IFT predictor-corrector eta warm start (research spike, default off). Requires `laplace_gradient_backend = full-implicit-closure`. Wired for every `optimizer` except `joint-simultaneous`, which rejects it outright (not silently ignored): it has no per-subject warm-start for a predictor to accelerate (issue #21)
+#' @param rtr_curvature A string (`--rtr-curvature`). CLI default `exact`. One of `exact`, `adaptive`. Issue #256: the curvature `rtr` builds its trust-region model from. `exact` (the default) is the historical exact Hessian. `adaptive` starts without the Hessian of `0.5 log det H_i` (the costliest term: a fourth-order jet per subject) and switches to the exact one once three consecutive accepted steps mispredict the gradient change by more than 10%; measured at about -39% wall time on the `generic_ode` benchmark cases, and one start of one analytic case that converges under `exact` errors under it (`validation/generic_ode_speed/README.md`, 5.13). Rejected, not ignored, for any other optimizer, for `implicit-adjoint` and with `population_mixture`; it composes with `eta_predictor`. Reported uncertainty always uses the exact Hessian
+#' @param unidentifiable_eta_policy A string (`--unidentifiable-eta-policy`). CLI default `ignore`. One of `ignore`, `shrink-to-prior-mean`, `strict-error`. What a subject's random effects the data do not inform are given: `ignore` (the default; every effect searched), `shrink-to-prior-mean` (an effect whose data information is below `--identifiability-threshold` is held at its prior conditional mean given the others, `Omega_UA Omega_AA^-1 eta_A`) or `strict-error` (such a subject's evaluation fails by name)
+#' @param identifiability_threshold A number (`--identifiability-threshold`). CLI default `0.01`. The data information below which `--unidentifiable-eta-policy` calls a random effect uninformed: the diagonal of the subject's data Fisher information at `eta = 0`, without the prior's curvature. Default `0.01`; read only by the two policies other than `ignore`
+#' @param threads A whole number (`--threads`). Worker threads. Runtime policy: no result changes by a bit with the count
+#' @param lanes A whole number (`--lanes`). Carry this many subjects through one kernel pass, one per lane: 2, 4 or 8 (issue #17). Like `--threads` it changes how a result is computed and never the result. A pass with no lane form is taken per subject, and the result's `lanes` entry says how many passes were offered and how many were taken in lanes
+#' @param numerical_mode A string (`--numerical-mode`). CLI default `strict`. One of `strict`, `relaxed`. `relaxed` sums the population objective and its derivatives over subjects as a fixed pairwise tree instead of a left fold (issue #17). Unlike `--threads` and `--lanes` it changes the last bits of a result: a relaxed fit agrees with the strict one to a tolerance (`docs/execution-contract.md`), is still the same at every thread count, and says so in its result's `execution` entry
+#' @param joint_pass A string (`--joint-pass`). CLI default `auto`. One of `auto`, `direct`, `factored`. How a subject's joint conditional derivative of third or fourth order is taken (issue #434): `auto` (the default, issue #476) takes `factored` where the fit reads such a derivative and the model is covered and `direct` elsewhere, decided before the fit from the model, the data and the request; `direct` carries the joint coordinate through the kernel; `factored` runs the kernel over its individual values and scores each record over them and the residual parameters, then takes the sum into the joint coordinate by Faa di Bruno's formula. The same derivative, not the same bits: like `--numerical-mode relaxed`, a factored fit agrees with the direct one to a tolerance (`docs/execution-contract.md`) and says so in its result's `execution` entry, which a direct fit does not have. A `generic_ode` is covered through the individual parameters its dynamics read, on the matrix exponential or, integrated, under a higher-order method whose steps read the state alone (`tsit45_jet`, `vern7_jet`, `rodas4_jet`). `factored` is refused by name for a plan whose records read the parameters other than through the kernel's individual values (transit absorption and matrix-exponential kernels, a `generic_ode` its factored dynamics do not cover or integrated under another higher-order method, initial amounts or doses read from the parameters, lumped occasion effects, series-backed covariates, hidden chains, likelihoods that read the state)
+#' @param ode_gradient A string (`--ode-gradient`). CLI default `forward`. One of `forward`, `checkpointed_adjoint`, `contracted_adjoint`. How a fit's gradient is taken through an integrated `generic_ode` (issue #329, slice 5): `forward` sensitivities carry one tangent per coordinate through the solve; `checkpointed_adjoint` takes one backward solve per subject over the forward solve's checkpoints, whatever the number of coordinates. The same gradient, not the same bits: a fit under it agrees with the forward one to the solver's tolerance and says so in its result's `execution` entry. Read by a fit of a plan with no random effect under `bfgs` or `lbfgs` (or a search polished by one), and by the `variational` stage and `nuts` with random effects too, integrated at first order (`--generic-ode-solver-first-order`) by `bdf`, or by `tsit45_jet` or `vern7_jet` for a narrower set of models, and refused by name by every other fit. `contracted_adjoint` (issue #455) is the `LaplaceContinuous` gradient of a `generic_ode` with subject-level random effects by one forward solve and one backward sweep per subject, for a model with many structural parameters such as a neural ODE: read under `bfgs`, `lbfgs`, `rbfgs` or `rtr`, which also takes its Hessian from that sweep, with `--generic-ode-solver-higher-order tsit45_jet` or `vern7_jet`; read by an uncertainty request that includes a network's weights; refused by name outside its envelope. A command that takes no gradient is unchanged under any value
+#' @param capture_failures `TRUE` or `FALSE` (`--capture-failures`). CLI default `false`. Keep a subject whose evaluation fails as a named failure in the result, out of the objective it could not score, instead of failing the run; every captured failure stays in the result's denominators
+#' @param retry_captured_subjects `TRUE` or `FALSE` (`--retry-captured-subjects`). CLI default `true`. One of `true`, `false`. With `--capture-failures`, whether a subject that failed at one point is evaluated again at later points (the default, `true`) or left out of the rest of the run. Under `--optimizer joint-simultaneous` a subject that fails at the starting values is left out of the whole fit either way: that optimizer carries every subject's random effects from the start (issue #490)
+#' @param no_retry_captured_subjects `TRUE` or `FALSE` (`--no-retry-captured-subjects`). CLI default `false`. The same as `--retry-captured-subjects false`
+#' @param sde_information_route A string (`--sde-information-route`). CLI default `sensitivity-filter`. One of `sensitivity-filter`, `joint-covariance`. Issue #22: how the exact expected information of the Kalman innovation law of a plan with process noise is computed, the sensitivity filter or the declared joint covariance of the records. The same matrix either way; read only for such a plan (its fit's confounding report and the fixed block of the fitters' metric)
+#' @param fit A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--fit`). Measure at a fit's estimates: a fit result of this model, or its run bundle
+#' @param output A path the command writes (`--output`).
+#' @param solver Generic ODE solver settings from [mantra_solver()].
+#' @param solver_telemetry A path for the CLI's `--solver-telemetry` output.
+#' @param progress Live status settings from [mantra_progress()]; see [mantra_run()].
+#' @return A `mantra_result` of class `mantra_geometric_residuals`; see [mantra_run()].
+#' @seealso [mantra_cli_help()] with `"geometric-residuals"`.
+#' @section Credit:
+#' Published methods this command runs, each claim checked in the work cited
+#' (`docs/references/README.md` in the MANTRA repository):
+#'
+#' - `damped-newton`: `armijo1966` (variant implemented); `mantra_references("damped-newton")`.
+#' - `fisher-scoring`: `fisher1925` (origin), `armijo1966` (variant implemented); `mantra_references("fisher-scoring")`.
+#' - `trust-region`: `steihaug1983` (origin); `mantra_references("trust-region")`.
+#' - `factored-joint-pass`: `hardy2006` (variant implemented); `mantra_references("factored-joint-pass")`.
+#' - `minimum-distance-curve`: `boggs1992` (variant implemented); `mantra_references("minimum-distance-curve")`.
+#' - `geometric-distance`: `pihajoki2017` (variant implemented); `mantra_references("geometric-distance")`.
+#' @references
+#' Armijo, Larry (1966). Minimization of functions having Lipschitz continuous first partial derivatives. Pacific Journal of Mathematics 16(1):1-3. https://doi.org/10.2140/pjm.1966.16.1
+#'
+#' Fisher, R. A. (1925). Theory of Statistical Estimation. Mathematical Proceedings of the Cambridge Philosophical Society 22(5):700-725. https://doi.org/10.1017/S0305004100009580
+#'
+#' Steihaug, Trond (1983). The Conjugate Gradient Method and Trust Regions in Large Scale Optimization. SIAM Journal on Numerical Analysis 20(3):626-637. https://doi.org/10.1137/0720042
+#'
+#' Hardy, Michael (2006). Combinatorics of Partial Derivatives. The Electronic Journal of Combinatorics 13(1):R1. https://doi.org/10.37236/1027
+#'
+#' Boggs, Paul T.; Byrd, Richard H.; Rogers, Janet E.; Schnabel, Robert B. (1992). User's Reference Guide for ODRPACK Version 2.01: Software for Weighted Orthogonal Distance Regression. National Institute of Standards and Technology report NISTIR 4834. https://docs.scipy.org/doc/external/odrpack_guide.pdf
+#'
+#' Pihajoki, Pauli (2017). A geometric approach to non-linear correlations with intrinsic scatter. Monthly Notices of the Royal Astronomical Society 472(3):3407-3424. https://doi.org/10.1093/mnras/stx2179
+#' @export
+mantra_geometric_residuals <- function(
+    model,
+    events,
+    request,
+    eta_optimizer = NULL,
+    laplace_gradient_backend = NULL,
+    eta_predictor = NULL,
+    rtr_curvature = NULL,
+    unidentifiable_eta_policy = NULL,
+    identifiability_threshold = NULL,
+    threads = NULL,
+    lanes = NULL,
+    numerical_mode = NULL,
+    joint_pass = NULL,
+    ode_gradient = NULL,
+    capture_failures = FALSE,
+    retry_captured_subjects = NULL,
+    no_retry_captured_subjects = FALSE,
+    sde_information_route = NULL,
+    fit = NULL,
+    output = NULL,
+    solver = NULL,
+    solver_telemetry = NULL,
+    progress = NULL) {
+  mantra_run("geometric-residuals",
+    list(
+    model = model,
+    events = events,
+    request = request,
+    eta_optimizer = eta_optimizer,
+    laplace_gradient_backend = laplace_gradient_backend,
+    eta_predictor = eta_predictor,
+    rtr_curvature = rtr_curvature,
+    unidentifiable_eta_policy = unidentifiable_eta_policy,
+    identifiability_threshold = identifiability_threshold,
+    threads = threads,
+    lanes = lanes,
+    numerical_mode = numerical_mode,
+    joint_pass = joint_pass,
+    ode_gradient = ode_gradient,
+    capture_failures = capture_failures,
+    retry_captured_subjects = retry_captured_subjects,
+    no_retry_captured_subjects = no_retry_captured_subjects,
+    sde_information_route = sde_information_route,
+    fit = fit,
+    output = output
+    ),
+    solver = solver,
+    solver_telemetry = solver_telemetry,
+    progress = progress,
+    call = sys.call()
+  )
+}
+
 #' Time the attempted outer iterations of a declared fit per thread count
 #'
 #' Runs `mantra benchmark-fit` with the installed MANTRA command line, so the report
@@ -2809,7 +2919,7 @@ mantra_sir <- function(
 #' @param saddle_radius A number (`--saddle-radius`). The first escape trial's radius in the metric's units (default 1)
 #' @param saddle_min_radius A number (`--saddle-min-radius`). The radius below which no escape trial is made (default 1e-6)
 #' @param saddle_max_trials A whole number (`--saddle-max-trials`). Trial radii per escape attempt, each refusal quartering the radius (default 8)
-#' @param optimizer A string (`--optimizer`). CLI default `rtr`. One of `natural-gradient`, `fisher`, `euclidean`, `bfgs`, `lbfgs`, `rbfgs`, `rtr`, `riemannian-trust-region`, `joint-simultaneous`, `gage`, `cma-es`, `multistart`, `full-fisher-rao-trust-region`, `iterative-two-stage`, `saem`, `importance-sampling`, `importance-em`, `variational`, `nuts`, `metropolis-gibbs`, `npag`, `group-lasso`, `ess`. `joint-simultaneous` (issue #21) is opt-in only — `rtr` remains the default. It has a measured convergence-budget gap on Tier-2-like regimes (correlated multi-eta Omega combined with sparse per-subject sampling, roughly <=3 observations/subject); prefer `rtr` there. See `validation/joint_simultaneous_step/README.md` §§8-12. An occasion- or group-level plan is fitted by its structure's fitter, stepped by an optimizer that structure lists (`mantra optimizers`, `latent_structures`; issue #314); any other is refused by name. See `validation/structured_optimizers/README.md`
+#' @param optimizer A string (`--optimizer`). CLI default `rtr`. One of `natural-gradient`, `fisher`, `euclidean`, `bfgs`, `lbfgs`, `rbfgs`, `rtr`, `riemannian-trust-region`, `joint-simultaneous`, `gage`, `cma-es`, `multistart`, `full-fisher-rao-trust-region`, `iterative-two-stage`, `saem`, `importance-sampling`, `importance-em`, `variational`, `nuts`, `metropolis-gibbs`, `npag`, `group-lasso`, `ess`. `joint-simultaneous` (issue #21) is opt-in only — `rtr` remains the default. It has a measured convergence-budget gap on Tier-2-like regimes (correlated multi-eta Omega combined with sparse per-subject sampling, roughly <=3 observations/subject); prefer `rtr` there. See `validation/joint_simultaneous_step/README.md` §§8-12. An occasion- or group-level plan is fitted by its structure's fitter, stepped by any optimizer built for that structure (`mantra optimizers`, `latent_structures`; issues #314, #494); one that is not is refused by name, and a slow one says that it has not converged. See `validation/structured_optimizers/README.md`
 #' @param eta_optimizer A string (`--eta-optimizer`). CLI default `damped-newton`. One of `damped-newton`, `fisher-scoring`, `trust-region`. How each subject's conditional mode is searched for: `damped-newton` (the default; the exact observed Hessian with damping and backtracking), `fisher-scoring` (the expected information in its place, same step mechanism) or `trust-region` (the exact Hessian in a Steihaug-Toint truncated-CG trust region). Every mode searches for the same mode of the same objective, and the Laplace log-determinant is always the exact Hessian's
 #' @param laplace_gradient_backend A string (`--laplace-gradient-backend`). CLI default `auto`. One of `auto`, `full-implicit-closure`, `implicit-adjoint`. `auto` (issue #253) picks `implicit-adjoint` for a `generic_ode` model or a model with networks (issue #103) under `bfgs`, `lbfgs` or `rbfgs` (2.5-6x faster there), and under the factored joint pass (`--joint-pass`) for every model it covers (issue #434), and `full-implicit-closure` for every other model and optimizer, `rtr` included; the choice made is written to the fit result's `laplace_gradient_backend`, and for a model with networks how it was computed to `gradient_realization`. An explicit value is never overridden
 #' @param eta_predictor A string (`--eta-predictor`). CLI default `off`. One of `off`, `accepted-step`, `accepted-step-and-line-search`. Issue #138 IFT predictor-corrector eta warm start (research spike, default off). Requires `laplace_gradient_backend = full-implicit-closure`. Wired for every `optimizer` except `joint-simultaneous`, which rejects it outright (not silently ignored): it has no per-subject warm-start for a predictor to accelerate (issue #21)
@@ -2825,6 +2935,7 @@ mantra_sir <- function(
 #' @param retry_captured_subjects `TRUE` or `FALSE` (`--retry-captured-subjects`). CLI default `true`. One of `true`, `false`. With `--capture-failures`, whether a subject that failed at one point is evaluated again at later points (the default, `true`) or left out of the rest of the run. Under `--optimizer joint-simultaneous` a subject that fails at the starting values is left out of the whole fit either way: that optimizer carries every subject's random effects from the start (issue #490)
 #' @param no_retry_captured_subjects `TRUE` or `FALSE` (`--no-retry-captured-subjects`). CLI default `false`. The same as `--retry-captured-subjects false`
 #' @param sde_information_route A string (`--sde-information-route`). CLI default `sensitivity-filter`. One of `sensitivity-filter`, `joint-covariance`. Issue #22: how the exact expected information of the Kalman innovation law of a plan with process noise is computed, the sensitivity filter or the declared joint covariance of the records. The same matrix either way; read only for such a plan (its fit's confounding report and the fixed block of the fitters' metric)
+#' @param ode_solver A string (`--ode-solver`). One of `declared`, `per_fit`. Who chooses the `generic_ode` solver of the fit (issue #476): `declared`, the default, integrates on the solver methods `--generic-ode-solver-*` name or default to, and `per_fit` leaves one choice to the fit. It solves every subject once at the starting values on an explicit pair (`vern7_jet`, else `tsit45_jet`) and on the default methods, takes the pair for the whole fit where every solve arrives in no more steps, and starts the whole fit again on the default methods where a later solve fails or takes more. Taken by a `LaplaceContinuous` or adaptive Gauss-Hermite fit of a single-level integrated plan by an optimizer that reads `--joint-pass`, or, where the factored pass does not cover the plan (a network's weights, a baseline that reads the parameters), by one that reads the contracted adjoint; every other fit integrates as declared. The result's `ode_solver` entry says what was chosen, why, and any restart. Refused beside a named solver method. `docs/execution-contract.md`
 #' @param fixed_effect_metric A string (`--fixed-effect-metric`). CLI default `auto`. One of `auto`, `eta-zero`, `conditional-gauss-newton`. Issue #190: which operator supplies the fixed-effect block of the Fisher-type metric. Only meaningful for `optimizer` in \{natural-gradient, fisher, rbfgs, rtr\}; a non-default value is rejected, not silently ignored, for the others. The default `auto` is the historical `eta-zero` block, bit for bit, unless that block is numerically rank-deficient (e.g. a `random_effect_transforms` shape parameter, which the eta=0 linearization carries no information on), where it switches to `conditional-gauss-newton` and reports the switch. See `validation/random_effect_transforms/metric_degeneracy/README.md`
 #' @param latent_coordinates A string (`--latent-coordinates`). CLI default `centered`. One of `centered`, `non-centered`. Issue #282: the coordinates `optimizer = joint-simultaneous` carries each subject's random effects in. `centered` (the default) carries `eta` itself, the better state where the data inform each subject's effects. `non-centered` carries `w` with `eta = B(theta) w`, `B B^T = Omega`, so the effects move with Omega: the state for an optimum at or near a singular Omega, where the centered step can stall, and slower where Omega is well inside the cone. Either stops on the gradient over `(theta, w)`, and a non-default value is named in the result's `optimizer`. No other optimizer carries the random effects as a state; a non-default value is rejected for them, not silently ignored. See `validation/joint_simultaneous_step/README.md` section 3c
 #' @param uncertainty_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--uncertainty-request`). The parameter-uncertainty request the fit's default uncertainty step reads (as `mantra uncertainty --request`): which metric, chart and provider; every field at its default without one. Reads `parameter-uncertainty-request`, `occasion-parameter-uncertainty-request`, `group-parameter-uncertainty-request`, `group-occasion-parameter-uncertainty-request` (`mantra_document_show()`).
@@ -3091,6 +3202,7 @@ mantra_fit <- function(
     retry_captured_subjects = NULL,
     no_retry_captured_subjects = FALSE,
     sde_information_route = NULL,
+    ode_solver = NULL,
     fixed_effect_metric = NULL,
     latent_coordinates = NULL,
     uncertainty_request = NULL,
@@ -3184,6 +3296,7 @@ mantra_fit <- function(
     retry_captured_subjects = retry_captured_subjects,
     no_retry_captured_subjects = no_retry_captured_subjects,
     sde_information_route = sde_information_route,
+    ode_solver = ode_solver,
     fixed_effect_metric = fixed_effect_metric,
     latent_coordinates = latent_coordinates,
     uncertainty_request = uncertainty_request,
@@ -3260,6 +3373,7 @@ mantra_fit <- function(
 #' @param retry_captured_subjects `TRUE` or `FALSE` (`--retry-captured-subjects`). CLI default `true`. One of `true`, `false`. With `--capture-failures`, whether a subject that failed at one point is evaluated again at later points (the default, `true`) or left out of the rest of the run. Under `--optimizer joint-simultaneous` a subject that fails at the starting values is left out of the whole fit either way: that optimizer carries every subject's random effects from the start (issue #490)
 #' @param no_retry_captured_subjects `TRUE` or `FALSE` (`--no-retry-captured-subjects`). CLI default `false`. The same as `--retry-captured-subjects false`
 #' @param sde_information_route A string (`--sde-information-route`). CLI default `sensitivity-filter`. One of `sensitivity-filter`, `joint-covariance`. Issue #22: how the exact expected information of the Kalman innovation law of a plan with process noise is computed, the sensitivity filter or the declared joint covariance of the records. The same matrix either way; read only for such a plan (its fit's confounding report and the fixed block of the fitters' metric)
+#' @param ode_solver A string (`--ode-solver`). One of `declared`, `per_fit`. Who chooses the `generic_ode` solver of every stage (issue #476): `declared`, the default, integrates on the solver methods `--generic-ode-solver-*` name or default to, and `per_fit` leaves one choice to the fit. It solves every subject once at the starting values on an explicit pair (`vern7_jet`, else `tsit45_jet`) and on the default methods, takes the pair for the whole fit where every solve arrives in no more steps, and starts the whole pipeline again on the default methods where a later solve fails or takes more. Taken by a `LaplaceContinuous` or adaptive Gauss-Hermite fit of a single-level integrated plan by an optimizer that reads `--joint-pass`, or, where the factored pass does not cover the plan (a network's weights, a baseline that reads the parameters), by one that reads the contracted adjoint; every other fit integrates as declared. The result's `ode_solver` entry says what was chosen, why, and any restart. Refused beside a named solver method. `docs/execution-contract.md`
 #' @param max_quadrature_points A whole number (`--max-quadrature-points`). Refuse an adaptive grid larger than this many nodes per subject in any stage (default 100000)
 #' @param held_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--held-request`). A `mantra.held-parameter-request/v1alpha1` document, applied to every stage. Reads `held-parameter-request` (`mantra_document_show()`).
 #' @param no_uncertainty `TRUE` or `FALSE` (`--no-uncertainty`). CLI default `false`. Leave out every parameter uncertainty: the authoritative stage's, which is otherwise computed for that stage alone, and each first-order stage's own, whose result then says why in `uncertainty_not_requested`
@@ -3409,6 +3523,7 @@ mantra_fit_pipeline <- function(
     retry_captured_subjects = NULL,
     no_retry_captured_subjects = FALSE,
     sde_information_route = NULL,
+    ode_solver = NULL,
     max_quadrature_points = NULL,
     held_request = NULL,
     no_uncertainty = FALSE,
@@ -3442,6 +3557,7 @@ mantra_fit_pipeline <- function(
     retry_captured_subjects = retry_captured_subjects,
     no_retry_captured_subjects = no_retry_captured_subjects,
     sde_information_route = sde_information_route,
+    ode_solver = ode_solver,
     max_quadrature_points = max_quadrature_points,
     held_request = held_request,
     no_uncertainty = no_uncertainty,
@@ -4117,6 +4233,8 @@ mantra_commands <- function(
 #'
 #' Bjugård Nyberg, Henrik; Hooker, Andrew C.; Bauer, Robert J.; Aoki, Yasunori (2020). Saddle-Reset for Robust Parameter Estimation and Identifiability Analysis of Nonlinear Mixed Effects Models. The AAPS Journal 22(4):90. https://doi.org/10.1208/s12248-020-00471-y
 #'
+#' Boggs, Paul T.; Byrd, Richard H.; Rogers, Janet E.; Schnabel, Robert B. (1992). User's Reference Guide for ODRPACK Version 2.01: Software for Weighted Orthogonal Distance Regression. National Institute of Standards and Technology report NISTIR 4834. https://docs.scipy.org/doc/external/odrpack_guide.pdf
+#'
 #' Braniff, Nathan (2026). Causal Exposure‐Response Analysis: Estimands, Time‐Varying Confounding, and the Parametric g‐Formula. CPT: Pharmacometrics & Systems Pharmacology 15(10):e70346. https://doi.org/10.1002/psp4.70346
 #'
 #' Brendel, Karl; Comets, Emmanuelle; Laffont, Céline; Laveille, Christian; Mentré, France (2006). Metrics for External Model Evaluation with an Application to the Population Pharmacokinetics of Gliclazide. Pharmaceutical Research 23(9):2036-2049. https://doi.org/10.1007/s11095-006-9067-5
@@ -4270,6 +4388,8 @@ mantra_commands <- function(
 #' Penas, David R.; González, Patricia; Egea, Jose A.; Doallo, Ramón; Banga, Julio R. (2017). Parameter estimation in large-scale systems biology models: a parallel and self-adaptive cooperative strategy. BMC Bioinformatics 18:52. https://doi.org/10.1186/s12859-016-1452-4
 #'
 #' LAPKB (pharmsol) (2026). pharmsol (Rust library; source file src/data/error_model.rs). GitHub: LAPKB/pharmsol. https://github.com/LAPKB/pharmsol/tree/pharmsol-v0.31.0
+#'
+#' Pihajoki, Pauli (2017). A geometric approach to non-linear correlations with intrinsic scatter. Monthly Notices of the Royal Astronomical Society 472(3):3407-3424. https://doi.org/10.1093/mnras/stx2179
 #'
 #' Piironen, Juho; Vehtari, Aki (2017). Sparsity information and regularization in the horseshoe and other shrinkage priors. Electronic Journal of Statistics 11(2):5018-5051. https://doi.org/10.1214/17-EJS1337SI
 #'
@@ -9114,6 +9234,85 @@ mantra_model_add_occasion_effect <- function(
   )
 }
 
+#' Add lumped occasion effects on an individual parameter
+#'
+#' Runs `mantra model add-iov-lumped` with the installed MANTRA command line, so the report
+#' is the one the CLI writes for `--output`, and a bundle the one it writes for `--bundle`.
+#' An argument left `NULL` keeps the CLI's default.
+#'
+#' Adds lumped inter-occasion variability (issue #183) to the individual parameter INDIVIDUAL: one subject-level effect per occasion, `ID_OCC1` to `ID_OCC<N>` for `--max-groups N`, in the subject-level `--block`, all with the one `--variance` and none covarying with any other effect. Each record reads its own occasion's effect alone. Use it where the occasions are few and known; `add-occasion-effect` has no such limit
+#'
+#' @param model A path, or an R object (a MANTRA result, a list, a `mantra_model`) (positional). Required. The model package to edit; rewritten in place unless `--output` names another path. Reads `model-package` (`mantra_document_show()`).
+#' @param id A string (positional). Required.
+#' @param individual A string (positional). Required.
+#' @param block A string (`--block`). Required.
+#' @param variance A number (`--variance`). Required.
+#' @param max_groups A whole number (`--max-groups`). Required. The most occasions any subject has; a subject with more is refused when data are bound
+#' @param output A path the command writes (`--output`). Write the edited package here and leave MODEL as it is
+#' @param dry_run `TRUE` or `FALSE` (`--dry-run`). CLI default `false`. Print the report and write nothing
+#' @param require A string (`--require`). One of `compiles`. Refuse the edit, write nothing and exit 1 unless its result meets this (issue #336): `compiles` requires the result to compile. Without it an edit that applies exits 0 whether or not the result compiles, and the report's `status.ready` says which
+#' @param summary `TRUE` or `FALSE` (`--summary`). CLI default `false`. Also print the draft's status for a person on stderr: what is missing and what to run next. stdout is the report alone either way
+#' @param to_batch A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--to-batch`). Append the edit's operations to this batch file and leave the model as it is (issue #336): the edit is checked against the model with the file's operations applied, so a batch is built one leaf at a time and committed whole with `apply --op @FILE`
+#' @param preview `TRUE` or `FALSE` (`--preview`). CLI default `false`. Write nothing and add to the report what each operation did to the draft's status, the model's listing before and after, and the digest of the bytes a commit would write
+#' @param expect_digest A string (`--expect-digest`). Refuse the edit unless the bytes it would write have this digest (a preview's `result_digest`): what is committed is what was previewed
+#' @param trigger A string (`--trigger`). What opens an occasion: `dose`, `dose:every_nth=N`, `dose:administration_change`, `dose:tag_change=TAG`, `series_occurrence:SERIES` or `series_change:SERIES`
+#' @param sharing A string (`--sharing`). Whether occasions share a draw: `independent`, `pooled_by_key:series_value=SERIES`, `pooled_by_key:dose_tag=TAG` or `pooled_by_key:administration`
+#' @param before_first_boundary A string (`--before-first-boundary`). Records before a subject's first boundary: `reject`, `own_occasion` or `join_first`
+#' @param missing_value A string (`--missing-value`). A consumed record in a declared missing state: `reject` or `as_level`. Given only where the trigger or key reads a series or tag that admits one
+#' @param solver Generic ODE solver settings from [mantra_solver()].
+#' @param solver_telemetry A path for the CLI's `--solver-telemetry` output.
+#' @param progress Live status settings from [mantra_progress()]; see [mantra_run()].
+#' @return A `mantra_result` of class `mantra_model_add_iov_lumped`; see [mantra_run()].
+#' @seealso [mantra_cli_help()] with `"model add-iov-lumped"`.
+#' @export
+mantra_model_add_iov_lumped <- function(
+    model,
+    id,
+    individual,
+    block,
+    variance,
+    max_groups,
+    output = NULL,
+    dry_run = FALSE,
+    require = NULL,
+    summary = FALSE,
+    to_batch = NULL,
+    preview = FALSE,
+    expect_digest = NULL,
+    trigger = NULL,
+    sharing = NULL,
+    before_first_boundary = NULL,
+    missing_value = NULL,
+    solver = NULL,
+    solver_telemetry = NULL,
+    progress = NULL) {
+  mantra_run("model add-iov-lumped",
+    list(
+    model = model,
+    id = id,
+    individual = individual,
+    block = block,
+    variance = variance,
+    max_groups = max_groups,
+    output = output,
+    dry_run = dry_run,
+    require = require,
+    summary = summary,
+    to_batch = to_batch,
+    preview = preview,
+    expect_digest = expect_digest,
+    trigger = trigger,
+    sharing = sharing,
+    before_first_boundary = before_first_boundary,
+    missing_value = missing_value
+    ),
+    solver = solver,
+    solver_telemetry = solver_telemetry,
+    progress = progress,
+    call = sys.call()
+  )
+}
+
 #' Remove an endpoint
 #'
 #' Runs `mantra model remove-endpoint` with the installed MANTRA command line, so the report
@@ -12973,6 +13172,7 @@ mantra_qsp_vpop <- function(
 #' @param retry_captured_subjects `TRUE` or `FALSE` (`--retry-captured-subjects`). CLI default `true`. One of `true`, `false`. With `--capture-failures`, whether a subject that failed at one point is evaluated again at later points (the default, `true`) or left out of the rest of the run. Under `--optimizer joint-simultaneous` a subject that fails at the starting values is left out of the whole fit either way: that optimizer carries every subject's random effects from the start (issue #490)
 #' @param no_retry_captured_subjects `TRUE` or `FALSE` (`--no-retry-captured-subjects`). CLI default `false`. The same as `--retry-captured-subjects false`
 #' @param sde_information_route A string (`--sde-information-route`). CLI default `sensitivity-filter`. One of `sensitivity-filter`, `joint-covariance`. Issue #22: how the exact expected information of the Kalman innovation law of a plan with process noise is computed, the sensitivity filter or the declared joint covariance of the records. The same matrix either way; read only for such a plan (its fit's confounding report and the fixed block of the fitters' metric)
+#' @param no_uncertainty `TRUE` or `FALSE` (`--no-uncertainty`). CLI default `false`. Leave the parameter uncertainty out of the result: the fit's `uncertainty` is null. It is a second derivative in every pair of estimated parameters, which on a large network costs far more than the fit. Refused for `WeightedResidualCost`, whose covariance is read from the metric its own steps form
 #' @param output A path the command writes (`--output`).
 #' @param solver Generic ODE solver settings from [mantra_solver()].
 #' @param solver_telemetry A path for the CLI's `--solver-telemetry` output.
@@ -13026,6 +13226,7 @@ mantra_qsp_fit <- function(
     retry_captured_subjects = NULL,
     no_retry_captured_subjects = FALSE,
     sde_information_route = NULL,
+    no_uncertainty = FALSE,
     output = NULL,
     solver = NULL,
     solver_telemetry = NULL,
@@ -13051,6 +13252,7 @@ mantra_qsp_fit <- function(
     retry_captured_subjects = retry_captured_subjects,
     no_retry_captured_subjects = no_retry_captured_subjects,
     sde_information_route = sde_information_route,
+    no_uncertainty = no_uncertainty,
     output = output
     ),
     solver = solver,

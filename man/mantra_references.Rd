@@ -71,6 +71,8 @@ Betancourt, Michael (2017). A Conceptual Introduction to Hamiltonian Monte Carlo
 
 Bjugård Nyberg, Henrik; Hooker, Andrew C.; Bauer, Robert J.; Aoki, Yasunori (2020). Saddle-Reset for Robust Parameter Estimation and Identifiability Analysis of Nonlinear Mixed Effects Models. The AAPS Journal 22(4):90. https://doi.org/10.1208/s12248-020-00471-y
 
+Boggs, Paul T.; Byrd, Richard H.; Rogers, Janet E.; Schnabel, Robert B. (1992). User's Reference Guide for ODRPACK Version 2.01: Software for Weighted Orthogonal Distance Regression. National Institute of Standards and Technology report NISTIR 4834. https://docs.scipy.org/doc/external/odrpack_guide.pdf
+
 Braniff, Nathan (2026). Causal Exposure‐Response Analysis: Estimands, Time‐Varying Confounding, and the Parametric g‐Formula. CPT: Pharmacometrics & Systems Pharmacology 15(10):e70346. https://doi.org/10.1002/psp4.70346
 
 Brendel, Karl; Comets, Emmanuelle; Laffont, Céline; Laveille, Christian; Mentré, France (2006). Metrics for External Model Evaluation with an Application to the Population Pharmacokinetics of Gliclazide. Pharmaceutical Research 23(9):2036-2049. https://doi.org/10.1007/s11095-006-9067-5
@@ -224,6 +226,8 @@ Owen, Art B. (2023). Practical quasi-Monte Carlo integration. https://artowen.su
 Penas, David R.; González, Patricia; Egea, Jose A.; Doallo, Ramón; Banga, Julio R. (2017). Parameter estimation in large-scale systems biology models: a parallel and self-adaptive cooperative strategy. BMC Bioinformatics 18:52. https://doi.org/10.1186/s12859-016-1452-4
 
 LAPKB (pharmsol) (2026). pharmsol (Rust library; source file src/data/error_model.rs). GitHub: LAPKB/pharmsol. https://github.com/LAPKB/pharmsol/tree/pharmsol-v0.31.0
+
+Pihajoki, Pauli (2017). A geometric approach to non-linear correlations with intrinsic scatter. Monthly Notices of the Royal Astronomical Society 472(3):3407-3424. https://doi.org/10.1093/mnras/stx2179
 
 Piironen, Juho; Vehtari, Aki (2017). Sparsity information and regularization in the horseshoe and other shrinkage priors. Electronic Journal of Statistics 11(2):5018-5051. https://doi.org/10.1214/17-EJS1337SI
 

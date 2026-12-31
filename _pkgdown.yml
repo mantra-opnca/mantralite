@@ -115,7 +115,7 @@ reference:
   - subtitle: Fit and uncertainty
     contents: [mantra_fit, mantra_fit_pipeline, mantra_optimizers, mantra_uncertainty, mantra_sir, mantra_verify_bundle, mantra_benchmark_fit]
   - subtitle: Diagnostics and predictive checks
-    contents: [mantra_diagnostics, mantra_vpc, mantra_nca_check, mantra_laplace_adequacy, mantra_objective_decomposition, mantra_held_out_density]
+    contents: [mantra_diagnostics, mantra_vpc, mantra_nca_check, mantra_laplace_adequacy, mantra_objective_decomposition, mantra_held_out_density, mantra_geometric_residuals]
   - subtitle: Simulate and summarise
     contents: [mantra_simulate, mantra_metrics, mantra_outputs, mantra_score, mantra_classify, mantra_decode, mantra_imm, mantra_spatial_refinement]
 
