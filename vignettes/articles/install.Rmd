@@ -10,8 +10,6 @@ source("_common.R")
 mantralite requires the `mantra` executable, which is a separate download and is not included in the R package. Without the executable, saved
 reports can be read and formatted, but models cannot be fitted or simulated.
 
-**MANTRA is still under development. Installation is not recommended.**
-
 ## The R package
 
 ``` r
@@ -28,7 +26,6 @@ install.packages(c("plumber2", "httpuv", "reqres"))      # the app
 
 ## The MANTRA executable
 
-MANTRA has no public release yet, so the executable cannot be downloaded at present. Once there is a release,
 `mantra_download()` downloads the executable for your computer and installs it in the user data directory of mantralite.
 
 ``` r

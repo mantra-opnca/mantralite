@@ -1,13 +1,7 @@
-# What needs the MANTRA executable. MANTRA has no public release, so the jobs that use one are
-# skipped until the repository variable MANTRA_VERSION names a release (Settings, Secrets and
-# variables, Actions, Variables). `just gate` runs the same checks on a developer's computer.
-#
-# Before setting it:
-#   1. MANTRA publishes releases at github.com/mantra-opnca/mantra, with `manifest.json` and the
-#      raw executables. Each job downloads one with `mantra_download()`, which checks the SHA-256
-#      against the manifest, and its signature once MANTRA's public key is in inst/release-keys/.
-#   2. For `parity`: the secret MANTRA_R_DEPLOY_KEY, a read-only deploy key of mantra-r, and
-#      MANTRA's repository at the tag of that release, for its parity matrix and fixtures.
+# What needs the MANTRA executable. The repository variable MANTRA_VERSION names the release (Settings,
+# Secrets and variables, Actions, Variables), which is the one tools/UPSTREAM pins. The action
+# mantra-opnca/mantra-actions/setup downloads it and checks its signature and SHA-256. `just gate` runs
+# the same checks on a developer's computer.
 on:
   push:
     branches: [main]
@@ -20,15 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  unreleased:
-    if: vars.MANTRA_VERSION == ''
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "::notice title=No MANTRA release::MANTRA_VERSION is not set, so nothing was run against MANTRA."
-
   # The package's tests against the released executable.
   test:
-    if: vars.MANTRA_VERSION != ''
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -50,24 +37,48 @@ jobs:
         with:
           extra-packages: local::.
           needs: check
-      - name: Download the released executable
-        shell: Rscript {0}
-        run: |
-          path <- file.path(Sys.getenv("RUNNER_TEMP"), if (.Platform$OS.type == "windows") "mantra.exe" else "mantra")
-          result <- mantralite::mantra_download(Sys.getenv("MANTRA_VERSION"), path = path)
-          stopifnot(result$downloaded)
-          cat("MANTRA_CLI=", result$path, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
+      - id: mantra
+        uses: mantra-opnca/mantra-actions/setup@2d0cbcfc439c9e615f91fc19c4e70c77bbab992c
+        with:
+          version: ${{ vars.MANTRA_VERSION }}
+      - name: Use this executable
+        shell: bash
+        env:
+          MANTRA_PATH: ${{ steps.mantra.outputs.path }}
+        run: echo "MANTRA_CLI=$MANTRA_PATH" >> "$GITHUB_ENV"
       - run: testthat::test_local(stop_on_failure = TRUE)
         shell: Rscript {0}
         env:
           NOT_CRAN: 'true'
 
+  # mantra_download() itself: the release's manifest, its signature, and the file it installs.
+  download:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MANTRA_VERSION: ${{ vars.MANTRA_VERSION }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: local::., any::openssl
+      - name: Download, verify and run the released executable
+        shell: Rscript {0}
+        run: |
+          result <- mantralite::mantra_download(Sys.getenv("MANTRA_VERSION"),
+            path = file.path(Sys.getenv("RUNNER_TEMP"), "mantra"))
+          stopifnot(result$downloaded)
+          options(mantralite.executable = result$path)
+          stopifnot(mantralite::mantra_cli_available())
+
   # The interface compared with mantra-r's, mantra-r's tests, and every report compared with the
-  # executable's own. A pull request from a fork has no access to the deploy key and skips this.
+  # executable's own.
   parity:
-    if: >-
-      vars.MANTRA_VERSION != '' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     name: parity (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -92,7 +103,6 @@ jobs:
         with:
           repository: mantra-opnca/mantra-r
           ref: ${{ steps.upstream.outputs.r }}
-          ssh-key: ${{ secrets.MANTRA_R_DEPLOY_KEY }}
           persist-credentials: false
           path: mantra-r
       - uses: actions/checkout@v7
@@ -111,13 +121,15 @@ jobs:
           working-directory: mantralite
           extra-packages: local::.
           needs: check
-      - name: Download the released executable
-        shell: Rscript {0}
-        run: |
-          result <- mantralite::mantra_download(Sys.getenv("MANTRA_VERSION"),
-            path = file.path(Sys.getenv("RUNNER_TEMP"), "mantra"))
-          stopifnot(result$downloaded)
-          cat("MANTRA_CLI=", result$path, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
+      - id: mantra
+        uses: mantra-opnca/mantra-actions/setup@2d0cbcfc439c9e615f91fc19c4e70c77bbab992c
+        with:
+          version: ${{ vars.MANTRA_VERSION }}
+      - name: Use this executable
+        shell: bash
+        env:
+          MANTRA_PATH: ${{ steps.mantra.outputs.path }}
+        run: echo "MANTRA_CLI=$MANTRA_PATH" >> "$GITHUB_ENV"
       - run: just parity-static
         working-directory: mantralite
       - run: just test-upstream

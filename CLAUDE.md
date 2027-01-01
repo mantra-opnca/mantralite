@@ -14,14 +14,15 @@ run against the installed `mantra` executable through processx. Specified in man
   blocks), then `just document`.
 - The site: `just site` (articles in `vignettes/` ship and must build without the executable; those in
   `vignettes/articles/` run it), `just site-preview`. A new export matches a selector in
-  `_pkgdown.yml`; `just site-check` says when one does not. GitHub Actions builds and deploys it, without
-  the executable for now: `just site-public` shows that site. A site built locally is never committed or
+  `_pkgdown.yml`; `just site-check` says when one does not. GitHub Actions builds and deploys it with
+  the executable. `just site-public` shows it without one. A site built locally is never committed or
   pushed. In an article, a chunk that needs no executable has `eval = TRUE`.
 - A test that needs MANTRA calls `skip_without_cli()`, `fixture_store()` or `mantra_file()`. With no
   executable it replays the answers in `tests/testthat/_answers/`. `just answers` records them: after
   `just sync`, and when a test or the package asks MANTRA something new. Never edit `_answers/` or
   `_mantra/` by hand. Test coverage stays above 90%.
-- CI (`.github/workflows/`) has no executable. What needs one is commented out in `mantra.yaml`.
+- CI: `mantra.yaml` and `pkgdown.yaml` install the release that the repository variable `MANTRA_VERSION`
+  names, with `mantra-opnca/mantra-actions/setup`. The other workflows have no executable.
 - A release: entries under `# mantralite (development version)` in NEWS.md, raise `VERSION`, merge.
   `release.yaml` writes `Version:` and the heading; do not write them by hand. Merging a raised
   `VERSION` publishes, and a published release is never changed.

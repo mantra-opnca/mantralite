@@ -56,8 +56,6 @@ estimates <- if (has_cli) {
 </div>
 </div>
 
-<div class="note"><p><strong>This package is under development.</strong> MANTRA has no public release yet. Until it is released, the functions that run a command cannot be used. Reports that were already saved can be read and formatted. The interface may change.</p></div>
-
 ## Fitting a model
 
 <div class="pair">
@@ -83,7 +81,7 @@ mantra_app(fit)
 
 ## Requirements
 
-mantralite runs the `mantra` executable, which is not included in the R package and has no public release yet.
+mantralite runs the `mantra` executable, which is not included in the R package.
 See [Installation](articles/install.html) for the setup in R.
 
 ## Documentation

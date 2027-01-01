@@ -79,7 +79,7 @@ size: build
 site: document
     Rscript tools/build-site.R
 
-# The site as GitHub Actions deploys it until MANTRA is released: with no executable to be found.
+# The site with no executable to be found: the articles show their code without its output.
 site-public: document
     MANTRA_CLI=/no/executable Rscript tools/build-site.R
 

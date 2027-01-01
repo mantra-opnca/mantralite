@@ -11,10 +11,8 @@ simulates population pharmacokinetic and nonlinear mixed-effects models. Each `m
 an R function whose arguments are the flags and whose result is the report the command line writes.
 The package is plain R. It compiles nothing.
 
-**MANTRA is still under development. Installation is not recommended.**
-
-MANTRA has no public release yet, so the functions that run a command cannot be used without your own
-build of the executable. Saved reports can be read and formatted without it. The interface may change.
+The functions that run a command need the `mantra` executable. Saved reports can be read and formatted
+without it.
 
 ## Installation
 
@@ -25,9 +23,14 @@ build of the executable. Saved reports can be read and formatted without it. The
    remotes::install_github("mantra-opnca/mantralite")
    ```
 
-2. Get the `mantra` executable. Once MANTRA publishes a release, `mantralite::mantra_download()`
-   downloads the one for your computer, checks the signature of the release's manifest and the SHA-256
-   of the file, and installs it. It needs the package 'openssl'.
+2. Get the `mantra` executable. `mantralite::mantra_download()` downloads the one for your computer,
+   checks the signature of the release's manifest and the SHA-256 of the file, and installs it. It needs
+   the package 'openssl'.
+
+   ```r
+   mantralite::mantra_download()
+   ```
+
 3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
 
    ```r
@@ -63,8 +66,7 @@ mantra_app(fit)                     # a browser application
 
 `vignette("mantralite")` introduces the package. The [website](https://lite.mantra.tools/)
 has an illustrated walkthrough of the application and articles on data, models, diagnostics, simulation and
-projects. GitHub Actions builds the website without the executable, so until MANTRA is released the articles
-show the code without its output. `just site` builds the website in `docs/`, with the output if an executable is found.
+projects. `just site` builds the website in `docs/`, with the output of the articles if an executable is found.
 
 ## Experimental features and limits
 
@@ -73,8 +75,7 @@ show the code without its output. `just site` builds the website in `docs/`, wit
 - Some commands are research methods. Their help says so in the title or description, for example
   `?mantra_geometric_residuals` and the `mantra_propose_effect_*` functions.
 - MANTRA does not claim NONMEM or FOCEI compatibility.
-- The package is tested on macOS. GitHub Actions checks it on Linux and Windows without the
-  executable, and no run with the executable has been made on either.
+- GitHub Actions tests the package with the executable on Linux, macOS and Windows.
 - `mantra ui` has no R function, as in the native package.
 
 ## Related repositories
@@ -82,7 +83,7 @@ show the code without its output. `just site` builds the website in `docs/`, wit
 - [mantra-opnca/mantralite](https://github.com/mantra-opnca/mantralite): this package and its issues.
 - [mantra-opnca/mantra-book](https://github.com/mantra-opnca/mantra-book): the book on population
   modeling with MANTRA, at <https://book.mantra.tools/>.
-- [mantra-opnca](https://github.com/mantra-opnca): the organization, where MANTRA's releases will be
+- [mantra-opnca](https://github.com/mantra-opnca): the organization, where MANTRA's releases are
   published.
 
 ## The same interface as the native package
