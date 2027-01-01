@@ -45,6 +45,8 @@ figure_reference(
 \item{before, after}{The layer to draw it before or after: an id, or a choice by \code{\link[=fig_layer]{fig_layer()}}.}
 
 \item{in_legend}{Whether the legend lists it.}
+
+\item{opacity}{The opacity, from 0 to 1.}
 }
 \value{
 The figure with the reference.

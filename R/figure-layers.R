@@ -343,6 +343,7 @@ figure_text <- function(figure, mapping, ...) add_layer(figure, "figure_text", "
 #' @param band The two ends of a band along `x`.
 #' @param identity `TRUE` for the line of equality.
 #' @param slope,intercept A sloping line.
+#' @param opacity The opacity, from 0 to 1.
 #' @return The figure with the reference.
 #' @examples
 #' visits <- read.csv(system.file("extdata", "figure", "profile.csv", package = "mantralite"))
