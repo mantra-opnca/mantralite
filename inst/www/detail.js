@@ -734,6 +734,11 @@
       el("div", { class: "bar2", style: "margin-bottom: 12px" }, el("b", { text: figure.title + " · " + figure.plot }), el("span", { class: "mono muted", text: figure.short_id }), el("span", { class: "spacer" }),
         figure.formats.map((format) => el("button", { type: "button", class: "btn small", text: "Download " + format.toUpperCase(), onclick: () => open(format) })),
         view && view.writable && figure.lifecycle === "draft" ? el("button", { type: "button", class: "btn small", text: "Edit", onclick: edit }) : null,
+        view && view.writable ? el("button", { type: "button", class: "btn small", text: "Edit a copy", title: "Change its layers in a copy of its own. The project's figure stays as it is.", onclick: async () => {
+          note.className = "muted"; note.textContent = "Opening a copy…";
+          try { await m.figures.open({ kind: "project", project: project.id, figure: figure.id }, { onSaved: () => { const edited = document.querySelector(".fe-saved"); if (edited) edited.refresh(); } }); }
+          catch (error) { note.className = "bad-text"; note.textContent = error.message; }
+        } }) : null,
         next && view && view.writable ? el("button", { type: "button", class: "btn small", text: "Mark " + next, onclick: forward }) : null,
         el("button", { type: "button", class: "btn small", text: "Close", onclick: () => dialog.close() })),
       note,
@@ -869,6 +874,7 @@
       shown.length ? el("div", { class: "wall" }, shown.map((figure) => figureCard(project, figure, view)))
         : el("p", { class: "empty", text: "No figure is recorded yet. Draw a plotset from the shelf on one of this model's runs." }),
       scope === "model" || !ofModel.length ? undrawn(project, model, view) : null,
+      m.figures.saved(view),
       withShelf ? [el("div", { class: "bar2", style: "border-top: 1px solid var(--border); padding-top: 14px" },
         el("h2", { class: "serif", style: "font-size: 1.1rem" }, "Plotset ", el("em", { text: "shelf" })),
         el("span", { class: "muted", text: "draw any of these on a run of " + model.label })), shelf(project, model, view)] : null);

@@ -273,8 +273,8 @@ app_fig_open <- function(workspace, source) {
   edits <- if (!is.null(start$held)) start$held$edits else list()
   built <- app_fig_build(workspace, list(source = source, edits = edits))
   c(app_fig_state(workspace, built, source), list(source = source, edits = edits, origin = start$origin,
-    page = or_default(start$held$page, or_default(start$size, list(width = 720, height = 480))), name = or_default(start$held$name, app_slug(start$label)),
-    forms = app_fig_forms(), themes = app_fig_themes(start), cli = mantra_cli_available()))
+    page = or_default(start$held$page, or_default(start$size, list(width = 720, height = 480))), name = or_default(start$held$name, built$figure$spec$title),
+    theme = start$held$theme, forms = app_fig_forms(), themes = app_fig_themes(start), cli = mantra_cli_available()))
 }
 
 # What a form offers: the geometries with the columns they need, the roles and the settings.
@@ -288,7 +288,8 @@ app_fig_forms <- function() {
 }
 
 app_fig_themes <- function(start) {
-  c(if (!is.null(start$entry$plotset$plotset_id)) list(list(id = "original", name = "As the original")),
+  known <- !is.null(start$entry$plotset$plotset_id) || (!is.null(start$dir) && file.exists(file.path(start$dir, "theme.json")))
+  c(if (known) list(list(id = "original", name = "As the original")),
     lapply(app_builtin_themes(), function(name) list(id = name, name = name)))
 }
 
@@ -369,9 +370,10 @@ app_fig_code <- function(built, page = NULL, theme = NULL, here = FALSE) {
   tables <- rlang::set_names(lapply(figure$frames, function(frame) if (here) basename(frame$source) else frame$source), vapply(figure$frames, function(frame) frame$id, ""))
   tables <- tables[!duplicated(names(tables), fromLast = TRUE)]
   code <- figure_code(figure, source = if (here) basename(start$code) else start$code, tables = tables)
-  first <- if (!identical(start$origin$kind, "data") || !is.null(start$dir)) sprintf("# %s is the figure this one started from.", quote_r(start$code))
+  first <- if (!identical(start$origin$kind, "data")) sprintf("# %s is the figure this one started from%s.", quote_r(start$code),
+    if (identical(theme, "original")) ", and \"theme.json\" the theme it was drawn under" else "")
   render <- r_text(call_with("mantra_plot_render", quote(figure_spec(fig)), format = "svg", output = "figure.svg", width = page$width, height = page$height,
-    theme = if (identical(theme, "original")) "theme.json" else theme))
+    theme = if (identical(theme, "original")) "theme.json" else theme, status = app_fig_status(start)))
   paste(c("library(mantralite)", "", first, paste("fig <-", code), "", "figure_check(fig)", render), collapse = "\n")
 }
 
@@ -385,6 +387,9 @@ app_fig_page <- function(page) {
   }
   list(width = size("width", 720, 100, 10000), height = size("height", 480, 100, 10000), dpi = size("dpi", 192, 36, 1200))
 }
+
+# What an edited copy of a project's figure is printed as. The review of the original was not of this one.
+app_fig_status <- function(start) if (identical(start$origin$kind, "project")) "draft"
 
 # The name of a built-in theme, or the theme the original was drawn under as a file.
 app_fig_theme <- function(workspace, start, theme, scratch) {
@@ -406,7 +411,7 @@ app_fig_render <- function(workspace, built, page, theme, format, output, scratc
   checked <- app_quiet(figure_check(built$figure))
   if (!checked$passed) return(list(problems = rows(checked$problems)))
   drawn <- tryCatch(app_quiet(mantra_plot_render(figure_spec(built$figure), format, output, width = page$width, height = page$height,
-    dpi = if (identical(format, "png")) page$dpi, theme = app_fig_theme(workspace, built$start, theme, scratch), progress = FALSE)),
+    dpi = if (identical(format, "png")) page$dpi, theme = app_fig_theme(workspace, built$start, theme, scratch), status = app_fig_status(built$start), progress = FALSE)),
     mantra_error = function(error) error)
   if (inherits(drawn, "error")) return(list(problems = list(list(message = conditionMessage(drawn)))))
   list(problems = list(), digest = checked$digest, panels = checked$panels)
@@ -448,11 +453,12 @@ app_fig_row <- function(workspace, request) {
 app_fig_export <- function(workspace, request) {
   request <- app_fig_read(request)
   format <- request$format
-  if (!is.character(format) || length(format) != 1L || !format %in% c("svg", "png", "json", "r", "original")) app_stop(400L, "BAD_FORMAT", "Choose SVG, PNG, JSON or R.")
+  if (!is.character(format) || length(format) != 1L || !format %in% c("svg", "png", "json", "r", "original", "theme")) app_stop(400L, "BAD_FORMAT", "Choose SVG, PNG, JSON or R.")
   built <- app_fig_built(workspace, request)
   name <- app_slug(or_default(app_fig_value(request$name, "text", "name"), built$figure$spec$title))
   page <- app_fig_page(request$page)
   if (identical(format, "original")) return(list(name = names(built$start$files)[[1]], text = read_text(built$start$files[[1]])))
+  if (identical(format, "theme")) return(list(name = "theme.json", text = read_text(app_fig_theme(workspace, built$start, "original", app_fig_scratch()))))
   if (identical(format, "r")) return(list(name = paste0(name, ".R"), text = app_fig_code(built, page, request$theme)))
   if (identical(format, "json")) {
     text <- tryCatch(attr(figure_spec(built$figure), "json"), mantra_figure_error = function(error) app_stop(422L, "NOT_READY", conditionMessage(error)))

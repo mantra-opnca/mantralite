@@ -440,3 +440,57 @@ tr.is-run > * { background: var(--accent-soft); }
 .guide .unit-pair .hint { white-space: nowrap; }
 .guide-form > .seg { align-self: start; }
 .guide-form > div:empty { display: none; }
+
+/* The figure editor (figure.js) */
+dialog.figure-editor { width: min(97vw, 100rem); max-width: none; height: 95vh; max-height: 95vh; }
+dialog.figure-editor[open] { display: flex; flex-direction: column; gap: var(--space-2); }
+.figure-editor .bar2 > .btn { margin-left: 0; }
+.fe-status { min-height: 1.3em; font-size: var(--text-sm); }
+.fe-work { display: grid; grid-template-columns: minmax(20rem, 31rem) minmax(0, 1fr); gap: var(--space-4); min-height: 0; flex: 1; }
+.fe-side, .fe-seen { min-height: 0; min-width: 0; }
+.fe-panels { height: 100%; overflow: auto; gap: var(--space-2); }
+.fe-seen { overflow: auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.fe-seen > * { flex: none; }
+.fe-tag { min-height: 1.6rem; }
+.fe-sheet { background: var(--mat); border-radius: var(--radius); padding: 10px; }
+.fe-sheet .empty { color: #465c66; }
+.fe-sheet svg { display: block; width: 100%; height: auto; max-height: 62vh; }
+.fe-sheet.stale svg { opacity: 0.45; }
+.fe-sheet [data-row] { cursor: pointer; pointer-events: all; }
+.fe-sheet [data-row]:hover { stroke-width: 3; }
+.fe-mark dl { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: 4px 0 0; font-size: var(--text-sm); }
+.fe-mark dt { color: var(--muted); }
+.fe-mark dd { margin: 0 var(--space-2) 0 calc(-1 * var(--space-2)); font-variant-numeric: tabular-nums; }
+.fe-found p { margin: 0 0 4px; font-size: var(--text-sm); white-space: pre-line; }
+.fe-warning { color: var(--warn); }
+.fe-layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.fe-layers li { display: flex; align-items: center; border-radius: var(--radius-sm); border-left: 3px solid transparent; }
+.fe-layers li.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.fe-layers li.lit { border-left-color: var(--fit); background: var(--fit-soft); }
+.fe-layers .fe-name { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; padding: 6px 8px; }
+.fe-layers .fe-name b { font-weight: 500; }
+.fe-layers .fe-name b, .fe-layers .fe-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.fe-layers .fe-name span { font-size: var(--text-xs); }
+.fe-layers .btn.small { padding: 4px 7px; }
+.fe-layer .notice { white-space: pre-line; font-size: var(--text-sm); }
+.fe-layer { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.fe-panels .df-grid { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-2) var(--space-3); }
+.fe-panels .part textarea { background: var(--bg); }
+.fe-panels details details > summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); }
+.fe-panels .actions, .fe-seen .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.fe-panels .field[hidden] { display: none; }
+.fe-table th i { display: block; font-style: normal; font-weight: 400; color: var(--muted); font-size: var(--text-xs); }
+.fe-table th i.off { color: var(--warn); }
+.fe-steps { margin: 0; padding-left: 1.6rem; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.fe-page.df-grid { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.fe-save { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.fe-save .field { flex: 1 1 18rem; }
+.fe-saved .figure > .muted { font-size: var(--text-sm); }
+.fe-saved { display: flex; flex-direction: column; gap: var(--space-3); }
+@media (max-width: 60rem) {
+  dialog.figure-editor { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: var(--space-3); }
+  dialog.figure-editor[open] { display: block; }
+  .fe-work { display: flex; flex-direction: column-reverse; }
+  .fe-panels { height: auto; overflow: visible; }
+  .fe-seen { overflow: visible; }
+}

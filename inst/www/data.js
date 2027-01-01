@@ -472,4 +472,5 @@
   }
 
   m.addData = addData;
+  m.files = { save, copy };
 })(window.mantra);

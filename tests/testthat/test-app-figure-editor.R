@@ -227,10 +227,18 @@ test_that("a copy of a project's figure changes nothing in the project", {
   theme <- "original"
   drawn <- app_fig_draw(space, asked(source = source, edits = edits, theme = theme))
   expect_length(drawn$problems, 0L)
+  # The original's review is not the copy's: the copy is a draft, and its R says so.
+  expect_match(drawn$svg, "DRAFT|draft")
+  code <- app_fig_export(space, asked(source = source, edits = edits, theme = theme, format = "r"))$text
+  expect_match(code, 'theme = "theme.json"', fixed = TRUE)
+  expect_match(code, 'status = "draft"', fixed = TRUE)
+  expect_match(app_fig_export(space, asked(source = source, format = "theme"))$text, "typography", fixed = TRUE)
   saved <- app_fig_save(space, asked(source = source, edits = edits, theme = theme, name = "renamed"))
   expect_identical(saved$origin$figure, figure$id)
   again <- app_fig_open(space, asked(kind = "saved", id = "renamed"))
   expect_identical(again$layers[[1]]$name, "Renamed")
+  expect_identical(again$theme, "original")
+  expect_identical(again$themes[[1]]$id, "original")
   expect_length(app_fig_draw(space, asked(source = list(kind = "saved", id = "renamed"), edits = again$edits, theme = theme))$problems, 0L)
   expect_identical(files(), before)
   expect_identical(length(app_project_payload(space, pid)$figures), length(app_listing(space, space$projects[[1]])$figures))

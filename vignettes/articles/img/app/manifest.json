@@ -1,5 +1,5 @@
 {
-  "fingerprint": "1a198aa13d229564b7335004caec97e5",
+  "fingerprint": "3aa0bb6e4be1b89c3befa4f784481f42",
   "shots": [
     {
       "name": "projects",
@@ -81,6 +81,20 @@
     {
       "name": "figure",
       "alt": "The visual predictive check opened large, with buttons to change it, move it on from draft and download it.",
+      "width": 1280,
+      "height": 800,
+      "callouts": 5
+    },
+    {
+      "name": "figure-editor",
+      "alt": "The figure editor with a copy of the visual predictive check: the list of its layers and the settings of one of them on the left, and MANTRA's drawing with the page size, downloads and a name to save it under on the right.",
+      "width": 1280,
+      "height": 1000,
+      "callouts": 5
+    },
+    {
+      "name": "figure-new",
+      "alt": "The form for a new figure: a CSV file, its first rows, a title, a name for the table and the columns that identify the participant and the endpoint.",
       "width": 1280,
       "height": 800,
       "callouts": 4

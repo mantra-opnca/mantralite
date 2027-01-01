@@ -22,7 +22,7 @@ manifest_path <- file.path(out, "manifest.json")
 if (!file.exists("DESCRIPTION")) stop("run from the package root", call. = FALSE)
 
 git <- function(...) system2("git", c(...), stdout = TRUE)
-sources <- c("inst/www", "inst/extdata/study", "R/app*.R", "R/tables.R", "R/symbols.R",
+sources <- c("inst/www", "inst/extdata/study", "inst/extdata/figure", "R/app*.R", "R/tables.R", "R/symbols.R",
   "tests/e2e/shots.js", "tests/e2e/screenshots.js")
 
 # One line per file, `blob path`, from the index or the working tree. Git's blob id is the same
@@ -121,6 +121,7 @@ status <- tryCatch({
   source(file.path(study, "build-project.R"))
   project <- build_study(file.path(studies, "oral-study"))
   file.copy(file.path(study, "study.csv"), studies)
+  file.copy(system.file("extdata", "figure", "profile.csv", package = "mantralite"), studies)
   # The result page: one fit with its bundle, its model and its data.
   files <- file.path(scratch, c("two.model.json", "events.json", "fit-bundle"))
   extract(project, "two-compartment", files[[1]])
