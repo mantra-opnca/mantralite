@@ -9,7 +9,8 @@ app_functions <- c("app_workspace_payload", "app_rescan", "app_project_payload",
   "app_designs", "app_design_start", "app_project_jobs", "app_project_job_cancel", "app_transform_help",
   "app_transform", "app_set_parent", "app_submit", "app_run_sampling", "app_transfer", "app_compare", "app_decide",
   "app_themes", "app_theme_start", "app_theme_add", "app_figure_settings", "app_figure_status", "app_jobs",
-  "app_job_state", "app_job_cancel", "app_shelf", "app_collect", "app_job_start")
+  "app_job_state", "app_job_cancel", "app_shelf", "app_collect", "app_job_start", "app_fig_list", "app_fig_picture",
+  "app_fig_send", "app_fig_open", "app_fig_edit", "app_fig_draw", "app_fig_row", "app_fig_export", "app_fig_save")
 
 # What each route calls, and which part of the request each argument is. A part named after its
 # argument is written once; a task's arguments are those of the function the worker calls.
@@ -58,6 +59,15 @@ route_calls <- list(
   "post p/<pid>/figure-edit" = list("app_figure_edit", "pid", "figure", "values", "size", "theme", "scope", "options_scope"),
   "post p/<pid>/figure-preview" = list("app_figure_preview", "pid", "figure", "values", "size", "theme", "scope", "options_scope"),
   "post p/<pid>/figure-status" = list("app_figure_status", "pid", "figure", "to", "note"),
+  "get figures" = list("app_fig_list"),
+  "get figures/<id>/picture" = list("app_fig_picture", "id"),
+  "post figures/send" = list("app_fig_send", "name", "text"),
+  "post figures/open" = list("app_fig_open", "source"),
+  "post figures/edit" = list("app_fig_edit", "figure"),
+  "post figures/draw" = list("app_fig_draw", "figure"),
+  "post figures/row" = list("app_fig_row", "figure"),
+  "post figures/export" = list("app_fig_export", "figure"),
+  "post figures/save" = list("app_fig_save", "figure"),
   "get jobs" = list("app_jobs"),
   "get jobs/<id>" = list("app_job_state", "id"),
   "post jobs/<id>/cancel" = list("app_job_cancel", "id"),

@@ -51,16 +51,24 @@ app_data_path <- function(workspace, id) {
   file.path(workspace$root, sub("^file:", "", id))
 }
 
+# The name of a file the browser sent, without a directory or a character that a file system refuses.
+app_file_name <- function(name, default) {
+  name <- or_default(app_text(name, "the file's name", required = FALSE), default)
+  name <- gsub("[[:cntrl:]<>:\"|?*]", "_", basename(gsub("\\", "/", name, fixed = TRUE)))
+  if (!nzchar(gsub("[. ]", "", name)) || nchar(name) > 200L) default else name
+}
+
 # A CSV the browser read from the person's computer, kept until the session ends.
 app_data_upload <- function(workspace, name, text) {
   text <- app_text(text, "the file's contents")
   if (nchar(text, type = "bytes") > app_data_limit) app_stop(413L, "TOO_LARGE", "A file sent from the browser is at most 50 MB; put a larger one in the workspace.")
-  name <- basename(or_default(app_text(name, "the file's name", required = FALSE), "data.csv"))
-  directory <- file.path(tempdir(), "mantralite-data")
-  dir.create(directory, showWarnings = FALSE)
-  path <- tempfile("sent-", directory, ".csv")
+  name <- app_file_name(name, "data.csv")
+  # Under its own name, which a figure's sources give.
+  directory <- tempfile("sent-", file.path(tempdir(), "mantralite-data"))
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  path <- file.path(directory, name)
   writeBin(charToRaw(enc2utf8(text)), path)
-  id <- paste0("sent:", sub("[.]csv$", "", basename(path)))
+  id <- paste0("sent:", basename(directory))
   sent <- app_data_uploads(workspace)
   sent[[id]] <- list(path = path, name = name)
   workspace$cache[["data:uploads"]] <- sent

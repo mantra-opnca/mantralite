@@ -936,13 +936,12 @@ app_figure_preview <- function(workspace, pid, figure, values = NULL, size = NUL
   document <- target$document
   plot <- document$plots[[target$at]]
   recorded <- found$plotset$plots[[found$at]]
-  manifest <- unclass(app_quiet(mantra_project_show(figure, project$path, progress = FALSE)))
-  manifest <- or_default(manifest$manifest, manifest)
+  drawn_from <- app_figure_spec(project, figure)
+  manifest <- drawn_from$manifest
+  spec <- drawn_from$path
   scratch <- tempfile("mantralite-preview-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
-  hex <- or_default(manifest$spec$hex, "")
-  spec <- file.path(project$path, "objects", or_default(manifest$spec$algorithm, "sha256"), substr(hex, 1L, 2L), hex)
   note <- NULL
   changed <- !identical(as.character(app_plotset_json(plot$arguments)), as.character(app_plotset_json(recorded$arguments)))
   if (changed && (length(plot$check) || length(plot$checks))) {
