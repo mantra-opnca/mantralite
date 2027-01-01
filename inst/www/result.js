@@ -72,11 +72,10 @@ function keepSymbols(on) {
 
 // A parameter by its symbol, with a subscript, where the server gives it one; or by its name. A
 // covariance cell is named by its effects, under its group.
-function parameterCell(name, symbols) {
-  const symbol = symbolsOn() && symbols && symbols[name];
+function parameterCell({ parameter: name, display }, symbols) {
+  const symbol = symbolsOn() && symbols && Object.hasOwn(symbols, name) && symbols[name];
   if (symbol) return el("td", { title: name }, symbol.base, el("sub", { text: symbol.sub }));
-  const match = /^(?:omega|pi|rho|sigma_group)_(?:variance|covariance)\[(.*)\]$/.exec(name);
-  return el("td", { title: name, text: match ? match[1].replace(/,/g, ", ") : name });
+  return el("td", { title: name, text: display ?? name });
 }
 
 function cssVariable(name) {
@@ -223,7 +222,7 @@ async function renderParameters(view) {
         else text = row[column.key] || "";
         return el("td", { class: column.num ? "num" : null, text });
       });
-      body.append(el("tr", {}, parameterCell(row.parameter, data.symbols), cells));
+      body.append(el("tr", {}, parameterCell(row, data.symbols), cells));
     }
   }
   const table = el("table", {},
@@ -418,7 +417,7 @@ async function renderBundle(view) {
 
 async function renderCode(view) {
   const data = await loadOnce("code");
-  const code = symbolsOn() ? data.code.replace("mantra_table(result)        #", "mantra_table(result, symbols = TRUE)   #") : data.code;
+  const code = symbolsOn() ? data.code.replace(/mantra_table\((result|estimates)\)/, "mantra_table($1, symbols = TRUE)") : data.code;
   const copied = el("span", { class: "note", "aria-live": "polite" });
   view.replaceChildren(
     el("h2", { text: "R code" }),

@@ -71,9 +71,13 @@ has in the likelihood. A parameter without a conventional symbol keeps its name:
 effect, a power or another parameter of a likelihood, a variance between groups. So do
 parameters that would otherwise read alike. A name in \code{labels} is used before a symbol.
 
-An uncertainty report read on its own does not hold its model. Its variances still have their
-symbols, from the report's own kinds, and a residual parameter has one if it is also named
-\code{SIGMA_...}. With \code{mantra_parameters(x, model = )} the model decides.
+For an effect on one individual parameter, the subscript is the unique declared fixed
+parameter in its expression, or the individual parameter's id when there is no unique
+fixed parameter. A shared effect keeps its own id.
+
+An uncertainty report read on its own may lack effect ids or likelihood fields. Rows
+without enough information keep their report names. Supply the model with
+\code{mantra_parameters(x, model = )} to recover the corresponding symbols.
 }
 
 \examples{

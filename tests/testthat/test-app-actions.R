@@ -564,20 +564,24 @@ test_that("the traces of a posterior sample are drawn, one figure for each coord
   # What the page offers the traces by.
   expect_true("posterior_draws" %in% unlist(run$artifacts))
   found <- app_run_coordinates(workspace, own$pid, run$attempt_id)
-  expect_true(all(c("log_CL", "log_V") %in% unlist(found$coordinates)))
+  expect_gte(length(found$coordinates), 2L)
+  expect_length(found$labels, length(found$coordinates))
+  selected <- found$coordinates[1:2]
   expect_false(found$qualified)
 
   draw <- function(coordinates) app_draw(workspace, own$pid, "posterior-trace", list(sample = run$attempt_id), coordinates = coordinates)
   code_of <- function(expr) tryCatch(expr, mantra_app_refusal = function(refusal) refusal$code)
   expect_identical(code_of(draw(NULL)), "MISSING")
   expect_identical(code_of(draw("log_NONE")), "BAD_VALUE")
-  drawn <- draw(list("log_CL", "log_V"))
+  drawn <- draw(selected)
   expect_identical(vapply(drawn$report$plots, function(plot) plot$outcome, ""), c("written", "written"))
   # Drawn like any other figure: it has settings, its coordinate among them.
-  figure <- Filter(function(figure) identical(figure$plot, "trace-log-cl"), app_project_payload(workspace, own$pid)$figures)[[1]]
-  options <- app_figure_settings(workspace, own$pid, figure$id)$options
+  figure <- drawn$report$plots[[1]]$figure_id
+  options <- app_figure_settings(workspace, own$pid, figure)$options
   coordinate <- Filter(function(option) identical(option$id, "coordinate"), options)[[1]]
-  expect_identical(unlist(coordinate$value), "log_CL")
+  expect_identical(unlist(coordinate$value), selected[[1]])
+  expect_identical(coordinate$labels, found$labels)
+  expect_identical(coordinate$choices, found$coordinates)
 })
 
 test_that("the settings of a figure have the builders' newer options", {
@@ -585,4 +589,21 @@ test_that("the settings of a figure have the builders' newer options", {
   expect_true("percentiles" %in% ids("vpc"))
   expect_true("values" %in% ids("envelope"))
   expect_true("values" %in% ids("simulation"))
+})
+
+test_that("a posterior trace keeps each target whole even when labels coincide", {
+  targets <- list(list(kind = "parameter", id = "CL"), list(kind = "parameter", id = "log_CL"),
+    list(kind = "covariance_factor", effects = list("other", "ETA_V")))
+  sample <- list(parameters = list("log_CL", "log_CL", "a"),
+    coordinates = lapply(targets, function(target) list(target = target)),
+    auxiliary = list(list(name = "extra")))
+  choices <- app_sample_coordinates(sample)
+  expect_identical(choices$labels, c("Parameter CL", "Parameter log_CL", "Factor entry for other, ETA_V", "extra"))
+  expect_identical(choices$values[4], "extra")
+  plots <- app_posterior_plotset("sample", choices$values)$plots
+  expect_identical(lapply(plots[1:3], function(plot) {
+    jsonlite::fromJSON(plot$arguments[[3]], simplifyVector = FALSE)
+  }), targets)
+  sample$coordinates <- NULL
+  expect_identical(refusal_code(app_sample_coordinates(sample)), "AMBIGUOUS_COORDINATE")
 })

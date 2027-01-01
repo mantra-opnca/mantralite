@@ -603,7 +603,7 @@
         const given = [].concat(option.value === null || option.value === undefined || option.value === true ? [] : option.value).join("; ");
         let control;
         if (option.choices.length && !option.multiple) {
-          control = el("select", {}, el("option", { value: "", text: option.default ? "default · " + option.default : "not set" }), option.choices.map((choice) => el("option", { value: choice, text: choice })));
+          control = el("select", {}, el("option", { value: "", text: option.default ? "default · " + option.default : "not set" }), option.choices.map((choice, i) => el("option", { value: choice, text: option.labels?.[i] ?? choice })));
           control.value = given;
           readers[option.id] = () => (control.value ? [control.value] : []);
         } else {
@@ -946,7 +946,7 @@
       try {
         const found = await api(`p/${project.id}/run/${encodeURIComponent(wanted)}/coordinates`);
         if (run.value !== wanted) return;
-        m.set(coordinates, found.coordinates.map((name) => el("option", { value: name, text: name })));
+        m.set(coordinates, found.coordinates.map((value, i) => el("option", { value, text: found.labels[i] })));
         status.textContent = found.qualified ? "" : "MANTRA did not qualify this sample. Its figures say so.";
       } catch (error) { status.textContent = error.message; }
       adapt();

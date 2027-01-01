@@ -21,44 +21,42 @@ level_matrix <- function(level) {
     group = "sigma_group", NA_character_)
 }
 
-# The ids of the random effects an expression reads.
-expression_effects <- function(node) {
+# References in the expression tree, including those inside a transformation.
+expression_ids <- function(node, op) {
   if (!is.list(node)) return(character())
-  own <- if (identical(node$op, "random_effect")) as.character(node$id)
-  unique(c(own, unlist(lapply(node, expression_effects), use.names = FALSE)))
+  own <- if (identical(node[["op"]], op)) node[["id"]]
+  unique(c(own, unlist(lapply(node, expression_ids, op), use.names = FALSE)))
 }
 
-# What an individual parameter is called without its index, `CL_i` as `CL`, spelled as the
-# population parameter of that name is.
-typical_name <- function(id, population) {
-  name <- sub("(?<=.)_i$", "", id, perl = TRUE)
-  match <- match(tolower(name), tolower(population))
-  if (is.na(match)) name else population[[match]]
-}
-
-effect_name <- function(effect) sub("^(ETA|KAPPA)[_.](?=.)", "", effect, ignore.case = TRUE, perl = TRUE)
-
-# Each random effect of a model: the matrix its variance is in, and what it varies.
+# Use a unique declared fixed reference, otherwise the individual parameter's own id.
+# An effect shared by several individual parameters keeps its full effect id.
 model_effects <- function(model) {
   population <- vapply(model$parameters, function(parameter) parameter$id, "")
   individual <- vapply(model$individual_parameters, function(parameter) parameter$id, "")
-  reads <- lapply(model$individual_parameters, function(parameter) expression_effects(parameter$expression))
+  subscripts <- vapply(model$individual_parameters, function(parameter) {
+    fixed <- expression_ids(parameter$expression, "fixed")
+    if (length(fixed) == 1L && fixed %in% population) fixed else parameter$id
+  }, "")
+  reads <- lapply(model$individual_parameters, function(parameter) {
+    expression_ids(parameter$expression, "random_effect")
+  })
   effects <- list()
   for (block in model$random_effects) {
     for (effect in unlist(block$effects)) {
-      drives <- individual[vapply(reads, function(read) effect %in% read, logical(1))]
+      drives <- which(vapply(reads, function(read) effect %in% read, logical(1)))
       effects[[effect]] <- list(
         matrix = level_matrix(block_level(block)),
-        subscript = if (length(drives) == 1L) typical_name(drives, population) else effect_name(effect)
+        subscript = if (length(drives) == 1L) subscripts[[drives]] else effect
       )
     }
   }
   # One effect per occasion, declared among the subject's: between-occasion variability still.
   for (lumped in model$iov_lumped) {
+    at <- match(lumped$parameter, individual)
+    name <- if (is.na(at)) lumped$parameter else subscripts[[at]]
     occasions <- unlist(lumped$group_etas)
     for (index in seq_along(occasions)) {
-      effects[[occasions[[index]]]] <- list(matrix = "pi",
-        subscript = paste0(typical_name(lumped$parameter, population), ",", index))
+      effects[[occasions[[index]]]] <- list(matrix = "pi", subscript = paste0(name, ",", index))
     }
   }
   effects
@@ -88,57 +86,102 @@ model_residuals <- function(model) {
   found[!found$id %in% found$id[duplicated(found$id)], , drop = FALSE]
 }
 
-# A cell of a covariance matrix, as a report (`omega_variance[A]`) or a transfer (`omega(A,B)`)
-# names it.
-covariance_cell <- function(name) {
-  parts <- regmatches(name, regexec("^([a-z_]+)_(?:variance|covariance)\\[(.+)\\]$", name, perl = TRUE))[[1]]
-  if (!length(parts)) parts <- regmatches(name, regexec("^([a-z_]+)\\((.+)\\)$", name))[[1]]
-  if (!length(parts)) return(NULL)
-  effects <- trimws(strsplit(parts[[3]], ",", fixed = TRUE)[[1]])
-  if (length(effects) == 1L) effects <- rep(effects, 2L)
-  if (length(effects) != 2L) return(NULL)
-  list(matrix = parts[[2]], effects = effects)
+# The report kind, never the spelling of a parameter, determines the matrix.
+variance_kinds <- c(omega_variance = "omega", pi_variance = "pi", rho_variance = "rho",
+  sigma_group_variance = "sigma_group")
+covariance_kinds <- c(omega_covariance = "omega", pi_covariance = "pi", rho_covariance = "rho",
+  sigma_group_covariance = "sigma_group")
+
+# Older reports identify cells only by a display key. Enumerate those keys from declared
+# effects, including the comparison and transfer formats. Never split a key into ids.
+report_cell <- function(kind, first, second) {
+  ifelse(first == second, sprintf("%s[%s]", kind, first), sprintf("%s[%s,%s]", kind, first, second))
 }
 
-# The symbols of `parameter`, one row for each that has one: the matrix or `sigma`, whether it
-# is a variance, and the subscript. Without a model, the report's own kinds decide.
-parameter_symbols <- function(parameter, kind = NULL, model = NULL) {
-  if (is.null(kind)) kind <- rep(NA_character_, length(parameter))
-  if (!is.list(model) || is.null(model$parameters)) model <- NULL
-  effects <- if (!is.null(model)) model_effects(model)
-  residuals <- if (!is.null(model)) model_residuals(model)
-  one <- function(name, kind) {
-    cell <- covariance_cell(name)
-    if (!is.null(cell)) {
-      if (!is.na(kind) && !grepl("^(omega|pi|rho)_(variance|covariance)$", kind)) return(NULL)
+model_cells <- function(model, transfer = FALSE, comparison = FALSE) {
+  blocks <- model$random_effects
+  if (!length(blocks)) return(NULL)
+  matrices <- vapply(blocks, function(block) level_matrix(block_level(block)), "")
+  # Uncertainty may include structural zeros between blocks at the same level.
+  groups <- if (transfer || comparison) as.list(seq_along(blocks)) else split(seq_along(blocks), matrices)
+  do.call(rbind, lapply(groups, function(group) {
+    ids <- unlist(lapply(blocks[group], function(block) block$effects), use.names = FALSE)
+    first <- rep(ids, each = length(ids))
+    second <- rep(ids, times = length(ids))
+    matrix <- if (comparison) "omega" else matrices[[group[[1]]]]
+    kind <- paste0(matrix, ifelse(first == second, "_variance", "_covariance"))
+    key <- if (transfer) sprintf("omega(%s,%s)", first, second) else report_cell(kind, first, second)
+    data.frame(parameter = key, kind = kind, first = first, second = second)
+  }))
+}
+
+# Bind natural rows to declared ids once, for units, shrinkage, plain text and symbols.
+# A typed target takes precedence over any legacy key. A chart factor is not a natural cell.
+parameter_ids <- function(parameter, kind, model, targets = NULL, cells = NULL) {
+  matrix <- unname(c(variance_kinds, covariance_kinds)[kind])
+  ids <- data.frame(parameter = parameter, id = parameter, matrix = matrix,
+    first = rep(NA_character_, length(parameter)), second = rep(NA_character_, length(parameter)))
+  typed <- if (is.null(targets)) rep(FALSE, length(parameter)) else lengths(targets) > 0L
+  ids$id[typed | !is.na(matrix)] <- NA_character_
+  for (i in which(typed)) {
+    target <- targets[[i]]
+    if (!is.list(target)) next
+    if (identical(target$kind, "parameter") && is.na(matrix[i])) {
+      ids$id[i] <- or_na(target$id, NA_character_)
+    } else if (identical(target$kind, "variance") && kind[i] %in% names(variance_kinds)) {
+      ids$first[i] <- ids$second[i] <- or_na(target$effect, NA_character_)
+    } else if (identical(target$kind, "covariance_cell") && kind[i] %in% names(covariance_kinds) &&
+               length(target$effects) == 2L) {
+      ids$first[i] <- target$effects[[1]]
+      ids$second[i] <- target$effects[[2]]
+    }
+  }
+  if (is.null(cells) && any(!typed & !is.na(matrix))) cells <- model_cells(model)
+  if (!is.null(cells)) {
+    # A key shared by two different cells cannot identify either.
+    unique_key <- !duplicated(cells$parameter) & !duplicated(cells$parameter, fromLast = TRUE)
+    at <- match(parameter, cells$parameter)
+    declared <- vapply(model$parameters, function(entry) entry$id, "")
+    compatible <- kind == cells$kind[at] | (is.na(kind) & !parameter %in% declared)
+    use <- which(!typed & !is.na(at) & unique_key[at] & compatible)
+    ids$id[use] <- NA_character_
+    ids$first[use] <- cells$first[at[use]]
+    ids$second[use] <- cells$second[at[use]]
+  }
+  ids
+}
+
+parameter_symbols <- function(ids, model = NULL) {
+  effects <- model_effects(model)
+  residuals <- model_residuals(model)
+  one <- function(i) {
+    name <- ids$parameter[[i]]
+    if (!is.na(ids$first[i])) {
+      pair <- c(ids$first[i], ids$second[i])
       if (is.null(model)) {
-        known <- lapply(cell$effects, function(effect) list(matrix = cell$matrix, subscript = effect_name(effect)))
+        matrix <- ids$matrix[i]
+        subscripts <- pair
       } else {
-        known <- lapply(cell$effects, function(effect) effects[[effect]])
+        known <- effects[pair]
         if (any(vapply(known, is.null, logical(1)))) return(NULL)
+        matrix <- unique(vapply(known, function(effect) effect$matrix, ""))
+        subscripts <- vapply(known, function(effect) effect$subscript, "")
       }
-      matrix <- unique(vapply(known, function(effect) effect$matrix, ""))
-      # Two effects of different levels share no matrix that has a symbol.
       if (length(matrix) != 1L || !matrix %in% c("omega", "pi", "rho")) return(NULL)
-      variance <- cell$effects[[1]] == cell$effects[[2]]
-      subscripts <- vapply(known, function(effect) effect$subscript, "")
+      variance <- pair[[1]] == pair[[2]]
       return(data.frame(parameter = name, letter = matrix, variance = variance,
         subscript = if (variance) subscripts[[1]] else
           paste(subscripts, collapse = if (any(grepl(",", subscripts, fixed = TRUE))) "; " else ","),
         stringsAsFactors = FALSE))
     }
-    subscript <- if (!is.null(model)) {
-      residuals$subscript[match(name, residuals$id)]
-    } else if (grepl("^residual", kind) && grepl("^SIGMA[_.].", name, ignore.case = TRUE)) {
-      tolower(sub("^SIGMA[_.]", "", name, ignore.case = TRUE))
-    }
+    subscript <- residuals$subscript[match(ids$id[i], residuals$id)]
     if (!length(subscript) || is.na(subscript)) return(NULL)
     data.frame(parameter = name, letter = "sigma", variance = FALSE, subscript = subscript,
       stringsAsFactors = FALSE)
   }
-  keep <- !duplicated(parameter)
-  rows <- Map(one, parameter[keep], kind[keep])
-  table <- do.call(rbind, unname(rows))
+  # The app's symbol map is keyed by report text. An ambiguous key stays literal.
+  keep <- !ids$parameter %in% ids$parameter[duplicated(ids$parameter)]
+  table <- do.call(rbind, lapply(which(keep), one))
   if (is.null(table)) {
     table <- data.frame(parameter = character(), letter = character(), variance = logical(),
       subscript = character(), stringsAsFactors = FALSE)
@@ -188,8 +231,10 @@ symbol_notes <- function(written, letters) {
 }
 
 # The page's form: by exact name, what is written and its subscript.
-app_symbols <- function(parameter, kind = NULL, model = NULL) {
-  app_symbol_map(written_symbols(parameter_symbols(parameter, kind, model)))
+app_symbols <- function(parameter, kind = rep(NA_character_, length(parameter)), model = NULL,
+                        targets = NULL, cells = NULL) {
+  ids <- parameter_ids(parameter, kind, model, targets, cells)
+  app_symbol_map(written_symbols(parameter_symbols(ids, model)))
 }
 
 app_symbol_map <- function(written) {

@@ -81,7 +81,14 @@ mantra_table(fit, symbols = TRUE)
 
 The residual error is σ and is a standard deviation. Its subscript is the part of the error model: `add`, `prop` or `log`.
 
-The symbol is determined by the model, not by the name of the parameter. A parameter without a conventional symbol, such as a fixed effect or the exponent of a power error model, keeps its name. Names given in `labels` replace symbols.
+The model determines each symbol. For example, if the individual clearance expression is
+`CL * exp(other)`, the variance of `other` has subscript `CL`. When several fixed parameters
+enter the expression, the subscript is the individual parameter's full id. An effect shared
+by multiple individual parameters keeps its own id.
+
+Fixed effects and the exponent of a power error model keep their names. Names given in
+`labels` replace symbols. Use the declared effect id to label its variance, for example
+`labels = c(other = "Clearance variance")`.
 
 Other letters can be specified, for example γ for variability between occasions.
 
@@ -89,7 +96,9 @@ Other letters can be specified, for example γ for variability between occasions
 mantra_table(fit, symbols = c(pi = "\u03b3"))
 ```
 
-An uncertainty report does not contain the model. `mantra_parameters(report, model = fit$model)` supplies it.
+A standalone uncertainty report may lack effect ids or likelihood fields. The table keeps
+the report names in those cases. Use `mantra_parameters(report, model = fit$model)` to
+supply the model, or open the report and model together in `mantra_app()`.
 
 ## Table style
 

@@ -168,3 +168,17 @@ test_that("a comparison shows a symbol only where every run agrees on it", {
   expect_setequal(names(symbols), c("SIGMA_PROP", "omega_variance[ETA_CL]"))
   expect_length(mantralite:::app_comparison_symbols(comparison, function(attempt) NULL), 0L)
 })
+
+test_that("the app uses a supplied model for a standalone report and its exports", {
+  state <- app_state(app_inputs(extdata("simple.uncertainty.json"), extdata("simple.model.json"),
+    NULL, NULL, withr::local_tempdir()))
+  payload <- app_parameters_payload(state)
+  expect_identical(payload$rows[[1]]$unit, "L/h")
+  expect_identical(payload$symbols[["SIGMA_ADD"]]$sub, "add")
+  expect_identical(payload$symbols, app_uncertainty(state)$symbols)
+  expect_match(app_code(state)$code, "mantra_parameters(result, model = model)", fixed = TRUE)
+  csv <- app_export(state, fake_response(), "csv", 3)
+  expect_identical(utils::read.csv(text = rawToChar(jsonlite::base64_dec(csv$base64)))$unit[1], "L/h")
+  state$result <- structure(list(status = "ok"), class = "mantra_result")
+  expect_null(app_parameters_payload(state))
+})
