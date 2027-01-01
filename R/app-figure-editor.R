@@ -522,7 +522,12 @@ app_fig_save <- function(workspace, request) {
   themed <- app_fig_theme(workspace, start, theme, made)
   if (identical(theme, "original") && !identical(dirname(themed), made)) file.copy(themed, file.path(made, "theme.json"))
   writeLines(app_fig_code(built, page, theme, here = TRUE), file.path(made, "figure.R"), useBytes = TRUE)
-  if (mantra_cli_available()) app_fig_render(workspace, built, page, theme, "svg", file.path(made, "figure.svg"), made)
+  if (mantra_cli_available()) {
+    scratch <- app_fig_scratch()
+    built$start <- start
+    app_fig_render(workspace, built, page, theme, "svg", file.path(scratch, "figure.svg"), scratch)
+    if (file.exists(file.path(scratch, "figure.svg"))) file.copy(file.path(scratch, "figure.svg"), made)
+  }
   args <- built$figure$start$args
   record <- list(schema_version = app_fig_schema, name = name, saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), origin = start$origin,
     start = given(kind = built$figure$start$kind, file = first, args = if (length(args)) lapply(args, as.list)), page = page, theme = theme, edits = edits)

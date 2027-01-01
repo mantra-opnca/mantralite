@@ -19,6 +19,7 @@
   figure, and **New figure** draws a CSV file. It shows MANTRA's drawing after each change, copies the R code,
   downloads the specification, SVG and PNG, and saves the figure in the workspace. The project is not changed (#32).
 * The **Figures** tab of the application lists figures in the order of their plotset, not by their ids.
+* In **Add data**, the suggested name of the data follows the file when another file is chosen.
 * `mantra_app()` no longer chooses a port that another program is using on this computer.
 * The plots in the application's view of one result change colours when the computer switches between light
   and dark while the page is open. Their titles and labels could become unreadable.

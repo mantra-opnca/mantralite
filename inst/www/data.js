@@ -377,7 +377,8 @@
         if (mine !== S.serial) return;
         m.set(rows, el("table", {}, el("thead", {}, el("tr", {}, begun.preview.columns.map((column) => el("th", { scope: "col", class: "mono", text: column })))),
           el("tbody", {}, begun.preview.rows.map((row) => el("tr", {}, row.map((cell) => el("td", { class: "mono", text: cell })))))));
-        if (!name.value) name.value = begun.name;
+        // The name follows the file until one is written.
+        if (!name.value || name.value === S.named) name.value = S.named = begun.name;
         // A document that was worked on stays, to be seen against the new file.
         if (S.touched[S.kind]) { await show(S.texts[S.kind]); return; }
         take(begun, true);

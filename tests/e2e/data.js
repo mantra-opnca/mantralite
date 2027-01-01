@@ -36,6 +36,11 @@ const { APP_URL, OUT, FILES } = process.env;
 
   // Two doses by two routes and two assays of one sample, from nothing.
   await begin("mixed.csv");
+  const named = field(dialog, "Name of the data");
+  await field(dialog, "CSV file").selectOption("file:renamed.csv"); await settled();
+  assert.strictEqual(await named.inputValue(), "renamed", "the name follows the file");
+  await field(dialog, "CSV file").selectOption("file:mixed.csv"); await settled();
+  assert.strictEqual(await named.inputValue(), "mixed");
   const columns = await open("columns");
   assert.strictEqual(await field(columns, "Participant").inputValue(), "ID", "a column named as its role is filled in");
   await field(columns, "Order at one time").fill("SEQ");
