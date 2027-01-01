@@ -445,6 +445,13 @@ test_that("one plotset serves several runs, and a change to one run's figures le
   expect_true(all(vapply(again$report$plots, function(plot) identical(plot$outcome, "unchanged"), TRUE)))
   expect_length(app_project_payload(workspace, pid)$plotsets, before + 1L)
 
+  # Listed as the plotset has its plots, each with the first run's figure before the second's.
+  payload <- app_project_payload(workspace, pid)
+  listed <- Filter(function(figure) identical(figure$plotset, one$name), payload$figures)
+  plots <- Filter(function(plotset) identical(plotset$id, one$plotset), payload$plotsets)[[1]]$plots
+  shown <- unique(vapply(listed, function(figure) figure$plot, ""))
+  expect_identical(shown, intersect(vapply(plots, function(plot) plot$name, ""), shown))
+
   ids <- function(drawn) vapply(drawn$report$plots, function(plot) plot$figure_id, "")
   standing <- function() {
     figures <- app_project_payload(workspace, pid)$figures

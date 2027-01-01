@@ -9,6 +9,7 @@
 * **Add data** in the application has a form for each part of a binding profile or an ADPPK request, with
   the codes of each column and their counts. It previews the records, downloads the profile and copies
   the R code that makes it, before anything is added to the project (#29).
+* The **Figures** tab of the application lists figures in the order of their plotset, not by their ids.
 * `mantra_app()` no longer chooses a port that another program is using on this computer.
 * The plots in the application's view of one result change colours when the computer switches between light
   and dark while the page is open. Their titles and labels could become unreadable.

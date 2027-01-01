@@ -173,3 +173,27 @@ test_that("a starter plotset is drawn on a run, collected, and drawn on another 
   expect_error(mantralite:::app_draw(workspace, pid, collected$id, list(fit = "import-none")),
     class = "mantra_app_refusal")
 })
+
+test_that("figures are listed by plotset and plot, whatever their ids", {
+  plotset <- function(id, name, at, plots) {
+    list(plotset_id = id, name = name, recorded_at = at, plots = lapply(plots, function(plot) list(name = plot)))
+  }
+  plotsets <- list(
+    plotset("p3", "later", "2027-01-02T00:00:00Z", "trace"),
+    plotset("p2", "first", "2027-01-03T00:00:00Z", c("trace", "residuals", "shrinkage")),
+    plotset("p1", "first", "2027-01-01T00:00:00Z", c("trace", "residuals", "shrinkage"))
+  )
+  figure <- function(id, from, name, plot, at = "2027-01-01T00:00:00Z") {
+    list(figure_id = id, recorded_at = at, plotset = list(plotset_id = from, plotset_name = name, plot = plot))
+  }
+  figures <- list(
+    figure("a", "p3", "later", "trace"), figure("b", "p1", "first", "shrinkage"),
+    figure("c", "gone", "unlisted", "trace"), figure("d", "p2", "first", "trace", "2027-01-03T00:00:00Z"),
+    figure("e", "p1", "first", "residuals"), figure("f", "p1", "first", "trace"), figure("g", "p1", "first", "dropped")
+  )
+  order_of <- function(figures) vapply(app_figures_in_order(figures, plotsets), function(figure) figure$figure_id, "")
+  expect_identical(order_of(figures), c("f", "d", "e", "b", "g", "a", "c"))
+  expect_identical(order_of(rev(figures)), order_of(figures))
+  expect_length(app_figures_in_order(list(), plotsets), 0L)
+  expect_length(app_figures_in_order(figures, list()), length(figures))
+})

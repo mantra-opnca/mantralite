@@ -803,7 +803,9 @@
         const beside = [...runs.values()].find((group) => group.some((other) => other.sources.some((source) => figure.sources.some((mine) => mine.attempt_id === source.attempt_id)))) || [...runs.values()][0];
         if (beside) beside.push(figure); else runs.set("", [figure]);
       }
-      return [...runs].map(([run, group]) => ({ key: plotset + "@" + run, plotset, run, figures: group, label: plotset + (runs.size > 1 && run ? " · " + runLabel(project, run) : "") }));
+      // In the order of the plotset, as they came.
+      const place = new Map(figures.map((figure, index) => [figure, index]));
+      return [...runs].map(([run, group]) => ({ key: plotset + "@" + run, plotset, run, figures: group.sort((a, b) => place.get(a) - place.get(b)), label: plotset + (runs.size > 1 && run ? " · " + runLabel(project, run) : "") }));
     });
   }
   // A simulation nothing is drawn of yet is offered its figures.
