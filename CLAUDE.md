@@ -30,6 +30,12 @@ run against the installed `mantra` executable through processx. Specified in man
   slogans.
 - Add data: a part of the guided form is a call of `R/binding*.R` (`app_bind_parts()` in `R/app-binding.R`). A
   new argument there is one more entry in that table. `just browser-test` drives the page and replays its R.
+- The intended-use statement ("MANTRA is a research tool and has not been validated for clinical, diagnostic, or
+  regulatory use.", worded as on mantra.tools) is written out in each place, and `git grep -n "not been validated"`
+  lists them: `README.md` (introduction, and the limits list), `pkgdown/index.Rmd` (home page header),
+  `vignettes/mantralite.Rmd`, `R/mantralite-package.R` (then `just document`), and the footers of the application,
+  `inst/www/index.html` and `inst/www/result.html`. To change or remove it, do all of them. Its styles are the
+  `.intended-use` rules in `pkgdown/extra.css`, `inst/www/style.css` and `inst/www/result.css`.
 - App screenshots are scenarios in `tests/e2e/shots.js`. The pre-commit hook retakes them when the app
   changes; look at them, and keep the callout texts in `vignettes/articles/app-tour.Rmd` true.
 - An export or S3 method mantra-r does not have goes on the list in `tools/check-parity.R`.

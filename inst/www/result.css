@@ -69,6 +69,7 @@ body {
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .tab[disabled] { opacity: 0.4; cursor: default; }
 main { max-width: 1180px; margin: 0 auto; padding: 28px; }
+.intended-use { position: sticky; bottom: 0; padding: 6px 28px; background: var(--surface); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 h2 { font-size: 20px; letter-spacing: -0.01em; margin: 0 0 4px; }
 h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 28px 0 10px; font-weight: 600; }
 p.lede { color: var(--muted); margin: 0 0 20px; max-width: 70ch; }
