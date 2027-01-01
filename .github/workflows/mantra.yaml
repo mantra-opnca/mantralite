@@ -38,7 +38,7 @@ jobs:
           extra-packages: local::.
           needs: check
       - id: mantra
-        uses: mantra-opnca/mantra-actions/setup@2d0cbcfc439c9e615f91fc19c4e70c77bbab992c
+        uses: mantra-opnca/mantra-actions/setup@b5fbb777dc6248112ff277cda33dfe3fc6d425da # v1.0.0
         with:
           version: ${{ vars.MANTRA_VERSION }}
       - name: Use this executable
@@ -122,7 +122,7 @@ jobs:
           extra-packages: local::.
           needs: check
       - id: mantra
-        uses: mantra-opnca/mantra-actions/setup@2d0cbcfc439c9e615f91fc19c4e70c77bbab992c
+        uses: mantra-opnca/mantra-actions/setup@b5fbb777dc6248112ff277cda33dfe3fc6d425da # v1.0.0
         with:
           version: ${{ vars.MANTRA_VERSION }}
       - name: Use this executable
