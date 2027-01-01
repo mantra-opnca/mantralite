@@ -23,7 +23,7 @@ The name of an argument, or else the name of the variable, names the part in mes
 
 \item{directory}{The directory that relative paths in the document start from.}
 
-\item{x, source}{Model text.}
+\item{x}{Model text.}
 
 \item{path}{The file to write.}
 

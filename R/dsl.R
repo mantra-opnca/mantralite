@@ -69,7 +69,7 @@ inline_text <- function(text) {
 #'   The name of an argument, or else the name of the variable, names the part in messages.
 #' @param file A `.mantra` file to read, in place of `...`. The text is kept byte for byte.
 #' @param directory The directory that relative paths in the document start from.
-#' @param x,source Model text.
+#' @param x Model text.
 #' @param path The file to write.
 #' @param overwrite Replace an existing file.
 #' @return `mantra_dsl()` returns a `mantra_dsl`: a list with the `text`, its `origin` (the file, if
