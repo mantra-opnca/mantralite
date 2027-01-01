@@ -12,6 +12,8 @@ their results are those of the native \code{mantra} R package, which runs the sa
 process; a script written for one runs with the other.
 }
 \details{
+MANTRA is a research tool and has not been validated for clinical, diagnostic, or regulatory use.
+
 The executable is found when a command first runs: \code{options(mantralite.executable = )},
 then the environment variable \code{MANTRA_CLI}, then \code{mantra} on the \code{PATH}, then where
 \code{\link[=mantra_download]{mantra_download()}} installs it. See \code{\link[=mantra_cli_info]{mantra_cli_info()}}.

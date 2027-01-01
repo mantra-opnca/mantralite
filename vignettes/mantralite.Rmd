@@ -22,10 +22,12 @@ knitr::opts_knit$set(root.dir = normalizePath(work))
 MANTRA is a command-line program for population pharmacokinetic and nonlinear mixed-effects modelling. mantralite runs the program from
 R and returns each report as an R object. This vignette fits a one-compartment model to a synthetic oral study supplied with the package.
 
+**MANTRA is a research tool and has not been validated for clinical, diagnostic, or regulatory use.**
+
 ## The MANTRA executable
 
-The `mantra` executable is required for this vignette and is not included in the R package. MANTRA has no public
-release yet, so the executable cannot be downloaded at present. The following call checks whether mantralite can find it.
+The `mantra` executable is required for this vignette and is not included in the R package.
+`mantra_download()` downloads and installs it. The following call checks whether mantralite can find it.
 
 ```{r}
 library(mantralite)

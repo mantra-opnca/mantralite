@@ -11,6 +11,8 @@ simulates population pharmacokinetic and nonlinear mixed-effects models. Each `m
 an R function whose arguments are the flags and whose result is the report the command line writes.
 The package is plain R. It compiles nothing.
 
+**MANTRA is a research tool and has not been validated for clinical, diagnostic, or regulatory use.**
+
 The functions that run a command need the `mantra` executable. Saved reports can be read and formatted
 without it.
 
@@ -70,8 +72,8 @@ projects. `just site` builds the website in `docs/`, with the output of the arti
 
 ## Experimental features and limits
 
-- MANTRA is research software. It has not been validated for clinical, regulatory or production
-  decisions. Check any result you rely on independently.
+- Check any result you rely on independently. MANTRA has not been validated for clinical, diagnostic, or
+  regulatory use.
 - Some commands are research methods. Their help says so in the title or description, for example
   `?mantra_geometric_residuals` and the `mantra_propose_effect_*` functions.
 - MANTRA does not claim NONMEM or FOCEI compatibility.
@@ -148,7 +150,7 @@ test in `tests/testthat/test-disparities.R`.
 
 `R/invoke.R`, `R/document.R`, `R/model_map.R`, `R/progress.R` and `R/virtual_population.R` and the tests in
 `tests/testthat/upstream/` are copies of mantra-r's files, and `R/commands.R` is generated from the command
-catalog. Do not edit them here. mantra-r and the MANTRA checkout are not public yet.
+catalog. Do not edit them here.
 
 ```sh
 git config core.hooksPath .githooks   # once per clone

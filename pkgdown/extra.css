@@ -172,6 +172,7 @@ dialog.zoom img { display: block; max-width: 96vw; max-height: 94vh; cursor: zoo
 .actions a { display: inline-flex; padding: 0.72rem 1.25rem; border-radius: 7px; font-weight: 560; text-decoration: none; border: 1px solid transparent; }
 .actions a.go { background: var(--glass); color: var(--sea); }
 .actions a.also { border-color: #72919b; color: var(--salt); background: rgba(12, 34, 46, 0.55); }
+.hero .intended-use { font-size: 0.94rem; margin: 1.5rem 0 0; max-width: 31em; text-wrap: pretty; }
 .actions a:hover { filter: brightness(1.08); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; margin-top: 1.5rem; }
 .pair table { display: table; width: 100%; margin-bottom: 1rem; }
@@ -185,7 +186,7 @@ dialog.zoom img { display: block; max-width: 96vw; max-height: 94vh; cursor: zoo
 .routes b { display: block; font: 400 1.3rem/1.25 var(--serif); color: var(--ink); margin-bottom: 0.4rem; }
 @media (max-width: 767px) {
   .pair { grid-template-columns: 1fr; }
-  .hero { padding-bottom: 13rem; }
+  .hero { padding-bottom: 14rem; }
   main td:first-child:has(strong) { white-space: normal; }
-  .hero::before { background-size: 190% 60%; background-position: 78% bottom; }
+  .hero::before { background-size: 190% 15.5rem; background-position: 78% bottom; }
 }

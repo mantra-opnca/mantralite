@@ -53,6 +53,7 @@ estimates <- if (has_cli) {
 <p class="wordmark">MANTRA<em>lite</em></p>
 <p>An R interface to the MANTRA command line for population pharmacokinetic and nonlinear mixed-effects models. Each command has a corresponding R function, and the report is returned as an R object.</p>
 <div class="actions"><a class="go" href="articles/mantralite.html">Getting started</a><a class="also" href="articles/app-tour.html">App walkthrough</a></div>
+<p class="intended-use">MANTRA is a research tool and has not been validated for clinical, diagnostic, or regulatory use.</p>
 </div>
 </div>
 
