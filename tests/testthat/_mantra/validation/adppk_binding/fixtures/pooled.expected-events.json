@@ -1,0 +1,58 @@
+{
+  "schema_version": "mantra.events/v1alpha5",
+  "units": { "time": "h", "amount": "mg", "concentration": "mg/L" },
+  "series": [
+    { "id": "OCC", "value": { "type": "categorical", "levels": ["1", "2", "3"] }, "missingness": { "policy": "forbidden" } }
+  ],
+  "dose_tags": [
+    { "id": "FORM", "levels": ["solution", "tablet", "capsule"], "missingness": { "policy": "forbidden" } }
+  ],
+  "covariates": [
+    { "id": "WTBL", "value": { "type": "numeric", "unit": "kg" }, "missingness": { "policy": "forbidden" } },
+    { "id": "STUDY", "value": { "type": "categorical", "levels": ["DEMO-201", "DEMO-202"] }, "missingness": { "policy": "forbidden" } }
+  ],
+  "timeline": { "origin": { "name": "first_exposure" } },
+  "records": [
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": 0, "source_row": 0, "kind": "series_event", "series": "OCC", "value": "1" },
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": null, "source_row": 0, "kind": "covariate_value", "covariate": "WTBL", "value": 70.0 },
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": null, "source_row": 0, "kind": "covariate_value", "covariate": "STUDY", "value": "DEMO-201" },
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": 0, "source_row": 0, "endpoint": "PARENT", "kind": "censored_observation", "lloq": 0.005 },
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": 100, "source_row": 1, "endpoint": "METABOLITE", "kind": "censored_observation", "lloq": 0.002 },
+    { "subject": "DEMO-201/1001", "time": 0.0, "order": 10000, "source_row": 2, "kind": "dose", "administration": "iv", "amount": 100.0, "tags": { "FORM": "solution" } },
+    { "subject": "DEMO-201/1001", "time": 2.0, "order": 0, "source_row": 3, "endpoint": "PARENT", "kind": "observation", "value": 1.25 },
+    { "subject": "DEMO-201/1001", "time": 2.0, "order": 100, "source_row": 4, "endpoint": "METABOLITE", "kind": "observation", "value": 0.35 },
+    { "subject": "DEMO-201/1001", "time": 8.0, "order": 0, "source_row": 5, "endpoint": "PARENT", "kind": "observation", "value": 0.375 },
+    { "subject": "DEMO-201/1001", "time": 8.0, "order": 100, "source_row": 6, "endpoint": "METABOLITE", "kind": "observation", "value": 0.3 },
+    { "subject": "DEMO-201/1001", "time": 48.0, "order": 0, "source_row": 7, "endpoint": "PARENT", "kind": "censored_observation", "lloq": 0.005 },
+    { "subject": "DEMO-201/1002", "time": 0.0, "order": null, "source_row": 8, "kind": "covariate_value", "covariate": "WTBL", "value": 84.0 },
+    { "subject": "DEMO-201/1002", "time": 0.0, "order": null, "source_row": 8, "kind": "covariate_value", "covariate": "STUDY", "value": "DEMO-201" },
+    { "subject": "DEMO-201/1002", "time": 0.0, "order": 20000, "source_row": 8, "kind": "series_event", "series": "OCC", "value": "1" },
+    { "subject": "DEMO-201/1002", "time": 0.0, "order": 20000, "source_row": 8, "kind": "dose", "administration": "iv", "amount": 120.0, "rate": 60.0, "duration": 2.0, "tags": { "FORM": "solution" } },
+    { "subject": "DEMO-201/1002", "time": 2.0, "order": 0, "source_row": 9, "endpoint": "PARENT", "kind": "observation", "value": 1.5 },
+    { "subject": "DEMO-201/1002", "time": 2.0, "order": 100, "source_row": 10, "endpoint": "METABOLITE", "kind": "observation", "value": 0.25 },
+    { "subject": "DEMO-201/1002", "time": 6.0, "order": 0, "source_row": 11, "endpoint": "PARENT", "kind": "missing_observation" },
+    { "subject": "DEMO-201/1002", "time": 6.0, "order": 100, "source_row": 12, "endpoint": "METABOLITE", "kind": "observation", "value": 0.4 },
+    { "subject": "DEMO-202/1001", "time": 0.0, "order": null, "source_row": 13, "kind": "covariate_value", "covariate": "WTBL", "value": 62.0 },
+    { "subject": "DEMO-202/1001", "time": 0.0, "order": null, "source_row": 13, "kind": "covariate_value", "covariate": "STUDY", "value": "DEMO-202" },
+    { "subject": "DEMO-202/1001", "time": 0.0, "order": 10000, "source_row": 13, "kind": "series_event", "series": "OCC", "value": "1" },
+    { "subject": "DEMO-202/1001", "time": 0.0, "order": 10000, "source_row": 13, "kind": "dose", "administration": "extravascular", "amount": 50.0, "tags": { "FORM": "tablet" } },
+    { "subject": "DEMO-202/1001", "time": 1.5, "order": 0, "source_row": 14, "endpoint": "PARENT", "kind": "observation", "value": 0.5 },
+    { "subject": "DEMO-202/1001", "time": 1.5, "order": 100, "source_row": 15, "endpoint": "METABOLITE", "kind": "observation", "value": 0.1 },
+    { "subject": "DEMO-202/1001", "time": 24.0, "order": 10000, "source_row": 25, "kind": "dose", "administration": "extravascular", "amount": 50.0, "tags": { "FORM": "tablet" } },
+    { "subject": "DEMO-202/1001", "time": 48.0, "order": 10000, "source_row": 26, "kind": "dose", "administration": "extravascular", "amount": 50.0, "tags": { "FORM": "tablet" } },
+    { "subject": "DEMO-202/1001", "time": 49.0, "order": 0, "source_row": 16, "kind": "series_event", "series": "OCC", "value": "3" },
+    { "subject": "DEMO-202/1001", "time": 49.0, "order": 0, "source_row": 16, "endpoint": "PARENT", "kind": "observation", "value": 0.625 },
+    { "subject": "DEMO-202/1001", "time": 49.0, "order": 100, "source_row": 17, "endpoint": "METABOLITE", "kind": "observation", "value": 0.15 },
+    { "subject": "DEMO-202/1001", "time": 96.0, "order": 0, "source_row": 18, "endpoint": "PARENT", "kind": "censored_observation", "lloq": 0.005 },
+    { "subject": "DEMO-202/1003", "time": 0.0, "order": null, "source_row": 19, "kind": "covariate_value", "covariate": "WTBL", "value": 91.0 },
+    { "subject": "DEMO-202/1003", "time": 0.0, "order": null, "source_row": 19, "kind": "covariate_value", "covariate": "STUDY", "value": "DEMO-202" },
+    { "subject": "DEMO-202/1003", "time": 0.0, "order": 10000, "source_row": 19, "kind": "series_event", "series": "OCC", "value": "1" },
+    { "subject": "DEMO-202/1003", "time": 0.0, "order": 10000, "source_row": 19, "kind": "dose", "administration": "extravascular", "amount": 50.0, "tags": { "FORM": "capsule" } },
+    { "subject": "DEMO-202/1003", "time": 24.0, "order": 0, "source_row": 20, "endpoint": "PARENT", "kind": "observation", "value": 0.0625 },
+    { "subject": "DEMO-202/1003", "time": 24.0, "order": 100, "source_row": 21, "endpoint": "METABOLITE", "kind": "observation", "value": 0.05 },
+    { "subject": "DEMO-202/1003", "time": 24.0, "order": 10000, "source_row": 22, "kind": "series_event", "series": "OCC", "value": "2" },
+    { "subject": "DEMO-202/1003", "time": 24.0, "order": 10000, "source_row": 22, "kind": "dose", "administration": "extravascular", "amount": 50.0, "tags": { "FORM": "capsule" } },
+    { "subject": "DEMO-202/1003", "time": 26.0, "order": 0, "source_row": 23, "endpoint": "PARENT", "kind": "excluded_observation", "value": 0.75, "reason": "Tube mislabelled" },
+    { "subject": "DEMO-202/1003", "time": 26.0, "order": 100, "source_row": 24, "endpoint": "METABOLITE", "kind": "censored_observation", "direction": "right", "uloq": 1.0 }
+  ]
+}

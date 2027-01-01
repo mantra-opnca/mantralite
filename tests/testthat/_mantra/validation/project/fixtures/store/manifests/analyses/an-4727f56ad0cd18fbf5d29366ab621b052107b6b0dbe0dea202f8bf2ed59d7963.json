@@ -1,8 +1,8 @@
 {
   "schema_version": "mantra.analysis/v1alpha1",
-  "analysis_id": "an:722d2bc2d628dd0452b096d7fa9ee0f781a2a247cfd634ae8a1bb5d0ddf2ee94",
+  "analysis_id": "an:4727f56ad0cd18fbf5d29366ab621b052107b6b0dbe0dea202f8bf2ed59d7963",
   "command": "fit",
-  "model": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
+  "model": "rev:0f060ebd25ab51ebad88ab65ebf049c98890769ad2d561df5e6dfe467728e1e4",
   "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
   "requests": {
     "configuration": {
@@ -13,7 +13,7 @@
       },
       "schema_version": "unversioned"
     },
-    "uncertainty-request": {
+    "uncertainty_request": {
       "digest": {
         "algorithm": "sha256",
         "hex": "ec741ebf9e2e926f859f36c1a67c58995fdaf7f92a2feb484bac5b4ff39efbfa",
@@ -28,10 +28,8 @@
     "size_bytes": 591
   },
   "arguments": {
-    "bundle": "validation/run-bundle/golden_bundle",
-    "max_iterations": 30,
-    "overwrite": true
+    "max_iterations": 30
   },
-  "fingerprint": "afp1:4ebf2c6243bc90841a21ffc6f61d91c75003ab181e7534d090db44df59a4d6de",
+  "fingerprint": "afp1:10894fb1762ce7d5b670d7ecfa22433943aef183d7f6e8884edf4966c1de5f51",
   "engine_version": "0.1.0"
 }

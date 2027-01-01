@@ -272,6 +272,7 @@ recorded_facts <- function() {
   snapshot <- jsonlite::fromJSON(mantralite:::snapshot_text(), simplifyVector = FALSE)
   list(path = "/recorded/mantra", source = "recorded answers", compatible = TRUE, version = snapshot$version,
     catalog_schema = snapshot$schema_version, build = snapshot$build, surface = snapshot$surface,
+    omitted = mantralite:::omitted_commands,
     differences = list(only_in_cli = character(), only_in_package = character(), changed = character()))
 }
 

@@ -1,11 +1,11 @@
 {
   "schema_version": "mantra.comparison/v1alpha1",
-  "comparison_id": "cmp:4e1a155617449eb48e6b6f69d7ba935e9d29c7a02f72dbc1013e476d71cf0642",
+  "comparison_id": "cmp:b731d6025b47c0256243400f2861a8d2af0673a4159b3be37c689d629063aae1",
   "reference": "import-20261017-120000-0001",
   "candidates": [
     {
       "attempt_id": "import-20261017-120000-0001",
-      "analysis_id": "an:722d2bc2d628dd0452b096d7fa9ee0f781a2a247cfd634ae8a1bb5d0ddf2ee94",
+      "analysis_id": "an:0cbbab90382de0e5d1892c4b0a467ddd30adef62df7572e10d918f8aea1393df",
       "revision_id": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
       "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
       "run_id": "run-run-20261231105708-6bc6",
@@ -17,7 +17,7 @@
     },
     {
       "attempt_id": "import-20261017-120000-0002",
-      "analysis_id": "an:5e4dbc5c6420451f6a22da45e7ea197bf7b24babb8e6a9ec88775208e81bb74a",
+      "analysis_id": "an:499fb179a8b9c50e9b0fb92633d9fa6d413ec7005d5c5f7d081af53e8e05f8d6",
       "revision_id": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
       "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
       "run_id": "run-run-20261231105708-4a91",
@@ -29,7 +29,7 @@
     },
     {
       "attempt_id": "import-20261017-120000-0003",
-      "analysis_id": "an:e0357ce8d8a7a6d4801210e3ed8c3a03ed927e3d4dc2ee7275c98ad4d75246b5",
+      "analysis_id": "an:2ed3f3c8f2f2c715a675a224740ae0272a4642466c79636c484212726592a993",
       "revision_id": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
       "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
       "run_id": "run-run-20261001035609",
@@ -42,7 +42,7 @@
     },
     {
       "attempt_id": "import-20261017-120000-0004",
-      "analysis_id": "an:4107087d69d5d77a76f57cba7c901d82438b94fecd2da971221fe95cb4f7a8ea",
+      "analysis_id": "an:4727f56ad0cd18fbf5d29366ab621b052107b6b0dbe0dea202f8bf2ed59d7963",
       "revision_id": "rev:0f060ebd25ab51ebad88ab65ebf049c98890769ad2d561df5e6dfe467728e1e4",
       "view_id": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
       "run_id": "run-run-20261231105708-452c",

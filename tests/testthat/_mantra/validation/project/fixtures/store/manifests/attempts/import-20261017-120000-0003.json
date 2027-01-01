@@ -1,8 +1,8 @@
 {
   "schema_version": "mantra.attempt/v1alpha1",
   "attempt_id": "import-20261017-120000-0003",
-  "analysis_id": "an:e0357ce8d8a7a6d4801210e3ed8c3a03ed927e3d4dc2ee7275c98ad4d75246b5",
-  "fingerprint": "afp1:1cc20d8644ba4e8d5e12140404c3b68ea6eca22e347ef2b5dd62248b5d9b831f",
+  "analysis_id": "an:2ed3f3c8f2f2c715a675a224740ae0272a4642466c79636c484212726592a993",
+  "fingerprint": "afp1:f1adbf17ba1d5f1e0e0af5b4e3b989400e5b52aa406d2504d4c6103b6b0ebf73",
   "execution": {
     "state": "completed",
     "started_at": "2026-10-01T03:56:09Z",

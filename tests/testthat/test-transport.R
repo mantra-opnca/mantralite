@@ -65,7 +65,8 @@ test_that("an interrupt ends the command and removes its scratch", {
   child <- as.integer(readLines(pid_file))
   worker$interrupt()
   worker$wait(10000)
-  Sys.sleep(0.5)
+  deadline <- Sys.time() + 10
+  while (child %in% ps::ps_pids() && Sys.time() < deadline) Sys.sleep(0.1)
   expect_false(child %in% ps::ps_pids())
   worker$kill()
 })
