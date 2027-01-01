@@ -45,15 +45,15 @@ test_that("a file sent from the browser is kept for the session and listed", {
   expect_error(app_data_upload(workspace, "x.csv", ""), class = "mantra_app_refusal")
 })
 
-test_that("a profile starts from the columns the file names as the contract does", {
-  skip_on_cran()
-  skip_without_cli()
+test_that("a document starts from the columns the file names as the contract does", {
   workspace <- app_workspace(data_workspace())
   start <- app_bind_start(workspace, "file:data/study.csv")
-  profile <- jsonlite::fromJSON(start$binding, simplifyVector = FALSE)
+  profile <- jsonlite::fromJSON(start$document, simplifyVector = FALSE)
   expect_identical(profile$schema_version, "mantra.data-binding/v1alpha2")
   expect_identical(profile$columns[c("id", "time", "evid", "amt", "dv")], list(id = "ID", time = "TIME", evid = "EVID", amt = "AMT", dv = "DV"))
   expect_identical(start$name, "study")
+  expect_identical(jsonlite::fromJSON(app_bind_start(workspace, "file:data/study.csv", "adppk-import")$document)$id, "study")
+  expect_error(app_bind_start(workspace, "file:data/study.csv", "other"), class = "mantra_app_refusal")
 })
 
 test_that("a profile is checked against the file, and the bound events are added to the project", {
@@ -76,6 +76,7 @@ test_that("a profile is checked against the file, and the bound events are added
   expect_identical(bound$subjects, 2L)
   expect_identical(bound$source_rows, 5L)
   expect_identical(bound$states$dose, 2L)
+  expect_match(bound$code, "mantra_binding\\(.*mantra_project_add_data\\(\"events.json\"")
   views <- app_project_payload(app_workspace(root), pid)$views
   expect_true("study" %in% unlist(lapply(views, function(view) view$names)))
   expect_error(app_bind(app_workspace(root), pid, source, data_binding(), "study"), class = "mantra_app_refusal")

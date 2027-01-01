@@ -111,9 +111,21 @@ module.exports = [
   },
   {
     name: "data-form", height: 900,
-    alt: "The form to add data: the CSV file, a name, its first rows and the binding profile.",
+    alt: "The form to add data: the choice between a CSV binding and an ADPPK import, the CSV file, a name, its first rows, and the parts of the binding profile, of which Columns is open.",
     prepare: async (page) => { await action(page, "Add data"); await settle(page); },
-    callouts: [{ at: field("CSV file") }, { at: "dialog table", side: "right" }, { at: (page) => page.locator("dialog .seg"), side: "right" }],
+    callouts: [{ at: (page) => page.locator("dialog .seg").first(), side: "right" }, { at: field("CSV file") }, { at: field("Start from a profile"), side: "right" }, { at: (page) => page.locator("dialog .df-preview").first(), side: "right" }, { at: 'dialog details[data-part="columns"] > summary', side: "right" }],
+  },
+  {
+    name: "data-records", height: 900,
+    alt: "The end of the form to add data with the study's profile: a line that says no part is left to declare, the buttons Preview records, Download and Copy R, and a table of the records with their times, values and limits.",
+    prepare: async (page) => {
+      await action(page, "Add data"); await settle(page);
+      await page.locator('dialog input[accept^=".json"]').setInputFiles(require("path").join(__dirname, "../../inst/extdata/study/binding.json")); await settle(page, 1200);
+      await page.locator('dialog details[data-part="columns"] > summary').click();
+      await page.locator("dialog button", { hasText: /^Preview records$/ }).click(); await page.waitForSelector("dialog .records"); await settle(page);
+      await page.locator("dialog .records").evaluate((node) => node.scrollIntoView({ block: "end" })); await settle(page);
+    },
+    callouts: [{ at: 'dialog details[data-part="order"]', side: "right" }, { at: inDialog("Preview records") }, { at: inDialog("Download"), side: "below" }, { at: inDialog("Copy R"), side: "right" }, { at: "dialog .records", side: "right" }],
   },
   {
     name: "decision-form",

@@ -3,7 +3,7 @@
 # plumber2, with the checks before a route and the envelope after it.
 
 app_functions <- c("app_workspace_payload", "app_rescan", "app_project_payload", "app_run_parameters", "app_figure_file",
-  "app_run_uncertainty", "app_run_vpc_requests", "app_revision_model", "app_data_sources", "app_data_upload",
+  "app_run_uncertainty", "app_run_vpc_requests", "app_revision_model", "app_data_sources", "app_data_upload", "app_bind_guide", "app_bind_preview", "app_bind_result",
   "app_bind_start", "app_bind", "app_population_start", "app_population_recorded", "app_uncertainty_sources",
   "app_run_options", "app_run_coordinates", "app_document_catalog", "app_document_view", "app_document_check",
   "app_designs", "app_design_start", "app_project_jobs", "app_project_job_cancel", "app_transform_help",
@@ -24,8 +24,11 @@ route_calls <- list(
   "get p/<pid>/rev/<revision>/model" = list("app_revision_model", "pid", "revision"),
   "get data" = list("app_data_sources"),
   "post data" = list("app_data_upload", "name", "text"),
-  "post data/start" = list("app_bind_start", "source"),
-  "post p/<pid>/bind" = list("app_bind", "pid", "source", "binding", "name"),
+  "post data/start" = list("app_bind_start", "source", "kind"),
+  "post data/guide" = list("app_bind_guide", "source", "kind", "text", "edit"),
+  "post data/preview" = list("app_bind_preview", "source", "kind", "text"),
+  "get data/result/<id>/<name>" = list("app_bind_result", "id", "name"),
+  "post p/<pid>/bind" = list("app_bind", "pid", "source", "binding", "name", "kind"),
   "get p/<pid>/rev/<revision>/population" = list("app_population_start", "pid", "revision"),
   "get p/<pid>/view/<view>/population" = list("app_population_recorded", "pid", "view"),
   "post p/<pid>/population" = list("app_population", "pid", "revision", "request", "name", "resample"),

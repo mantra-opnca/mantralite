@@ -40,6 +40,9 @@ the product of the population value `CL` and the exponential of the random effec
 mantra_model_check(model)$compiles
 ```
 
+A model can also be written as plain text. `mantra_dsl_export(model)` shows this model in that form, and [Models as text](text-models.html) describes how to check
+and fit it.
+
 ## Initial values
 
 ```{r}

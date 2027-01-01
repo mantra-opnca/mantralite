@@ -403,3 +403,38 @@ table.df-table td.df-bad input, table.df-table td.df-bad select { border-color: 
 
 .origin { margin: 0; font-size: var(--text-md); }
 tr.is-run > * { background: var(--accent-soft); }
+
+/* Add data: the parts of a binding profile (data.js) */
+.guide { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.guide[inert] { opacity: 0.55; }
+.guide .part { border-radius: var(--radius); background: var(--surface); }
+.guide .part > summary { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-3); cursor: pointer; list-style: none; }
+.guide .part > summary::-webkit-details-marker { display: none; }
+.guide .part > summary::before { content: "+"; width: 0.8em; color: var(--accent); font-family: var(--mono); }
+.guide .part[open] > summary::before { content: "\2212"; }
+.guide .part > summary b { font-weight: 600; white-space: nowrap; }
+.guide .part > summary .said { color: var(--muted); font-size: var(--text-xs); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide .part > summary .needed { margin-left: auto; color: var(--danger); font-size: var(--text-xs); white-space: nowrap; }
+.guide .part-body { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-3) var(--space-3); }
+.guide .part input[type="text"], .guide .part select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm, 4px); padding: 5px 8px; min-width: 0; width: 100%; }
+.guide fieldset { border: 0; margin: 0; padding: 0; min-width: 0; grid-column: 1 / -1; }
+.guide fieldset.narrow { grid-column: auto; }
+.guide legend { padding: 0 0 4px; font-weight: 500; }
+.guide .unit-pair { display: flex; align-items: center; gap: var(--space-2); }
+.guide .entry { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.guide table.codes { width: auto; min-width: min(100%, 24rem); }
+.guide table.codes td, .guide table.codes th { padding: 2px var(--space-3) 2px 0; border: 0; vertical-align: middle; text-align: left; font-weight: 400; }
+.guide table.codes td.count { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+.column-state { font-size: var(--text-xs); white-space: nowrap; }
+.column-state.matched { color: var(--ok); }
+.column-state.ambiguous { color: var(--danger); }
+.column-state.unmapped { color: var(--accent); }
+.column-state.unused { color: var(--muted); }
+.df-preview.records { max-height: 20rem; }
+.guide-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.guide-form h3 { margin: 0; }
+.guide .hint, .guide-form > .hint { font-size: var(--text-xs); color: var(--muted); }
+.guide .part .df-add input[type="text"] { width: 9rem; }
+.guide .unit-pair .hint { white-space: nowrap; }
+.guide-form > .seg { align-self: start; }
+.guide-form > div:empty { display: none; }

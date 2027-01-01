@@ -1,5 +1,5 @@
 {
-  "fingerprint": "a8065e5ee12be3fed29791e0555d08f3",
+  "fingerprint": "e7e7f4e19917a4c513dda7016dae38de",
   "shots": [
     {
       "name": "projects",
@@ -108,10 +108,17 @@
     },
     {
       "name": "data-form",
-      "alt": "The form to add data: the CSV file, a name, its first rows and the binding profile.",
+      "alt": "The form to add data: the choice between a CSV binding and an ADPPK import, the CSV file, a name, its first rows, and the parts of the binding profile, of which Columns is open.",
       "width": 1280,
       "height": 900,
-      "callouts": 3
+      "callouts": 5
+    },
+    {
+      "name": "data-records",
+      "alt": "The end of the form to add data with the study's profile: a line that says no part is left to declare, the buttons Preview records, Download and Copy R, and a table of the records with their times, values and limits.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 5
     },
     {
       "name": "decision-form",

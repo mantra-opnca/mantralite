@@ -1,6 +1,6 @@
 ---
 title: "Preparing the data"
-description: "Binding a CSV file to an event document, and checking the result."
+description: "Describing a CSV file or a data frame with a binding profile, checking it, and binding it to an event document."
 ---
 
 ```{r, echo = FALSE, results = "asis"}
@@ -8,7 +8,11 @@ source("_common.R")
 ```
 
 MANTRA commands read an event document, in which each dose, observation and covariate value is a separate record with declared units. A binding
-profile describes how the columns of a CSV file correspond to these records. This article binds the data from the synthetic oral study.
+profile describes how the columns and codes of a CSV file correspond to these records. This article writes the profile for the data of the
+synthetic oral study, binds the data, and uses the profile again for other files.
+
+The same profile can be completed in the application, as shown in the [walkthrough](app-tour.html#add-data). For a table in the CDISC ADPPK
+layout, see [Importing an ADPPK table](adppk.html).
 
 ## Source data
 
@@ -20,35 +24,81 @@ head(trial, 5)
 Each row is one event. The study had 48 participants, with one dose and nine samples per participant. The concentration was below the limit of
 quantification in 20 samples, for which `CENS` is 1.
 
+`binding_dictionary()` describes each column: its values with their counts, its blank cells, and the role its name or label suggests. Labels and
+units are read from a data frame that has them, and can be given as a table of their own for a CSV file.
+
 ```{r, eval = TRUE}
-table(event = ifelse(trial$EVID == 1, "dose", "sample"), censored = trial$CENS)
+dictionary <- binding_dictionary(trial)
+dictionary[c("column", "class", "blank", "distinct", "role", "basis")]
 ```
 
-## Binding profile
+## Writing the profile
 
-```{r, comment = "", eval = TRUE}
-cat(readLines("binding.json"), sep = "\n")
+`mantra_binding()` starts a profile from the column names. Each `binding_*()` function declares one part. Columns are selected by name, as in
+'dplyr', and codes are text, so `"01"` and `"1"` are different codes.
+
+```{r, eval = TRUE}
+flag <- binding_flag(true = "1", false = "0")
+
+profile <- mantra_binding(trial, profile_id = "study") |>
+  binding_columns(id = ID, time = TIME, evid = EVID, amt = AMT,
+    dv = DV, mdv = MDV, cens = CENS, lloq = LLOQ) |>
+  binding_events(c("0" = "observation", "1" = "dose"),
+    default_route = "extravascular") |>
+  binding_flags(mdv = flag, cens = flag) |>
+  binding_units(time = "h", amount = "mg", concentration = "mg/L", rate = "mg/h") |>
+  binding_covariate(WT, unit = "kg", lower = 30, upper = 200, missing = "forbidden")
+profile
 ```
 
-The entries have the following functions.
+- The kind of row (`evid`) is read first. The missing flag and the censoring flag are read on rows that are observations.
+- A unit given as one string is the unit both in the file and in the events. `binding_unit("ng/mL", "mg/L")` asks MANTRA for the factor between two
+  units. MANTRA converts limits of quantification as it converts results.
+- All four units are needed, including the unit of rate in a study without infusions.
+- `binding_covariate()` is for a value that is constant within a participant. A value that changes over time, such as creatinine clearance at each
+  visit, is declared with `binding_series()`. Here a body weight outside 30 to 200 kg is an error.
 
-- `columns` assigns the columns of the file to standard roles.
-- `event_codes` defines the values of `EVID`.
-- `mdv_mapping` and `cens_mapping` define the values that mark missing and censored observations.
-- `units` gives the unit in the file, the unit in the event document and the conversion factor.
-- `covariate_columns` declares each covariate with a unit and permitted range. In this profile, a body weight outside 30 to 200 kg is an error.
+Until a profile is complete, printing it lists what is still to be declared. `binding_suggest()` proposes columns for the roles that are left, and
+`binding_accept()` takes the rows that you keep.
 
-The profile can also be completed as a form in the application, as shown in the [walkthrough](app-tour.html#add-data).
+```{r, eval = TRUE}
+started <- mantra_binding(trial, profile_id = "study") |>
+  binding_columns(id = ID, time = TIME)
+found <- binding_suggest(started, trial)
+found
+binding_accept(started, found)
+```
+
+## Checking and saving the profile
+
+`binding_codes()` counts the codes on the rows where they are read. A code without a meaning has `NA`.
+
+```{r, eval = TRUE}
+binding_codes(profile, trial)
+```
+
+`binding_check()` has MANTRA bind the data in memory. `binding_preview()` returns the records.
+
+```{r}
+binding_check(profile, trial)
+preview <- binding_preview(profile, trial)
+head(preview[c("source_row", "subject", "time", "state", "value", "lloq", "route", "amount")], 4)
+```
+
+`binding_write()` checks the profile again and writes the file that `mantra_bind_data()` reads. Nothing is written if the check fails.
+
+```{r}
+binding_write(profile, "study.binding.json", data = trial)
+```
 
 ## Binding
 
 ```{r}
-bound <- mantra_bind_data("study.csv", binding = "binding.json",
+bound <- mantra_bind_data("study.csv", binding = "study.binding.json",
   output = "events.json", report_output = "binding-report.json")
 ```
 
-The first argument may also be a data frame, which is convenient when the data are prepared in R. The binding report lists the number of records
-of each type.
+The first argument may also be a data frame, and `binding` may be `as.list(profile)`. The binding report lists the number of records of each type.
 
 ```{r}
 report <- mantra_read_result("binding-report.json")
@@ -59,30 +109,125 @@ unlist(report$state_counts)
 The 480 rows produced 48 dose records, 412 observed concentrations and 20 censored observations. A covariate record was added for each participant,
 giving 528 records in total.
 
+The equivalent commands in a terminal are
+
+```sh
+mantra document check study.binding.json --schema data-binding --context data=study.csv
+mantra bind-data study.csv --binding study.binding.json \
+  --output events.json --report-output binding-report.json
+```
+
 ## Censored observations
 
 A censored observation enters the likelihood as the probability of a concentration below the limit of quantification. The limit is read from the
 `LLOQ` column for each record. The observation is neither omitted nor replaced by a fixed value such as half the limit.
 
-## Errors in the source data
+## A failed check and its repair
 
 If a row is inconsistent, no event document is written. In the following example, one concentration was removed without marking the record as missing.
 
 ```{r}
 broken <- trial
 broken$DV[3] <- NA
-tryCatch(
-  mantra_bind_data(broken, binding = "binding.json"),
-  mantra_error = function(error) cat(conditionMessage(error))
-)
+binding_check(profile, broken)
 ```
 
-Rows are numbered from 0 in the message, so data row 2 is the third row.
+Rows are numbered from 0 in the message, so data row 2 is the third row. Marking the record as missing repairs the data.
+
+```{r}
+broken$MDV[3] <- 1
+binding_check(profile, broken)$passed
+```
 
 A dose record with a blank amount is accepted as a dose without an amount. The dose amounts should therefore be checked separately.
 
-```{r}
+```{r, eval = TRUE}
 stopifnot(all(trial$AMT[trial$EVID == 1] > 0))
+```
+
+## Using the profile for another data cut
+
+A profile stores names and declarations and no rows of the data. In the next cut of this study, the censoring flag has another name.
+
+```{r, eval = TRUE}
+cut <- setNames(trial, sub("^CENS$", "BLQ", names(trial)))
+again <- mantra_binding(cut, profile = profile)
+binding_check(again, cut)$findings$message
+```
+
+A mapping that is already declared changes only with `replace = TRUE`.
+
+```{r, eval = TRUE}
+again <- binding_columns(again, cens = BLQ, replace = TRUE)
+```
+
+```{r}
+binding_check(again, cut)$passed
+```
+
+`binding_code()` returns the R code that makes a profile, including a profile that was completed in the application or by hand.
+
+```{r, eval = TRUE, comment = ""}
+cat(binding_code(again, "next-cut.csv"))
+```
+
+## Routes, formulations and several endpoints {#mixed}
+
+In the following records, participant `001` takes a tablet. Two hours later one sample gives two results in different units, and an infusion starts.
+The `SEQ` column gives the order at 2 h.
+
+```{r, eval = TRUE}
+mixed <- data.frame(
+  ID = "001", TIME = c(0, 2, 2, 2), SEQ = c(0, 0, 1, 2), EVID = c(1, 0, 0, 1),
+  ROUTE = c("PO", "", "", "IVI"), FORM = c("TAB", "", "", "SOL"),
+  AMT = c(100, NA, NA, 120), RATE = c(NA, NA, NA, 60),
+  DV = c(NA, 1250, NA, NA), DVID = c(NA, 1, 2, NA), DVU = c("", "ng/mL", "ug/mL", ""),
+  MDV = c(1, 0, 0, 1), CENS = c(0, 0, 1, 0), LLOQ = c(NA, 5, 0.002, NA)
+)
+```
+
+```{r, eval = TRUE}
+mixed_profile <- mantra_binding(mixed, profile_id = "mixed") |>
+  binding_columns(id = ID, time = TIME, order = SEQ, evid = EVID, amt = AMT, rate = RATE,
+    dv = DV, mdv = MDV, cens = CENS, lloq = LLOQ) |>
+  binding_events(c("0" = "observation", "1" = "dose")) |>
+  binding_flags(mdv = flag, cens = flag) |>
+  binding_units(time = "h", amount = "mg", concentration = "mg/L", rate = "mg/h") |>
+  binding_route(ROUTE, codes = c(PO = "extravascular", B = "bolus", IVI = "infusion")) |>
+  binding_dose_tag(FORM, levels = c(TAB = "tablet", SOL = "solution"), missing = "forbidden") |>
+  binding_endpoint(DVID, codes = c("1" = "PARENT", "2" = "METABOLITE")) |>
+  binding_observation_units(DVU, conversions = list(
+    "ng/mL" = binding_unit("ng/mL", "mg/L", factor = 0.001),
+    "ug/mL" = binding_unit("ug/mL", "mg/L", factor = 1)))
+```
+
+```{r}
+binding_preview(mixed_profile, mixed)[c("time", "order", "state", "endpoint", "value", "lloq",
+  "route", "amount", "duration", "tags")]
+```
+
+- The kind of row, the endpoint and the state of a result are separate. Every observation row needs an endpoint code, including rows that are missing,
+  censored or excluded.
+- The route says how a dose is given. The model determines which compartment the dose enters.
+- MANTRA derives the duration of the infusion from its amount and rate. If the file gives all three and they disagree, the row is refused.
+
+## Results in several columns
+
+In some files, each endpoint has a column of its own. The results are then moved into one column before binding, and the doses are kept apart, so that no
+dose is repeated.
+
+```{r, eval = requireNamespace("tidyr", quietly = TRUE)}
+wide <- data.frame(ID = "001", TIME = c(0, 2), EVID = c(1, 0), AMT = c(100, NA),
+  DV_1 = c(NA, 1.2), DV_2 = c(NA, 0.3))
+
+results <- tidyr::pivot_longer(wide[wide$EVID == 0, ], c("DV_1", "DV_2"),
+  names_to = "DVID", names_prefix = "DV_", values_to = "DV")
+doses <- wide[wide$EVID == 1, c("ID", "TIME", "EVID", "AMT")]
+doses[c("DVID", "DV")] <- NA
+long <- rbind(doses, as.data.frame(results)[names(doses)])
+long$MDV <- ifelse(long$EVID == 0, 0, 1)
+long$SEQ <- ifelse(long$EVID == 0, as.integer(long$DVID), 0)
+long
 ```
 
 ## Checking the event document

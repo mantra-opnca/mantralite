@@ -31,7 +31,9 @@ row for each finding, with the columns \code{severity}, \code{code}, \code{line}
 \code{end_column}, \code{fragment}, \code{fragment_line}, \code{message}, \code{related} and \code{suggestion}.
 
 \code{mantra_dsl_builds()} returns a data frame with the columns \code{build}, \code{default}, \code{model},
-\code{accessories} and \code{inputs} (lists), \code{settings} and \code{broken}.
+\code{accessories} and \code{inputs} (lists), \code{settings} and \code{broken}. A build is \code{broken} if the document
+does not say it completely, for example if it names a section that is not there. Only a check
+finds a section with a wrong name in it.
 }
 \description{
 \code{mantra_dsl_check()} has MANTRA read a whole document and returns every finding with its line.

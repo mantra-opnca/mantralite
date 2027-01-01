@@ -1,0 +1,128 @@
+---
+title: "Importing an ADPPK table"
+description: "Writing an import request for a table in the CDISC ADPPK layout, and binding the table with it."
+---
+
+```{r, echo = FALSE, results = "asis"}
+source("_common.R")
+```
+
+An ADPPK table has standard column names, and a study decides how several of them are used: which flag marks a result below the limit, whether an amount
+on a sample row is an annotation, which document states the units. An import request records these decisions. MANTRA reads the table with the request and
+writes the events, a normalized table and an ordinary binding profile for that table.
+
+The example is a synthetic table that pools two studies.
+
+```{r, eval = TRUE}
+pool <- system.file("extdata", "adppk", "pooled.adppk.csv", package = "mantralite")
+table <- read.csv(pool, colClasses = "character")
+dim(table)
+table[1:3, c("STUDYID", "USUBJID", "EVID", "AFRLT", "AMT", "ROUTE", "DVID", "DV", "AVALU", "BLQFL")]
+```
+
+## Writing a request
+
+`mantra_adppk()` starts a request, and each `adppk_*()` function declares one part. Covariates, series and dose tags are declared with the functions used
+for a [binding profile](data.html).
+
+```{r, eval = TRUE}
+yes_no <- binding_flag("Y", "N")
+yes_no_blank <- binding_flag("Y", "N", blank = "false")
+
+request <- mantra_adppk(pool, request_id = "pool", dataset = "ADPPKPOOL",
+    metadata = c("pool-spec" = "Synthetic pooled dataset specification, version 1"),
+    missing_tokens = c("", ".")) |>
+  adppk_identity(study = STUDYID, subject = USUBJID, record_sequence = RECSEQ) |>
+  adppk_time(AFRLT, origin = "first_exposure") |>
+  adppk_events(EVID, codes = c("0" = "observation", "1" = "dose"),
+    sequence = c("observation", "dose", "infusion")) |>
+  adppk_analytes(DVID, endpoints = c(PARENT = "PARENT", METABOLITE = "METABOLITE"),
+    sequence = c("PARENT", "METABOLITE")) |>
+  adppk_results(DV, missing_flag = MDV, missing = binding_flag("1", "0"),
+    dose_row_placeholders = "0") |>
+  adppk_limit("below", flags = list(BLQFL = yes_no_blank), limit = ALLOQ,
+    missing_flag = "accept", placeholder = "0") |>
+  adppk_limit("above", flags = list(ALQFL = yes_no_blank), limit = AULOQ,
+    missing_flag = "accept") |>
+  adppk_exclusion(EXCLF, codes = yes_no, reason = EXCLFCOM) |>
+  adppk_doses(AMT, on_observation_rows = "annotation", rate = RATE, duration = DOSEDUR,
+    read = "duration", count = ADDL, interval = II) |>
+  adppk_route(ROUTE, codes = c(INTRAVENOUS = "intravenous", ORAL = "extravascular")) |>
+  adppk_units(time = "h", amount_unit = "mg", rate_unit = "mg/h", reference = "pool-spec") |>
+  adppk_unit_column("time", RLTU, codes = "HOURS") |>
+  binding_observation_units(AVALU, conversions = list(
+    "ng/mL" = binding_unit("ng/mL", "mg/L", factor = 0.001),
+    "ug/mL" = binding_unit("ug/mL", "mg/L", factor = 1))) |>
+  binding_covariate(WTBL, unit = "kg", missing = "forbidden") |>
+  binding_covariate(STUDYID, id = "STUDY", levels = c("DEMO-201", "DEMO-202"),
+    missing = "forbidden") |>
+  binding_series(OCC, levels = c("1", "2", "3"), missing = "forbidden") |>
+  binding_dose_tag(FORM, levels = c(SOLUTION = "solution", TABLET = "tablet",
+    CAPSULE = "capsule"), missing = "forbidden") |>
+  adppk_retain(DVIDN, DOSEA, ROUTEN, FORMN) |>
+  adppk_imputed(WTBLI, applies_to = WTBL, codes = yes_no)
+request
+```
+
+- A participant is named by study and subject here, because two studies can use one number.
+- With `missing_flag = "accept"`, a result that is flagged as below the limit is a censored observation although the missing flag is raised too. ADPPK tables
+  often raise both. With `"refuse"`, such a row is an error.
+- The route `"intravenous"` is a bolus, or an infusion where the dose has a rate or a duration.
+
+A request made for another table is a starting point too: give its path as `template`.
+
+```{r, eval = TRUE}
+template <- system.file("extdata", "adppk", "pooled.request.json", package = "mantralite")
+revised <- mantra_adppk(pool, template = template) |>
+  adppk_analytes(DVID, endpoints = c(PARENT = "parent", METABOLITE = "metabolite"), replace = TRUE)
+```
+
+## Checking and importing
+
+```{r}
+binding_check(request, pool)
+records <- binding_preview(request, pool)
+table(records$state, records$endpoint, useNA = "ifany")
+```
+
+```{r}
+binding_write(request, "request.json", data = pool)
+imported <- mantra_bind_data(pool, adppk_request = "request.json", output = "pool.events.json",
+  report_output = "pool.report.json", provenance_output = "pool.import.json",
+  normalized_output = "normalized.csv", resolved_binding_output = "resolved.binding.json")
+```
+
+The import report has three separate results. MANTRA does not assess whether a table conforms to ADaM.
+
+```{r}
+import <- mantra_read_result("pool.import.json")
+unlist(import$assessment)
+unlist(import$reconciliation$rows_by_state)
+```
+
+The resolved profile describes the columns of the normalized table. Binding the two gives the same events.
+
+```{r}
+again <- mantra_bind_data("normalized.csv", binding = "resolved.binding.json", output = "again.json")
+unname(tools::md5sum("again.json") == tools::md5sum("pool.events.json"))
+```
+
+Use the request, not the resolved profile, for the next cut of the ADPPK table. In a [project](projects.html), register the events with the normalized table and the resolved profile, and keep the
+original table, the request and the import report beside them.
+
+```{r, eval = FALSE}
+mantra_project_add_data("pool.events.json", "study", source = "normalized.csv",
+  binding = "resolved.binding.json", report = "pool.report.json", name = "pool")
+```
+
+## A refused import
+
+A code without a meaning stops the import, and the message names the row, the column and the rule.
+
+```{r}
+wrong <- adppk_analytes(request, DVID, endpoints = c(PARENT = "PARENT"), replace = TRUE)
+tryCatch(
+  binding_preview(wrong, pool),
+  mantra_binding_refused = function(error) cat(head(strsplit(conditionMessage(error), "\n")[[1]], 3), sep = "\n")
+)
+```

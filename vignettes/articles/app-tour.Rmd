@@ -135,18 +135,35 @@ The project already includes the study data under the name `trial`. To add anoth
 
 ```{r}
 shot("data-form", "The form for adding a CSV file.", c(
+  "**CSV binding** for any CSV file, or **ADPPK import** for a table in that layout.",
   "**CSV file**, from the project directory or from elsewhere on the computer.",
+  "**Start from a profile** that was made for another file.",
   "**First rows** of the file.",
-  "**Binding profile**, which can be completed as a form or as JSON."))
+  "**The parts of the profile**. Each part is applied before the next is changed."))
 ```
 
-1. Choose the file and check the first rows.
-2. In the binding profile, enter the column names for the participant (`ID`), the time (`TIME`), the event type (`EVID`), the dose amount (`AMT`) and the concentration (`DV`).
-3. Enter the units of time, amount and concentration.
-4. Select the button at the end of the form to add the data.
+1. Choose the file and check the first rows. Open **Columns** in the line below them to see the values of each column, and whether it is used.
+2. Under **Columns** of the profile, enter the column of each role: the participant (`ID`), the time (`TIME`), the kind of row (`EVID`), the dose amount (`AMT`) and the concentration (`DV`). Columns whose name is the name of a role are filled in.
+3. Under **Kinds of row** and **Flags**, say what each code means. The number of rows with each code is shown beside it.
+4. Enter the **Units** of time, amount, concentration and rate, and add a covariate under **Baseline covariates**, or under **Covariates that change** if its value changes within a participant.
+5. The list below the parts names what is still to be declared. When it is empty, select **Preview records**.
 
-If a row cannot be interpreted, the file is rejected and the message gives the row and the reason. [Preparing the data](data.html)
-describes the binding profile.
+```{r}
+shot("data-records", "The records of the study, before they are added to the project.", c(
+  "**A part** that is not declared. Most parts are optional.",
+  "**Preview records** binds the file and adds nothing to the project.",
+  "**Download** saves the profile as `binding.json`, or an ADPPK request as `request.json`.",
+  "**Copy R** copies the code that writes the same profile and binds the file with it.",
+  "**The records**, with converted values and limits."))
+```
+
+6. Select **Bind and add** to add the data to the project. The file, the profile and the binding report are stored with it.
+
+**The whole document**, above the buttons, opens the profile as a form of every field or as JSON. A change there shows in the parts, and the reverse. A part
+that says more than its form can show is changed only there.
+
+If a row cannot be interpreted, the file is rejected, the message gives the row and the reason, and the project is not changed. [Preparing the data](data.html)
+describes the same steps in R, and [Importing an ADPPK table](adppk.html) the ADPPK request.
 
 ## 5. Running a fit {#run-a-fit}
 

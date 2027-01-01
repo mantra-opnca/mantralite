@@ -293,6 +293,7 @@ app_port_open <- function(host, port) {
 }
 
 # Base R cannot ask the system for a free port, so candidates of the dynamic range are tried.
+# `serverSocket()` listens on every address, which a program on 127.0.0.1 alone does not prevent.
 app_free_port <- function(tries = 30L) {
   for (attempt in seq_len(tries)) {
     port <- sample(49152:65535, 1L)
@@ -300,7 +301,7 @@ app_free_port <- function(tries = 30L) {
       close(serverSocket(port))
       TRUE
     }, error = function(error) FALSE)
-    if (free) return(port)
+    if (free && !app_port_open("127.0.0.1", port)) return(port)
   }
   stop("mantra_app() found no free port", call. = FALSE)
 }

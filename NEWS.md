@@ -6,6 +6,10 @@
   the data, and `binding_write()` writes the profile that `mantra_bind_data()` reads.
   `binding_dictionary()` and `binding_suggest()` describe a table and suggest mappings (#29).
 * `mantra_adppk()` and the `adppk_*()` functions write an ADPPK import request in the same way (#29).
+* **Add data** in the application has a form for each part of a binding profile or an ADPPK request, with
+  the codes of each column and their counts. It previews the records, downloads the profile and copies
+  the R code that makes it, before anything is added to the project (#29).
+* `mantra_app()` no longer chooses a port that another program is using on this computer.
 * New functions for models as text. `mantra_dsl()` makes the source of a `.mantra` document from
   strings, files and shared parts. `mantra_dsl_check()`, `mantra_dsl_build()` and `mantra_dsl_fit()`
   check, build and fit it, and `mantra_dsl_export()` and `mantra_dsl_restore()` go back from a model

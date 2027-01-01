@@ -222,11 +222,11 @@ binding_write <- function(binding, path, data, overwrite = FALSE) {
 
 # Runs the binding into `scratch` and returns the paths of what it wrote. A refused binding is an
 # error that says what the reports say.
-binding_run <- function(binding, data, scratch) {
+binding_run <- function(binding, data, scratch, text = binding_text(binding)) {
   adppk <- identical(binding$kind, "adppk-import")
   paths <- list(source = binding_file(data, scratch), profile = file.path(scratch, "profile.json"),
     events = file.path(scratch, "events.json"), report = file.path(scratch, "binding-report.json"))
-  writeLines(binding_text(binding), paths$profile, useBytes = TRUE)
+  writeLines(text, paths$profile, useBytes = TRUE)
   arguments <- list(paths$source, output = paths$events, report_output = paths$report, progress = FALSE)
   if (adppk) {
     paths[c("import", "normalized", "resolved")] <- file.path(scratch,
@@ -246,7 +246,7 @@ binding_run <- function(binding, data, scratch) {
     if (!length(said) && !is.null(failure)) said <- conditionMessage(failure)
     stop(structure(class = c("mantra_binding_refused", "mantra_binding_error", "error", "condition"), list(
       message = paste(c("MANTRA could not bind this data.", said), collapse = "\n"), call = NULL,
-      report = report)))
+      report = report, said = said)))
   }
   c(paths, list(said = report))
 }
@@ -345,27 +345,36 @@ binding_code <- function(binding, data = "data.csv") {
   if (is.null(binding$header)) binding_stop("give the data to `mantra_binding()`: the code selects the columns by name")
   lost <- setdiff(binding_used(binding), binding$header)
   if (length(lost)) binding_stop("the data have no column named %s", quoted(lost))
-  steps <- if (identical(binding$kind, "adppk-import")) adppk_calls(binding$profile) else profile_calls(binding$profile)
+  said <- binding_steps(binding)
+  steps <- c(list(said$first), said$steps, said$extra)
   first <- steps[[1]]
-  made <- replay(first, steps[-1], binding$header)
-  # What the functions do not say as the profile has it is written as it stands.
-  for (field in union(names(binding$profile), names(made$profile))) {
-    want <- binding$profile[[field]]
-    if (identical(field, "schema_version") || same_part(want, made$profile[[field]])) next
-    steps <- c(steps, list(if (is.null(want)) {
-      rlang::call2("binding_clear", paste0("/", field))
-    } else if (is.null(made$profile[[field]])) {
-      rlang::call2("binding_field", paste0("/", field), value_call(want))
-    } else {
-      rlang::call2("binding_field", paste0("/", field), value_call(want), replace = TRUE)
-    }))
-  }
   again <- replay(first, steps[-1], binding$header)
   if (!same_part(again$profile, binding$profile)) {
     binding_stop("this profile cannot be written as R code; use `mantra_binding(profile = )` with its file")
   }
   first <- as.call(append(as.list(first), list(data), after = 1L))
   paste(c(r_text(first), vapply(steps[-1], r_text, "", indent = "  ")), collapse = " |>\n  ")
+}
+
+# The calls that make a profile: the one that starts it, one for each part, and, in `extra` by
+# field, those for what the functions do not say as the profile has it, written as it stands.
+binding_steps <- function(binding) {
+  steps <- if (identical(binding$kind, "adppk-import")) adppk_calls(binding$profile) else profile_calls(binding$profile)
+  first <- steps[[1]]
+  made <- replay(first, steps[-1], binding$header)
+  extra <- list()
+  for (field in union(names(binding$profile), names(made$profile))) {
+    want <- binding$profile[[field]]
+    if (identical(field, "schema_version") || same_part(want, made$profile[[field]])) next
+    extra[[field]] <- if (is.null(want)) {
+      rlang::call2("binding_clear", paste0("/", field))
+    } else if (is.null(made$profile[[field]])) {
+      rlang::call2("binding_field", paste0("/", field), value_call(want))
+    } else {
+      rlang::call2("binding_field", paste0("/", field), value_call(want), replace = TRUE)
+    }
+  }
+  list(first = first, steps = steps[-1], extra = extra)
 }
 
 # Runs the calls, in this package and on a header alone.

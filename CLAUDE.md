@@ -27,6 +27,8 @@ run against the installed `mantra` executable through processx. Specified in man
   `VERSION` publishes, and a published release is never changed.
 - Reader-facing prose follows `~/mantra-book/docs/editorial/writing.md`: descriptive headings, no
   slogans.
+- Add data: a part of the guided form is a call of `R/binding*.R` (`app_bind_parts()` in `R/app-binding.R`). A
+  new argument there is one more entry in that table. `just browser-test` drives the page and replays its R.
 - App screenshots are scenarios in `tests/e2e/shots.js`. The pre-commit hook retakes them when the app
   changes; look at them, and keep the callout texts in `vignettes/articles/app-tour.Rmd` true.
 - An export or S3 method mantra-r does not have goes on the list in `tools/check-parity.R`.

@@ -215,53 +215,6 @@
         return { message: "Submitted as " + done.receipt.attempt_id + ". It is listed under this model while it runs.", code: done.code };
       });
   }
-  // Data for the project: a CSV of the workspace, or one from this computer, bound to MANTRA's
-  // events by a binding profile and registered with the file, the profile and the report.
-  async function addData(project, view) {
-    const source = el("select", {});
-    const file = el("input", { type: "file", accept: ".csv,text/csv" });
-    const preview = el("div", { class: "table-wrap df-preview" });
-    const name = nameField("study");
-    name.required = true;
-    const binding = m.requestBox({ title: "Binding profile", text: "", lazy: true, source: () => source.value });
-    const fill = (sources) => m.set(source, sources.length ? null : el("option", { value: "", text: "no CSV file in the workspace" }),
-      sources.map((entry) => el("option", { value: entry.id, text: entry.name + " · " + m.bytes(entry.size) + (entry.kind === "sent" ? " · from this computer" : "") })));
-    const load = async () => {
-      if (!source.value) { m.set(preview, el("p", { class: "empty", text: "Choose a CSV file, or send one from this computer." })); return; }
-      m.set(preview, el("div", { class: "skel" }));
-      try {
-        const start = await api("data/start", { source: source.value });
-        m.set(preview, el("table", {}, el("thead", {}, el("tr", {}, start.preview.columns.map((column) => el("th", { scope: "col", class: "mono", text: column })))),
-          el("tbody", {}, start.preview.rows.map((row) => el("tr", {}, row.map((cell) => el("td", { class: "mono", text: cell })))))));
-        if (!name.value) name.value = start.name;
-        binding.load(start.binding);
-        binding.open();
-      } catch (error) { fail(preview, error); }
-    };
-    source.onchange = load;
-    file.onchange = async () => {
-      const chosen = file.files[0];
-      if (!chosen) return;
-      try {
-        const sent = await api("data", { name: chosen.name, text: await chosen.text() });
-        fill((await api("data")).sources);
-        source.value = sent.id; name.value = "";
-        load();
-      } catch (error) { fail(preview, error); }
-    };
-    m.form("Add data to " + project.name, "MANTRA binds each row of a CSV to a dose, an observation, a covariate value or a reset, as a binding profile says, and the project keeps the events with the file, the profile and the binding report they came from.",
-      el("div", { class: "df-request" }, el("div", { class: "df-grid" }, m.field("CSV file", source, "The CSV files under the workspace."), m.field("Or from this computer", file, "Read by the browser and kept for this session."),
-        m.field("Name of the data", name, "Runs name the data by this.")),
-        el("h3", { class: "eyebrow", text: "First rows" }), preview, binding.node,
-        el("p", { class: "hint", text: "The profile is checked against the file as it is filled in: MANTRA binds it in memory and writes nothing." })),
-      "Bind and add", async () => {
-        const done = await api(`p/${project.id}/bind`, { source: source.value, binding: binding.text(), name: name.value });
-        view.onChanged();
-        const states = Object.entries(done.states || {}).map(([state, count]) => `${count} ${state.replace(/_/g, " ")}`).join(", ");
-        return { message: `Added ${done.name}: ${done.subjects} subjects, ${done.source_rows} rows bound to ${done.records} records (${states}).`, code: done.code };
-      });
-    try { fill((await api("data")).sources); load(); } catch (error) { fail(preview, error); }
-  }
   function keepEstimates(project, model, view) {
     const fits = fitsOf(model);
     const from = el("select", {}, fits.map((run) => el("option", { value: run.attempt_id, text: runLabel(project, run.attempt_id) + (run.converged === false ? " · not converged" : "") })));
@@ -373,7 +326,7 @@
         fitted ? act("Keep a fit's estimates", "Makes this model again with the estimates as its values, listed under the fit: where a next fit or a change can start.", () => keepEstimates(project, model, view)) : null,
         fitted && projectFits(project).length > 1 ? act("Compare runs", "Checks that fits can be compared, then ranks them. A decision is recorded on a comparison.", () => newComparison(project, model, view), true) : null,
         model.imported && project.models.length > 1 ? act("Set parent", "Says which model this imported one was made from, so it takes its place in the tree.", () => setParent(project, model, view)) : null,
-        act("Add data", "A CSV, for this project's runs to use.", () => addData(project, view), true),
+        act("Add data", "A CSV, for this project's runs to use.", () => m.addData(project, view), true),
         act("Virtual population", "Subjects, doses, samples and covariates drawn from what you declare, to simulate on without data.", () => newPopulation(project, model, view), true)),
       jobs.length ? el("div", { class: "jobs", role: "status" }, jobs.map((job) => el("div", { class: "job" },
         el("span", { class: "dot fit", "aria-hidden": "true" }), el("b", { text: job.id }),

@@ -1,0 +1,169 @@
+---
+title: "Models as text"
+description: "A report that writes a model as text, checks it, and fits two builds of it."
+---
+
+```{r, echo = FALSE, results = "asis"}
+source("_common.R")
+```
+
+MANTRA reads a model from a `.mantra` document: plain text with the parameters, the equations, the data and the settings of an analysis. mantralite
+writes, checks and fits such a document from R, and this page is itself a report made in this way. The language is described by
+`mantra_dsl_reference()`.
+
+## A model in a chunk
+
+`mantra_dsl_engine()` adds the chunk engine `mantra`, for R Markdown and Quarto. A chunk is shown as it is written, and its text is available to the R chunks after it
+under the chunk's label. Without the executable, the text is shown and not checked.
+
+```{r, eval = TRUE}
+mantra_dsl_engine()
+```
+
+```{r, echo = FALSE, results = "asis", eval = TRUE}
+cat("````md\n```{mantra, label=\"disposition\"}\nModel oral-one-compartment\n...\n```\n````\n")
+```
+
+```{mantra, label="disposition", eval=TRUE}
+Model oral-one-compartment
+
+# Typical values for a 70 kg adult.
+Structural parameters
+    CL = 4.2 [L/h] positive
+    V  = 19  [L]   positive
+    Ka = 1.1 [1/h] positive
+
+Residual parameters
+    SIGMA_ADD  = 0.04  [mg/L] nonnegative
+    SIGMA_PROP = 0.045 [1]    nonnegative
+
+Subject variability IIV
+    Structure = blocks (ETA_CL), (ETA_V), (ETA_KA)
+    variance ETA_CL = 0.055
+    variance ETA_V  = 0.028
+    variance ETA_KA = 0.075
+
+Individual parameters
+    CL_i = CL * exp(ETA_CL) [L/h]
+    V_i  = V * exp(ETA_V) [L]
+    Ka_i = Ka * exp(ETA_KA) [1/h]
+
+Component PK
+    Type = one compartment linear
+    Clearance = CL_i
+    Volume = V_i
+    Absorption rate = Ka_i
+    Administration = extravascular first order
+
+Observe DV from PK
+    Prediction = central concentration
+    Likelihood = combined normal
+    sigma_add = SIGMA_ADD
+    sigma_prop = SIGMA_PROP
+```
+
+A document can also come from a file or from a string.
+
+```{r, eval = FALSE}
+mantra_dsl(file = "oral.mantra")
+mantra_dsl("Model oral-one-compartment", "...")
+```
+
+## Parts written from R
+
+Values that are already in R are written as sections of the document, so that they are not typed again. `dsl_parameters()` takes a data frame, `dsl_variability()` a covariance matrix
+and `dsl_individual()` R expressions.
+
+```{r, eval = TRUE}
+dsl_parameters(data.frame(name = c("CL", "V"), value = c(4.2, 50), unit = c("L/h", "L"), domain = "positive"))
+
+omega <- matrix(c(0.09, 0.02, 0.02, 0.04), 2,
+  dimnames = list(NULL, c("ETA_CL", "ETA_V")))
+dsl_variability(omega)
+
+dsl_individual(CL_i = CL * (WT / 70)^0.75 * exp(ETA_CL), units = c(CL_i = "L/h"))
+```
+
+`dsl_individual()` accepts arithmetic and the functions of the language, and refuses other R code.
+
+## Two builds of one model
+
+A document can have several builds: the same model with other values held, other priors or other settings. The second part below adds two builds. In the first, `Ka` is
+held at its initial value. `mantra_dsl()` joins the parts in order.
+
+```{r, eval = TRUE}
+builds <- "
+Held parameters fixed_ka
+    Parameter = Ka
+
+Fit settings quick
+    Max iterations = 20
+    Uncertainty = none
+
+Build fixed
+    Held parameters = fixed_ka
+
+Build free
+"
+```
+
+```{r}
+study <- mantra_dsl(disposition, builds = builds)
+mantra_dsl_check(study)
+mantra_dsl_builds(study)[c("build", "accessories")]
+```
+
+## A failed check and its repair
+
+A finding names the part of the document and the line within it.
+
+```{r}
+wrong <- mantra_dsl(disposition, builds = sub("Parameter = Ka", "Parameter = KA", builds))
+mantra_dsl_check(wrong)
+```
+
+The model itself compiles, so the other build can still be used. With the name corrected, both can.
+
+## Fitting
+
+`mantra_dsl_fit()` returns the same result as `mantra_fit()`, so [tables](tables.html), figures and the application read it in the same way.
+
+```{r, warning = FALSE}
+events <- system.file("extdata", "simple.events.json", package = "mantralite")
+fixed <- mantra_dsl_fit(study, events, build = "fixed", settings = "quick")
+free <- mantra_dsl_fit(study, events, build = "free", settings = "quick")
+
+estimates <- function(fit) {
+  table <- mantra_parameters(fit)
+  setNames(table$estimate, table$parameter)[c("CL", "V", "Ka")]
+}
+rbind(fixed = estimates(fixed), free = estimates(free))
+```
+
+These fits stop after 20 iterations and are examples. Settings given in the call, such as `max_iterations = 200`, take the place of the document's.
+
+## The document of a run
+
+With `keep_source = TRUE`, the bundle of a run includes the document. The text has to be in a file first. `mantra_dsl_restore()` returns it, with its comments.
+
+```{r, warning = FALSE, message = FALSE}
+saved <- mantra_dsl_write(study, "oral.mantra")
+run <- mantra_dsl_fit(saved, events, build = "fixed", settings = "quick",
+  bundle = "fixed-run", keep_source = TRUE)
+identical(as.character(mantra_dsl_restore("fixed-run")), as.character(saved))
+```
+
+`mantra_dsl_export()` writes a document for a model that was made in another way. Such a document describes the same model, without comments.
+
+```{r}
+exported <- mantra_dsl_export("base.model.json")
+cat(head(strsplit(as.character(exported), "\n")[[1]], 12), sep = "\n")
+```
+
+## Modules of a project
+
+A document can use extensions that are written as Lua modules in a directory. They are code, so they run only with `trust_project = TRUE`. `mantra_dsl_extensions()` lists those that come with MANTRA.
+
+```{r}
+head(mantra_dsl_extensions()[c("id", "version")])
+```

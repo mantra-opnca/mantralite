@@ -119,6 +119,7 @@ read_profile <- function(profile) {
 # The cells as MANTRA reads them: text, with a blank for a missing value. A data frame is taken
 # through the CSV it is bound as, so a factor shows its labels and a labelled vector its values.
 binding_cells <- function(data, rows = -1L) {
+  if (inherits(data, "mantra_cells")) return(data)
   if (is.data.frame(data)) {
     path <- tempfile(fileext = ".csv")
     on.exit(unlink(path), add = TRUE)

@@ -96,8 +96,13 @@ site-check:
 screenshots *names:
     Rscript tools/screenshots.R {{names}}
 
+# Add data in a browser, and the R it copies run in a session of its own. Under a minute; needs what
+# the screenshots need.
+browser-test:
+    Rscript tools/browser-test.R
+
 # Are the committed screenshots those of this source? Seconds; takes none.
 screenshots-check:
     Rscript tools/screenshots.R --check
 
-gate: parity-static site-check screenshots-check test answers-check parity-live check size
+gate: parity-static site-check screenshots-check test browser-test answers-check parity-live check size

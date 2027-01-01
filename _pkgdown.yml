@@ -51,8 +51,12 @@ navbar:
         - text: Analysis
         - text: Preparing the data
           href: articles/data.html
+        - text: Importing an ADPPK table
+          href: articles/adppk.html
         - text: Writing and changing a model
           href: articles/models.html
+        - text: Models as text
+          href: articles/text-models.html
         - text: Fitting and assessing a model
           href: articles/fitting.html
         - text: Diagnostic figures
@@ -87,7 +91,9 @@ articles:
     desc: The analysis of one synthetic oral study, from the CSV file to a simulation of repeated dosing.
     contents:
       - articles/data
+      - articles/adppk
       - articles/models
+      - articles/text-models
       - articles/fitting
       - articles/figures
       - tables
