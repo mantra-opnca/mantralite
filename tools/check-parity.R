@@ -33,7 +33,12 @@ lite_exports <- c(
   "binding_flags", "binding_observation_units", "binding_order", "binding_preview",
   "binding_repeats", "binding_route", "binding_series", "binding_steady_state",
   "binding_suggest", "binding_unit", "binding_units", "binding_write", "mantra_adppk",
-  "mantra_binding"
+  "mantra_binding",
+  # Model text, which mantra-r is built without (R/dsl*.R).
+  "dsl_individual", "dsl_parameters", "dsl_variability", "mantra_dsl", "mantra_dsl_build",
+  "mantra_dsl_builds", "mantra_dsl_check", "mantra_dsl_engine", "mantra_dsl_expand",
+  "mantra_dsl_export", "mantra_dsl_extensions", "mantra_dsl_fit", "mantra_dsl_lock",
+  "mantra_dsl_reference", "mantra_dsl_restore", "mantra_dsl_write"
 )
 lite_methods <- c(
   "print,mantra_cli_info", "print,mantra_download_result",
@@ -42,7 +47,10 @@ lite_methods <- c(
   "mantra_table,default", "mantra_table,mantra_result", "mantra_table,mantra_parameters",
   "mantra_table,data.frame",
   "as.character,mantra_binding", "as.list,mantra_binding", "print,mantra_binding",
-  "print,mantra_binding_check", "print,mantra_binding_unit"
+  "print,mantra_binding_check", "print,mantra_binding_unit",
+  "as.character,mantra_dsl", "as.data.frame,mantra_dsl_check", "format,mantra_dsl",
+  "knitr::knit_print,mantra_dsl", "print,mantra_dsl", "print,mantra_dsl_build",
+  "print,mantra_dsl_check", "utils::edit,mantra_dsl"
 )
 # Where the same call may answer differently, because the native package is MANTRA's library
 # compiled into R and mantralite runs whichever executable is installed. The arguments are still

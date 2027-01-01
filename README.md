@@ -75,7 +75,7 @@ show the code without its output. `just site` builds the website in `docs/`, wit
 - MANTRA does not claim NONMEM or FOCEI compatibility.
 - The package is tested on macOS. GitHub Actions checks it on Linux and Windows without the
   executable, and no run with the executable has been made on either.
-- `mantra ui` and `mantra dsl` have no R function, as in the native package.
+- `mantra ui` has no R function, as in the native package.
 
 ## Related repositories
 
@@ -109,6 +109,8 @@ What mantralite adds:
 - `mantra_download()`, `mantra_cli_info()` and `mantra_cli_available()`, for the executable;
 - `mantra_binding()`, `mantra_adppk()` and the `binding_*()` and `adppk_*()` functions, which write a
   data-binding profile or an ADPPK request from the columns of your data;
+- `mantra_dsl()` and the `mantra_dsl_*()` and `dsl_*()` functions, which write, check, build and fit
+  models as text (`.mantra` documents), also in R Markdown and Quarto;
 - `mantra_parameters()` and `mantra_table()`, and `mantra_app()`.
 
 ## The executable

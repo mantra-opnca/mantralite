@@ -6,6 +6,12 @@
   the data, and `binding_write()` writes the profile that `mantra_bind_data()` reads.
   `binding_dictionary()` and `binding_suggest()` describe a table and suggest mappings (#29).
 * `mantra_adppk()` and the `adppk_*()` functions write an ADPPK import request in the same way (#29).
+* New functions for models as text. `mantra_dsl()` makes the source of a `.mantra` document from
+  strings, files and shared parts. `mantra_dsl_check()`, `mantra_dsl_build()` and `mantra_dsl_fit()`
+  check, build and fit it, and `mantra_dsl_export()` and `mantra_dsl_restore()` go back from a model
+  or a run to text. `mantra_dsl_engine()` adds a `mantra` chunk to R Markdown and Quarto (#30).
+* `dsl_parameters()`, `dsl_variability()` and `dsl_individual()` write parts of a model from a data
+  frame, a covariance matrix and R expressions (#30).
 * Updated to the commands of MANTRA 0.1.0. New function: `mantra_project_add_build()`.
   `mantra_simulate()` has the argument `experiment`, and `mantra_project_record_attempt()` has
   `revision`.
