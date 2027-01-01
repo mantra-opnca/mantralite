@@ -30,6 +30,9 @@ run against the installed `mantra` executable through processx. Specified in man
   slogans.
 - Add data: a part of the guided form is a call of `R/binding*.R` (`app_bind_parts()` in `R/app-binding.R`). A
   new argument there is one more entry in that table. `just browser-test` drives the page and replays its R.
+- The figure editor (`inst/www/figure.js`, `R/app-figure-editor.R`): the page holds a start and a list of edits `{do, values}`, and
+  the server runs them with the `figure_*()` functions. A new edit, or a new argument of one, is an entry of `app_fig_actions()`.
+  An edited figure is saved in `.mantralite/figures/` and never in a project. `tests/e2e/figure.js`, in `just browser-test`, drives it.
 - A plot of the result page (`inst/www/result.js`) is a function that reads the page's colours each time it is drawn:
   they change with the computer's light or dark setting. `tests/e2e/result.js`, in `just browser-test`, checks it.
 - The intended-use statement ("MANTRA is a research tool and has not been validated for clinical, diagnostic, or

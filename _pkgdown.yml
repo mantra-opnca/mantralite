@@ -61,6 +61,8 @@ navbar:
           href: articles/fitting.html
         - text: Diagnostic figures
           href: articles/figures.html
+        - text: Figures of your own
+          href: articles/custom-figures.html
         - text: Parameter tables
           href: articles/tables.html
         - text: Simulation and exposure
@@ -96,6 +98,7 @@ articles:
       - articles/text-models
       - articles/fitting
       - articles/figures
+      - articles/custom-figures
       - tables
       - articles/simulation
   - title: Records and results

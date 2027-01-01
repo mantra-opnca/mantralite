@@ -15,6 +15,9 @@
   and `figure_remove()` change them. `figure_check()` explains problems by layer and table,
   `figure_spec()` gives the specification that MANTRA draws, `figure_code()` writes the R code, and
   `figure_reapply()` repeats the edits on the figure of another fit (#32).
+* The **Figures** tab of the application has a figure editor. **Edit a copy** changes the layers of a project's
+  figure, and **New figure** draws a CSV file. It shows MANTRA's drawing after each change, copies the R code,
+  downloads the specification, SVG and PNG, and saves the figure in the workspace. The project is not changed (#32).
 * The **Figures** tab of the application lists figures in the order of their plotset, not by their ids.
 * `mantra_app()` no longer chooses a port that another program is using on this computer.
 * The plots in the application's view of one result change colours when the computer switches between light
