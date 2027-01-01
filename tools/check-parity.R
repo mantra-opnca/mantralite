@@ -22,14 +22,27 @@ lite_exports <- c(
   "mantra_cli_available", "mantra_cli_info",
   "mantra_parameters", "mantra_table",
   "mantra_app", "MantraAppSession",
-  "mantra_download"
+  "mantra_download",
+  # Binding profiles and ADPPK requests written from R (R/binding*.R).
+  "adppk_analytes", "adppk_doses", "adppk_events", "adppk_exclusion", "adppk_identity",
+  "adppk_imputed", "adppk_inactive", "adppk_limit", "adppk_results", "adppk_retain",
+  "adppk_route", "adppk_time", "adppk_unit_column", "adppk_units", "binding_accept",
+  "binding_censoring", "binding_check", "binding_clear", "binding_code", "binding_codes",
+  "binding_columns", "binding_compartment", "binding_covariate", "binding_dictionary",
+  "binding_dose_tag", "binding_endpoint", "binding_events", "binding_field", "binding_flag",
+  "binding_flags", "binding_observation_units", "binding_order", "binding_preview",
+  "binding_repeats", "binding_route", "binding_series", "binding_steady_state",
+  "binding_suggest", "binding_unit", "binding_units", "binding_write", "mantra_adppk",
+  "mantra_binding"
 )
 lite_methods <- c(
   "print,mantra_cli_info", "print,mantra_download_result",
   "mantra_parameters,default", "mantra_parameters,mantra_result", "print,mantra_parameters",
   "[,mantra_parameters",
   "mantra_table,default", "mantra_table,mantra_result", "mantra_table,mantra_parameters",
-  "mantra_table,data.frame"
+  "mantra_table,data.frame",
+  "as.character,mantra_binding", "as.list,mantra_binding", "print,mantra_binding",
+  "print,mantra_binding_check", "print,mantra_binding_unit"
 )
 # Where the same call may answer differently, because the native package is MANTRA's library
 # compiled into R and mantralite runs whichever executable is installed. The arguments are still

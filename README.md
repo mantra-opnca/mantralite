@@ -26,9 +26,8 @@ build of the executable. Saved reports can be read and formatted without it. The
    ```
 
 2. Get the `mantra` executable. Once MANTRA publishes a release, `mantralite::mantra_download()`
-   downloads the one for your computer, checks the SHA-256 against the release's manifest and installs
-   it. It does not check the manifest's signature, because this version of mantralite has no MANTRA
-   public key.
+   downloads the one for your computer, checks the signature of the release's manifest and the SHA-256
+   of the file, and installs it. It needs the package 'openssl'.
 3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
 
    ```r
@@ -105,8 +104,12 @@ its namespace (`mantralite::mantra_fit()`).
   `mantra_error` conditions.
 - **Status**: `mantra_progress()` and `options(mantra.progress = )`, drawn with cli.
 
-What mantralite adds: `mantra_download()`, `mantra_cli_info()` and `mantra_cli_available()`,
-`mantra_parameters()` and `mantra_table()`, and `mantra_app()`.
+What mantralite adds:
+
+- `mantra_download()`, `mantra_cli_info()` and `mantra_cli_available()`, for the executable;
+- `mantra_binding()`, `mantra_adppk()` and the `binding_*()` and `adppk_*()` functions, which write a
+  data-binding profile or an ADPPK request from the columns of your data;
+- `mantra_parameters()` and `mantra_table()`, and `mantra_app()`.
 
 ## The executable
 

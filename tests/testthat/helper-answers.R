@@ -131,8 +131,8 @@ content_key <- function(path, names) {
   if (is_text(bytes)) key_text(rawToChar(bytes), names) else unname(tools::md5sum(path))
 }
 
-# What a command is asked: its line, and what it was given to read.
-question <- function(args, names) {
+# What a command is asked: its line, and what it was given to read, on standard input too.
+question <- function(args, names, input = NULL) {
   given <- lapply(args, function(arg) {
     path <- sub("^[A-Za-z_]+=(?=/)", "", arg, perl = TRUE)
     if (!startsWith(path, "/") || !file.exists(path)) return(NULL)
@@ -140,7 +140,8 @@ question <- function(args, names) {
     files <- sort(list.files(path, recursive = TRUE, all.files = TRUE), method = "radix")
     text_md5(c(files, vapply(file.path(path, files), content_key, "", names = names)))
   })
-  list(args = key_text(args, names), given = vapply(given, function(md5) if (is.null(md5)) "" else md5, ""))
+  given <- vapply(given, function(md5) if (is.null(md5)) "" else md5, "")
+  list(args = key_text(args, names), given = c(given, if (!is.null(input)) text_md5(key_text(input, names))))
 }
 
 temporary_files <- function() {
@@ -185,13 +186,13 @@ recorder <- function(test, env) {
   withr::defer(save_answers(test, answers), envir = env)
   # A project's records name who made them.
   withr::local_envvar(USER = "user", LOGNAME = "user", USERNAME = "user", .local_envir = env)
-  function(args, version, call, progress = NULL) {
+  function(args, version, call, progress = NULL, input = NULL, directory = NULL, notes = FALSE) {
     parts <- call_names(args[-1], names)
-    asked <- question(args[-1], names)
+    asked <- question(args[-1], names, input)
     before <- temporary_files()
     lines <- character()
     keep <- if (is.function(progress)) function(line) { lines <<- c(lines, line); progress(line) }
-    result <- run(args, version, call, keep)
+    result <- run(args, version, call, keep, input, directory, notes)
     wait_for_jobs(args, run)
     after <- temporary_files()
     changed <- names(after)[is.na(match(names(after), names(before))) | after != before[names(after)]]
@@ -235,9 +236,9 @@ replayer <- function(test) {
   key <- function(asked) paste(c(line(asked), unlist(asked$given)), collapse = "\n")
   keys <- vapply(answers, function(answer) key(answer$asked), "")
   used <- integer()
-  function(args, version, call, progress = NULL) {
+  function(args, version, call, progress = NULL, input = NULL, directory = NULL, notes = FALSE) {
     parts <- call_names(args[-1], names)
-    asked <- question(args[-1], names)
+    asked <- question(args[-1], names, input)
     found <- which(keys == key(asked))
     if (!length(found)) {
       same <- line(asked) %in% vapply(answers, function(answer) line(answer$asked), "")

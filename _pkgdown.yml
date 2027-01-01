@@ -103,6 +103,12 @@ reference:
     desc: Functions that the native mantra package does not have.
   - subtitle: The executable
     contents: [mantra_cli_info, mantra_cli_available, mantra_download]
+  - subtitle: Describe a data file
+    desc: A data-binding profile for a CSV file or a data frame.
+    contents: [mantra_binding, starts_with("binding_")]
+  - subtitle: Describe an ADPPK table
+    desc: An import request for a table in the CDISC ADPPK layout.
+    contents: [mantra_adppk, starts_with("adppk_")]
   - subtitle: Tables
     contents: [mantra_parameters, mantra_table]
   - subtitle: The application

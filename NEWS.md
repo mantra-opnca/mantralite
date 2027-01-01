@@ -1,5 +1,15 @@
 # mantralite (development version)
 
+* New functions write a data-binding profile from the columns of a CSV file or a data frame.
+  `mantra_binding()` starts one, the `binding_*()` functions declare columns, codes, units,
+  covariates, doses and results, `binding_check()` and `binding_preview()` show what MANTRA makes of
+  the data, and `binding_write()` writes the profile that `mantra_bind_data()` reads.
+  `binding_dictionary()` and `binding_suggest()` describe a table and suggest mappings (#29).
+* `mantra_adppk()` and the `adppk_*()` functions write an ADPPK import request in the same way (#29).
+* Updated to the commands of MANTRA 0.1.0. New function: `mantra_project_add_build()`.
+  `mantra_simulate()` has the argument `experiment`, and `mantra_project_record_attempt()` has
+  `revision`.
+* `mantra_download()` checks the signature of a release's manifest with MANTRA's public key.
 * The help leads with what each function does, and says that commands run the installed executable.
 * `mantra_download()` downloads the MANTRA executable of a release, checks its SHA-256 against the
   release's manifest, and installs it where mantralite looks after the `PATH`. Nothing is downloaded

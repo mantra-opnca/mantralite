@@ -39,6 +39,7 @@ files <- c(
   "validation/tte_processes/fixtures/entrant.events.json",
   "validation/basic/fixtures/simple_initial.model.json",
   "validation/basic/fixtures/simple_population.events.json",
+  "validation/adppk_binding/fixtures/pooled.expected-events.json",
   "fixtures/neural_hybrid_ode.model.json",
   "crates/mantra-cli/tests/fixtures/probe_population_prior.json",
   "crates/mantra-cli/tests/fixtures/probe_sampling.json"

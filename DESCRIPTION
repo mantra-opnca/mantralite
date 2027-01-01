@@ -31,6 +31,8 @@ Imports:
     jsonlite,
     processx,
     R6,
+    rlang,
+    tidyselect,
     utils
 Suggests:
     flextable,

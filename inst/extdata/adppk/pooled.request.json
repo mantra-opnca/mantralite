@@ -1,0 +1,116 @@
+{
+  "schema_version": "mantra.adppk-import/v1alpha1",
+  "id": "demo-pool",
+  "profile_revision": 1,
+  "source_standard": { "name": "ADPPK", "implementation_guide": "1.0" },
+  "source": {
+    "dataset": "ADPPKPOOL",
+    "metadata": [
+      { "id": "pool-spec", "description": "Synthetic pooled dataset specification, version 1" }
+    ]
+  },
+  "missing_tokens": ["", "."],
+  "identity": {
+    "study": "STUDYID",
+    "subject": "USUBJID",
+    "record_sequence": "RECSEQ",
+    "key": { "rule": "study_and_subject", "separator": "/" }
+  },
+  "time": { "from": "elapsed", "column": "AFRLT", "origin": { "name": "first_exposure" } },
+  "events": { "column": "EVID", "codes": { "0": "observation", "1": "dose" } },
+  "event_order": { "from": "sequence", "sequence": ["observation", "dose", "infusion"], "ties": "refuse" },
+  "analytes": {
+    "column": "DVID",
+    "endpoints": { "PARENT": "PARENT", "METABOLITE": "METABOLITE" },
+    "sequence": ["PARENT", "METABOLITE"]
+  },
+  "observations": {
+    "value": "DV",
+    "negative_values": "refuse",
+    "dose_row_placeholders": ["0"],
+    "missing_flag": { "column": "MDV", "codes": { "true_values": ["1"], "false_values": ["0"] } },
+    "below_limit": {
+      "flags": [{ "column": "BLQFL", "codes": { "true_values": ["Y"], "false_values": ["N"], "blank_is_false": true } }],
+      "limit": "ALLOQ",
+      "on_flag": { "action": "censor", "missing_flag": "accept", "placeholder": { "kind": "tokens", "tokens": ["0"] } }
+    },
+    "above_limit": {
+      "flags": [{ "column": "ALQFL", "codes": { "true_values": ["Y"], "false_values": ["N"], "blank_is_false": true } }],
+      "limit": "AULOQ",
+      "on_flag": { "action": "censor", "missing_flag": "accept" }
+    },
+    "exclusion": {
+      "flag": { "column": "EXCLF", "codes": { "true_values": ["Y"], "false_values": ["N"] } },
+      "reason": "EXCLFCOM",
+      "quantification_overlap": "refuse"
+    }
+  },
+  "dosing": {
+    "amount": "AMT",
+    "on_observation_rows": "annotation",
+    "infusion": { "from": "duration", "column": "DOSEDUR", "check": { "column": "RATE", "relative_tolerance": 1e-9 } },
+    "route": {
+      "from": "column",
+      "column": "ROUTE",
+      "codes": { "INTRAVENOUS": "intravenous", "ORAL": "extravascular" }
+    },
+    "additional": { "count": "ADDL", "interval": "II" }
+  },
+  "units": {
+    "time": {
+      "conversion": { "source_unit": "h", "canonical_unit": "h", "factor": 1 },
+      "stated": { "by": "column", "column": "RLTU", "codes": ["HOURS"] }
+    },
+    "amount": {
+      "conversion": { "source_unit": "mg", "canonical_unit": "mg", "factor": 1 },
+      "stated": { "by": "metadata", "reference": "pool-spec" }
+    },
+    "rate": {
+      "conversion": { "source_unit": "mg/h", "canonical_unit": "mg/h", "factor": 1 },
+      "stated": { "by": "metadata", "reference": "pool-spec" }
+    },
+    "observation": {
+      "by": "column",
+      "column": "AVALU",
+      "conversions": {
+        "ng/mL": { "source_unit": "ng/mL", "canonical_unit": "mg/L", "factor": 0.001 },
+        "ug/mL": { "source_unit": "ug/mL", "canonical_unit": "mg/L", "factor": 1 }
+      }
+    }
+  },
+  "covariates": {
+    "invariant": [
+      {
+        "column": "WTBL",
+        "declaration": { "id": "WTBL", "value": { "type": "numeric", "unit": "kg" }, "missingness": { "policy": "forbidden" } },
+        "unit_conversion": { "source_unit": "kg", "canonical_unit": "kg", "factor": 1 }
+      },
+      {
+        "column": "STUDYID",
+        "declaration": { "id": "STUDY", "value": { "type": "categorical", "levels": ["DEMO-201", "DEMO-202"] }, "missingness": { "policy": "forbidden" } }
+      }
+    ],
+    "series": [
+      {
+        "column": "OCC",
+        "declaration": { "id": "OCC", "value": { "type": "categorical", "levels": ["1", "2", "3"] }, "missingness": { "policy": "forbidden" } }
+      }
+    ],
+    "dose_tags": [
+      {
+        "column": "FORM",
+        "declaration": { "id": "FORM", "levels": ["solution", "tablet", "capsule"], "missingness": { "policy": "forbidden" } },
+        "level_codes": { "SOLUTION": "solution", "TABLET": "tablet", "CAPSULE": "capsule" }
+      }
+    ]
+  },
+  "retained_columns": [
+    { "column": "DVIDN" },
+    { "column": "DOSEA" },
+    { "column": "ROUTEN" },
+    { "column": "FORMN" }
+  ],
+  "imputation_flags": [
+    { "column": "WTBLI", "applies_to": "WTBL", "codes": { "true_values": ["Y"], "false_values": ["N"] } }
+  ]
+}
