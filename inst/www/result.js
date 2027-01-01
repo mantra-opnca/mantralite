@@ -95,18 +95,36 @@ function plotLayout(title, xTitle, yTitle, extra) {
     paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
     margin: { l: 60, r: 22, t: 48, b: 56 },
     xaxis: axis(xTitle), yaxis: axis(yTitle), showlegend: false, hovermode: "closest",
+    // The same value each time: a plot drawn again keeps what a person zoomed to.
+    uirevision: "kept",
   }, extra || {});
 }
 
 const PLOT_CONFIG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
 
-function plotInto(container, traces, layout) {
+// Plotly is given colours, not the page's variables, so `figure` gives the traces and the layout
+// anew each time it is called, in the colours the page has then.
+const drawnPlots = new Map();
+
+function plotInto(container, figure) {
   const node = el("div", { class: "plot" });
   container.append(node);
+  const draw = () => {
+    const { traces, layout } = figure();
+    return Plotly.react(node, traces, Object.assign({ autosize: true }, layout), PLOT_CONFIG);
+  };
   // Drawn at the size the grid gives the card, and again when that size changes.
-  Plotly.newPlot(node, traces, Object.assign({ autosize: true }, layout), PLOT_CONFIG);
+  draw();
   new ResizeObserver(() => Plotly.Plots.resize(node)).observe(node);
+  drawnPlots.set(node, draw);
 }
+
+// The computer's light or dark setting can change while the page is open.
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  for (const [node, draw] of drawnPlots) {
+    if (node.isConnected) draw(); else drawnPlots.delete(node);
+  }
+});
 
 function showError(view, error) {
   view.replaceChildren(el("div", { class: "notice bad", text: error.message }));
@@ -280,19 +298,25 @@ async function download(format) {
 
 async function renderTrace(view) {
   const trace = await loadOnce("trace");
-  const accent = cssVariable("--accent");
   const plots = el("div", { class: "plots" });
   view.replaceChildren(
     el("h2", { text: "Fit trace" }),
     el("p", { class: "lede", text: "The outer iterations the fit recorded" + (trace.optimizer ? " (" + trace.optimizer + ")" : "") + ". " +
       (trace.converged === true ? "The fit converged." : trace.converged === false ? "The fit did not converge." : "") }),
     plots);
-  const line = { mode: "lines+markers", line: { color: accent, width: 2 }, marker: { color: accent, size: 6 } };
-  plotInto(plots, [Object.assign({ x: trace.iteration, y: trace.objective, hovertemplate: "iteration %{x}<br>objective %{y:.6g}<extra></extra>" }, line)],
-    plotLayout("Objective", "Iteration", "Objective"));
+  const line = (y, hovertemplate) => {
+    const accent = cssVariable("--accent");
+    return { x: trace.iteration, y, hovertemplate, mode: "lines+markers", line: { color: accent, width: 2 }, marker: { color: accent, size: 6 } };
+  };
+  plotInto(plots, () => ({
+    traces: [line(trace.objective, "iteration %{x}<br>objective %{y:.6g}<extra></extra>")],
+    layout: plotLayout("Objective", "Iteration", "Objective"),
+  }));
   if (trace.gradient_norm.some((value) => value !== null)) {
-    plotInto(plots, [Object.assign({ x: trace.iteration, y: trace.gradient_norm, hovertemplate: "iteration %{x}<br>gradient norm %{y:.3g}<extra></extra>" }, line)],
-      plotLayout("Gradient norm", "Iteration", "Gradient norm", { yaxis: Object.assign(plotLayout("", "", "Gradient norm").yaxis, { type: "log" }) }));
+    plotInto(plots, () => ({
+      traces: [line(trace.gradient_norm, "iteration %{x}<br>gradient norm %{y:.3g}<extra></extra>")],
+      layout: plotLayout("Gradient norm", "Iteration", "Gradient norm", { yaxis: Object.assign(plotLayout("", "", "Gradient norm").yaxis, { type: "log" }) }),
+    }));
   }
 }
 
@@ -316,12 +340,9 @@ async function renderDiagnostics(view) {
   ];
   view.replaceChildren(...children.filter(Boolean));
 
-  const accent = cssVariable("--accent");
-  const muted = cssVariable("--muted");
-  const marker = { color: accent, size: 7, opacity: 0.75, line: { width: 0 } };
   const text = (residuals.subject || []).map((subject, index) => subject + (residuals.time ? ", t = " + residuals.time[index] : ""));
-  const scatter = (x, y) => ({ x, y, text, mode: "markers", type: "scatter", marker, hovertemplate: "%{text}<br>x %{x:.4g}<br>y %{y:.4g}<extra></extra>" });
-  const reference = (x0, y0, x1, y1) => ({ type: "line", x0, y0, x1, y1, line: { color: muted, width: 1, dash: "dot" } });
+  const scatter = (x, y) => ({ x, y, text, mode: "markers", type: "scatter", marker: { color: cssVariable("--accent"), size: 7, opacity: 0.75, line: { width: 0 } }, hovertemplate: "%{text}<br>x %{x:.4g}<br>y %{y:.4g}<extra></extra>" });
+  const reference = (x0, y0, x1, y1) => ({ type: "line", x0, y0, x1, y1, line: { color: cssVariable("--muted"), width: 1, dash: "dot" } });
   const span = (values) => {
     const numbers = values.flat().filter((value) => typeof value === "number");
     return [Math.min(...numbers), Math.max(...numbers)];
@@ -329,19 +350,27 @@ async function renderDiagnostics(view) {
   for (const [key, label] of [["pred", "Population prediction"], ["ipred", "Individual prediction"]]) {
     if (!residuals[key] || !residuals.observation) continue;
     const [low, high] = span([residuals[key], residuals.observation]);
-    plotInto(plots, [scatter(residuals[key], residuals.observation)],
-      plotLayout("Observation against " + label.toLowerCase(), label, "Observation", { shapes: [reference(low, low, high, high)] }));
+    plotInto(plots, () => ({
+      traces: [scatter(residuals[key], residuals.observation)],
+      layout: plotLayout("Observation against " + label.toLowerCase(), label, "Observation", { shapes: [reference(low, low, high, high)] }),
+    }));
   }
   if (kinds.length) {
     const kind = state.residual;
     const name = RESIDUAL_LABELS[kind];
     if (residuals.time) {
       const [low, high] = span([residuals.time]);
-      plotInto(plots, [scatter(residuals.time, residuals[kind])], plotLayout(name + " against time", "Time", name, { shapes: [reference(low, 0, high, 0)] }));
+      plotInto(plots, () => ({
+        traces: [scatter(residuals.time, residuals[kind])],
+        layout: plotLayout(name + " against time", "Time", name, { shapes: [reference(low, 0, high, 0)] }),
+      }));
     }
     if (residuals.pred) {
       const [low, high] = span([residuals.pred]);
-      plotInto(plots, [scatter(residuals.pred, residuals[kind])], plotLayout(name + " against population prediction", "Population prediction", name, { shapes: [reference(low, 0, high, 0)] }));
+      plotInto(plots, () => ({
+        traces: [scatter(residuals.pred, residuals[kind])],
+        layout: plotLayout(name + " against population prediction", "Population prediction", name, { shapes: [reference(low, 0, high, 0)] }),
+      }));
     }
   }
   if (data.eta_shrinkage && data.eta_shrinkage.length) {

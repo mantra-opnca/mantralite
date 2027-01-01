@@ -1,4 +1,5 @@
-# Add data in a real browser (tests/e2e/data.js), and the R it copied run in a session of its own:
+# Add data in a real browser (tests/e2e/data.js), and the R it copied run in a session of its own; and
+# the page for one result (tests/e2e/result.js):
 #
 #   just browser-test
 #
@@ -15,6 +16,7 @@ scratch <- normalizePath(scratch)
 at <- function(...) file.path(scratch, ...)
 for (dir in c("library", "studies", "out", "files")) dir.create(at(dir))
 session <- NULL
+result <- NULL
 
 status <- tryCatch({
   log <- at("install.log")
@@ -25,6 +27,12 @@ status <- tryCatch({
   .libPaths(c(at("library"), .libPaths()))
   library(mantralite, lib.loc = at("library"))
   need(mantra_cli_available(), "the MANTRA executable was not found: set MANTRA_CLI")
+
+  extdata <- function(name) system.file("extdata", name, package = "mantralite")
+  result <- mantra_app(extdata("simple.fit.json"), model = extdata("simple.model.json"),
+    events = extdata("simple.events.json"), browse = FALSE)
+  code <- system2("node", file.path("tests", "e2e", "result.js"), env = paste0("RESULT_URL=", result$url()))
+  need(code == 0L, "the page for a result did not do what it should")
 
   helper <- new.env(parent = globalenv())
   sys.source(file.path("tests", "testthat", "helper-binding.R"), helper)
@@ -75,7 +83,7 @@ status <- tryCatch({
   cat(conditionMessage(error), "\n", file = stderr())
   1L
 })
-if (!is.null(session)) invisible(try(session$stop(), silent = TRUE))
+for (running in list(session, result)) if (!is.null(running)) invisible(try(running$stop(), silent = TRUE))
 kept <- Sys.getenv("KEEP")
 if (nzchar(kept)) file.copy(list.files(at("out"), full.names = TRUE), kept, overwrite = TRUE)
 unlink(scratch, recursive = TRUE)

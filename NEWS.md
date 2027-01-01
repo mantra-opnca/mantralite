@@ -10,6 +10,8 @@
   the codes of each column and their counts. It previews the records, downloads the profile and copies
   the R code that makes it, before anything is added to the project (#29).
 * `mantra_app()` no longer chooses a port that another program is using on this computer.
+* The plots in the application's view of one result change colours when the computer switches between light
+  and dark while the page is open. Their titles and labels could become unreadable.
 * New functions for models as text. `mantra_dsl()` makes the source of a `.mantra` document from
   strings, files and shared parts. `mantra_dsl_check()`, `mantra_dsl_build()` and `mantra_dsl_fit()`
   check, build and fit it, and `mantra_dsl_export()` and `mantra_dsl_restore()` go back from a model

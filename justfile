@@ -96,8 +96,8 @@ site-check:
 screenshots *names:
     Rscript tools/screenshots.R {{names}}
 
-# Add data in a browser, and the R it copies run in a session of its own. Under a minute; needs what
-# the screenshots need.
+# Add data in a browser, and the R it copies run in a session of its own; and the plots of a result in
+# light and dark. Under a minute; needs what the screenshots need.
 browser-test:
     Rscript tools/browser-test.R
 
