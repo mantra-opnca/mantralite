@@ -392,6 +392,7 @@ replay <- function(first, steps, header) {
 # An R expression as code, broken over lines where it is long. Numbers are written so that R reads
 # the same double.
 r_text <- function(expr, indent = "", width = 84L) {
+  if (is.null(expr)) return("NULL")
   if (rlang::is_symbol(expr)) return(paste(deparse(expr, backtick = TRUE), collapse = ""))
   if (is.character(expr)) return(encodeString(expr, quote = "\""))
   if (is.logical(expr)) return(as.character(expr))

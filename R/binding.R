@@ -63,6 +63,7 @@ profile_json <- function(value, indent = "") {
     paste0(open, "\n", paste0(inner, items, collapse = ",\n"), "\n", indent, close)
   }
   if (is.null(value) || inherits(value, "mantra_null")) return("null")
+  if (inherits(value, "mantra_cells_of")) return(cells_json(value))
   if (inherits(value, "mantra_integer")) return(value$text)
   if (inherits(value, "mantra_array")) {
     return(block(vapply(unclass(value), profile_json, "", indent = inner), "[", "]"))
@@ -157,16 +158,21 @@ select_columns <- function(binding, quo, label) {
     if (rlang::is_string(expr)) return(expr)
     binding_stop("`%s`: give the data to `mantra_binding()` to select columns with a helper", label)
   }
+  select_names(header, quo, label)
+}
+
+# The columns of a header that a selection names. `refuse` raises the caller's own error.
+select_names <- function(header, quo, label, refuse = binding_stop) {
   positions <- tryCatch(
     tidyselect::eval_select(quo, as.list(rlang::set_names(seq_along(header), make.unique(header, sep = "\r")))),
     error = function(error) {
       reason <- conditionMessage(if (is.null(error$parent)) error else error$parent)
-      binding_stop("`%s`: %s\nThe columns are %s.", label, gsub("\n", " ", reason), quoted(header))
+      refuse("`%s`: %s\nThe columns are %s.", label, gsub("\n", " ", reason), quoted(header))
     }
   )
   chosen <- header[positions]
   twice <- intersect(chosen, header[duplicated(header)])
-  if (length(twice)) binding_stop("`%s`: the data have more than one column named %s", label, quoted(twice))
+  if (length(twice)) refuse("`%s`: the data have more than one column named %s", label, quoted(twice))
   rlang::set_names(chosen, names(positions))
 }
 

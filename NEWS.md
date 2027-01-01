@@ -9,6 +9,12 @@
 * **Add data** in the application has a form for each part of a binding profile or an ADPPK request, with
   the codes of each column and their counts. It previews the records, downloads the profile and copies
   the R code that makes it, before anything is added to the project (#29).
+* New functions build a figure from a data frame or a CSV file, and change the layers of a figure that a
+  `mantra_plot_*()` function made. `mantra_figure()` starts one. `figure_points()`, `figure_line()`,
+  `figure_ribbon()` and others add layers, and `figure_duplicate()`, `figure_update()`, `figure_move()`
+  and `figure_remove()` change them. `figure_check()` explains problems by layer and table,
+  `figure_spec()` gives the specification that MANTRA draws, `figure_code()` writes the R code, and
+  `figure_reapply()` repeats the edits on the figure of another fit (#32).
 * The **Figures** tab of the application lists figures in the order of their plotset, not by their ids.
 * `mantra_app()` no longer chooses a port that another program is using on this computer.
 * The plots in the application's view of one result change colours when the computer switches between light

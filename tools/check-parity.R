@@ -34,6 +34,14 @@ lite_exports <- c(
   "binding_repeats", "binding_route", "binding_series", "binding_steady_state",
   "binding_suggest", "binding_unit", "binding_units", "binding_write", "mantra_adppk",
   "mantra_binding",
+  # Figures from data and changed layers (R/figure*.R).
+  "fig_aes", "fig_interval", "fig_layer", "fig_position", "fig_stat", "figure_add_table",
+  "figure_annotate", "figure_bars", "figure_check", "figure_code", "figure_duplicate",
+  "figure_error_bars", "figure_facet", "figure_fill", "figure_labels", "figure_layer",
+  "figure_layers", "figure_line", "figure_move", "figure_points", "figure_prune",
+  "figure_reapply", "figure_rects", "figure_reference", "figure_remove", "figure_ribbon",
+  "figure_segments", "figure_spec", "figure_step", "figure_table", "figure_tables",
+  "figure_text", "figure_update", "figure_x", "figure_y", "mantra_figure",
   # Model text, which mantra-r is built without (R/dsl*.R).
   "dsl_individual", "dsl_parameters", "dsl_variability", "mantra_dsl", "mantra_dsl_build",
   "mantra_dsl_builds", "mantra_dsl_check", "mantra_dsl_engine", "mantra_dsl_expand",
@@ -48,6 +56,8 @@ lite_methods <- c(
   "mantra_table,data.frame",
   "as.character,mantra_binding", "as.list,mantra_binding", "print,mantra_binding",
   "print,mantra_binding_check", "print,mantra_binding_unit",
+  "as.character,mantra_figure", "as.list,mantra_figure", "print,fig_aes", "print,fig_layer",
+  "print,mantra_figure", "print,mantra_figure_check",
   "as.character,mantra_dsl", "as.data.frame,mantra_dsl_check", "format,mantra_dsl",
   "knitr::knit_print,mantra_dsl", "print,mantra_dsl", "print,mantra_dsl_build",
   "print,mantra_dsl_check", "utils::edit,mantra_dsl"

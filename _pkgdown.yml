@@ -118,6 +118,9 @@ reference:
   - subtitle: Models as text
     desc: Writing, checking, building and fitting `.mantra` documents.
     contents: [starts_with("mantra_dsl"), starts_with("dsl_"), edit_dsl]
+  - subtitle: Figures from data, and changed layers
+    desc: A figure of your own table, or a MANTRA figure with layers added, changed or removed.
+    contents: [mantra_figure, starts_with("figure_"), starts_with("fig_")]
   - subtitle: Tables
     contents: [mantra_parameters, mantra_table]
   - subtitle: The application
