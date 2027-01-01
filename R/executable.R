@@ -111,6 +111,25 @@ catalog_differences <- function(live, snapshot) {
   )
 }
 
+# Why a program did not run to its end, in the system's own words, or `NULL` if it did. `run` is the
+# value of `processx::run()` or the error it raised.
+start_problem <- function(run) {
+  if (inherits(run, "error")) return(conditionMessage(run))
+  if (identical(run$status, 0L)) return(NULL)
+  if (isTRUE(run$timeout)) return("it did not answer in time")
+  said <- trimws(strsplit(paste0(run$stderr, ""), "\n", fixed = TRUE)[[1]])
+  said <- said[nzchar(said)]
+  # The dynamic linker of Linux names every version of the C library that it does not find.
+  glibc <- regmatches(said, regexpr("GLIBC_[0-9]+([.][0-9]+)+(?=' not found)", said, perl = TRUE))
+  if (length(glibc)) {
+    return(sprintf(
+      "it needs version %s or later of the C library (glibc), which this Linux system does not have",
+      max(numeric_version(sub("GLIBC_", "", glibc, fixed = TRUE)))
+    ))
+  }
+  paste(c(sprintf("exit status %s", run$status), utils::head(said, 1L)), collapse = ": ")
+}
+
 # Runs `mantra commands` and judges the answer. Returns the facts; raises nothing.
 probe_executable <- function(path) {
   output <- tempfile("mantralite-probe-")
@@ -120,13 +139,10 @@ probe_executable <- function(path) {
       timeout = 60, env = child_environment()),
     error = function(error) error
   )
-  if (inherits(run, "error")) {
-    return(list(compatible = FALSE, reason = sprintf("could not be run: %s", conditionMessage(run))))
-  }
-  if (!identical(run$status, 0L)) {
-    return(list(compatible = FALSE, reason = sprintf(
-      "it does not answer `mantra commands` (exit status %d)", run$status
-    )))
+  problem <- start_problem(run)
+  if (!is.null(problem)) {
+    what <- if (inherits(run, "error")) "could not be run:" else "it does not answer `mantra commands`:"
+    return(list(compatible = FALSE, reason = paste(what, problem)))
   }
   live <- tryCatch(
     jsonlite::fromJSON(read_text(output), simplifyVector = FALSE),

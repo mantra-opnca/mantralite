@@ -33,6 +33,9 @@ without it.
    mantralite::mantra_download()
    ```
 
+   On Linux, the executable of MANTRA 0.1.0 needs glibc 2.35 or later, as in Ubuntu 22.04 and Debian 12. It does not
+   run on Red Hat Enterprise Linux 8 or 9.
+
 3. Check that the executable is found. If the result is `FALSE`, see [The executable](#the-executable).
 
    ```r

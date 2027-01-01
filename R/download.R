@@ -125,9 +125,14 @@ manifest_entry <- function(path, version, platform) {
 reported_version <- function(path) {
   run <- tryCatch(
     processx::run(path, "--version", error_on_status = FALSE, timeout = 60, env = child_environment()),
-    error = function(error) NULL
+    error = function(error) error
   )
-  if (is.null(run) || !identical(run$status, 0L)) return(NULL)
+  problem <- start_problem(run)
+  if (!is.null(problem)) {
+    stop(download_condition(paste(
+      "the downloaded file is the published one, but it does not run on this computer:", problem
+    )))
+  }
   trimws(run$stdout)
 }
 

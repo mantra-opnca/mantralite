@@ -53,6 +53,32 @@ test_that("a file that reports another version is not installed", {
   expect_false(file.exists(path))
 })
 
+test_that("a file that does not run here is not installed, and the system's reason is given", {
+  ours <- mantralite:::reported_version
+  fake_release()
+  local_mocked_bindings(reported_version = ours)
+  local_mocked_bindings(run = function(...) {
+    list(status = 1L, stdout = "", timeout = FALSE, stderr = paste0(
+      "mantra: /lib64/libm.so.6: version `GLIBC_2.35' not found (required by mantra)\n",
+      "mantra: /lib64/libc.so.6: version `GLIBC_2.4' not found (required by mantra)\n"))
+  }, .package = "processx")
+  path <- destination()
+  expect_error(mantra_download("9.1.0", path = path), "does not run on this computer: it needs version 2.35 or later",
+    class = "mantra_download_error")
+  expect_false(file.exists(path))
+})
+
+test_that("the reason a program did not run is the system's own", {
+  problem <- mantralite:::start_problem
+  expect_null(problem(list(status = 0L, stderr = "a note")))
+  expect_identical(problem(simpleError("exec format error")), "exec format error")
+  expect_identical(problem(list(status = -9L, stderr = "", timeout = TRUE)), "it did not answer in time")
+  expect_identical(problem(list(status = 127L, stderr = "\nlibz.so.1: cannot open\nmore\n", timeout = FALSE)),
+    "exit status 127: libz.so.1: cannot open")
+  expect_identical(problem(list(status = 2L, stderr = "", timeout = FALSE)), "exit status 2")
+  expect_identical(problem(list(status = 2L, stderr = NULL, timeout = FALSE)), "exit status 2")
+})
+
 test_that("with a public key, only a manifest it signed is accepted", {
   skip_if_not_installed("openssl")
   release <- fake_release()
