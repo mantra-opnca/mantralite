@@ -35,7 +35,7 @@ mantra_information(
 
 \item{matrix_free_check}{\code{TRUE} or \code{FALSE} (\code{--matrix-free-check}). CLI default \code{false}. For a kind with a matrix-free form, also form it matrix-free and fail unless it matches the dense matrix entry by entry to \code{1e-10}}
 
-\item{louis_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--louis-request}). The sampling request of \verb{--kind complete_data_louis} (\code{docs/saem.md}): a JSON \code{LouisRequest} (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics}
+\item{louis_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--louis-request}). The sampling request of \verb{--kind complete_data_louis} (\code{docs/saem.md}): a JSON \code{LouisRequest} (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics. Reads \code{louis-request} (\code{mantra_document_show()}).}
 
 \item{threads}{A whole number (\code{--threads}). Worker threads; runtime policy, which changes no bit of the report}
 

@@ -8,8 +8,7 @@ minimum_cli_version <- "0.1.0"
 
 download_condition <- function(message) cli_condition("mantra_download_error", message)
 
-# The publisher's public keys, as PEM files. There are none until MANTRA publishes one; with one
-# here, a manifest it did not sign is refused.
+# The publisher's public keys, as PEM files. A manifest that none of them signed is refused.
 release_keys <- function() {
   list.files(system.file("release-keys", package = "mantralite"), pattern = "[.]pem$", full.names = TRUE)
 }
@@ -148,10 +147,10 @@ download_result <- function(downloaded, version, platform, url, path = NULL, sha
 #' mantralite looks for it. Nothing is downloaded unless you call this function.
 #'
 #' The file is installed only if its SHA-256 is the one in the release's `manifest.json` and it
-#' reports the version asked for. The manifest's Ed25519 signature is checked, with the package
-#' 'openssl', when mantralite has MANTRA's public key. This version of mantralite has none, so
-#' the signature is not checked. The checksum then detects a damaged download, but not a release
-#' that was altered where it is published.
+#' reports the version asked for. The manifest must have a valid Ed25519 signature by the public key of
+#' MANTRA, which is a part of this package. The checksum detects a damaged download, and the
+#' signature a release that was altered where it is published. Checking the signature needs the
+#' package 'openssl'.
 #'
 #' @param version `"latest"`, or an exact version such as `"0.1.0"`.
 #' @param path Where to write the executable. The default is in the user data directory of

@@ -101,8 +101,10 @@ interactive_commands <- function() {
 # what was printed, the warnings and the error message. `progress`, when a function, receives
 # each `mantra.progress-event/v1alpha1` line of a run that asked for status.
 #
-# `version` and `call` name this frontend in a run bundle (`MANTRA_FRONTEND`).
-rust_run <- function(args, version, call, progress = NULL) {
+# `version` and `call` name this frontend in a run bundle (`MANTRA_FRONTEND`). `input` is text for
+# the command's standard input, `directory` the one it runs in, and `notes` asks for what it said on
+# standard error: R/dsl-run.R gives them.
+rust_run <- function(args, version, call, progress = NULL, input = NULL, directory = NULL, notes = FALSE) {
   argv <- args[-1]
   # As the native package does: R has no terminal to give one.
   if (command_word(argv) %in% interactive_commands()) {
@@ -127,10 +129,15 @@ rust_run <- function(args, version, call, progress = NULL) {
     progress_path <- file.path(scratch, "progress.jsonl")
     argv <- c("--progress-format", "jsonl", "--progress-file", progress_path, argv)
   }
+  input_path <- NULL
+  if (!is.null(input)) {
+    input_path <- file.path(scratch, "stdin")
+    writeBin(charToRaw(enc2utf8(input)), input_path)
+  }
   process <- tryCatch(
     processx::process$new(
       executable, argv,
-      stdout = stdout_path, stderr = stderr_path,
+      stdin = input_path, stdout = stdout_path, stderr = stderr_path, wd = directory,
       env = child_environment(MANTRA_OUTCOME = outcome_path, MANTRA_FRONTEND = as.character(frontend)),
       cleanup = TRUE, cleanup_tree = FALSE, windows_hide_window = TRUE
     ),
@@ -187,14 +194,16 @@ rust_run <- function(args, version, call, progress = NULL) {
   if ("--help" %in% argv && identical(outcome$status, "success")) {
     outcome$error <- stdout
   }
+  said <- if (isTRUE(notes) && file.exists(stderr_path) && file.size(stderr_path) > 0) read_text(stderr_path)
   as.character(jsonlite::toJSON(
     list(
       status = outcome$status,
       stdout = if (is.null(stdout)) list() else list(stdout),
       warnings = as.list(outcome$warnings),
       error = outcome$error,
-      device = outcome$device
-    ),
+      device = outcome$device,
+      notes = said
+    )[c(rep(TRUE, 5L), !is.null(said))],
     auto_unbox = TRUE, null = "null", digits = NA
   ))
 }

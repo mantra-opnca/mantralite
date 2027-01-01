@@ -13,6 +13,7 @@ mantra_simulate(
   seed = NULL,
   segmentation_request = NULL,
   with_variability = FALSE,
+  experiment = NULL,
   no_random_effects = FALSE,
   no_residual_noise = FALSE,
   sde_step = NULL,
@@ -56,6 +57,8 @@ mantra_simulate(
 \item{segmentation_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--segmentation-request}). The segmentation request of a model with an \code{inferred_occasion} block: each replicate's subject draws its segmentation from its prior over the segmentations the request admits on its design, recorded in the report's \code{segmentations}. Required to simulate such a model stochastically; refused for every other. Reads \code{segmentation-request} (\code{mantra_document_show()}).}
 
 \item{with_variability}{\code{TRUE} or \code{FALSE} (\code{--with-variability}). CLI default \code{false}.}
+
+\item{experiment}{A string (\code{--experiment}). One of \code{joint}, \code{conditional}. How a FREM model's covariates are treated, required of one and refused of any other model: \code{joint} draws the response effects and covariates together and does not read the recorded ones, \code{conditional} draws the response effects given each subject's recorded covariates. Without draws, \code{joint} gives the prediction at zero effects and \code{conditional} the one at their mean given the covariates}
 
 \item{no_random_effects}{\code{TRUE} or \code{FALSE} (\code{--no-random-effects}). CLI default \code{false}.}
 

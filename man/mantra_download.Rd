@@ -33,10 +33,10 @@ mantralite looks for it. Nothing is downloaded unless you call this function.
 }
 \details{
 The file is installed only if its SHA-256 is the one in the release's \code{manifest.json} and it
-reports the version asked for. The manifest's Ed25519 signature is checked, with the package
-'openssl', when mantralite has MANTRA's public key. This version of mantralite has none, so
-the signature is not checked. The checksum then detects a damaged download, but not a release
-that was altered where it is published.
+reports the version asked for. The manifest must have a valid Ed25519 signature by the public key of
+MANTRA, which is a part of this package. The checksum detects a damaged download, and the
+signature a release that was altered where it is published. Checking the signature needs the
+package 'openssl'.
 }
 \examples{
 \dontrun{

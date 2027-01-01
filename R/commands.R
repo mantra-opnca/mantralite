@@ -300,7 +300,7 @@ mantra_spatial_refinement <- function(
 
 #' Flatten a model composition
 #'
-#' Flatten a composition (`mantra.model-composition/v1alpha1`) over its child packages into one ordinary model package, and write the composition record beside it. `--child NAMESPACE=PATH` once per child. `--check` re-flattens and fails unless the result equals the committed `--output` byte for byte
+#' Flatten a composition (`mantra.model-composition/v1alpha2`; v1alpha1 is still read) over its child packages into one ordinary model package, and write the composition record beside it. `--child NAMESPACE=PATH` once per child. `--check` re-flattens and fails unless the result equals the committed `--output` byte for byte
 #'
 #' The command is `mantra compose`. [mantra_run()] describes how arguments, defaults,
 #' input objects and output files work in every command function.
@@ -761,6 +761,7 @@ mantra_model_events <- function(
 #' @param seed A whole number (`--seed`).
 #' @param segmentation_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--segmentation-request`). The segmentation request of a model with an `inferred_occasion` block: each replicate's subject draws its segmentation from its prior over the segmentations the request admits on its design, recorded in the report's `segmentations`. Required to simulate such a model stochastically; refused for every other. Reads `segmentation-request` (`mantra_document_show()`).
 #' @param with_variability `TRUE` or `FALSE` (`--with-variability`). CLI default `false`.
+#' @param experiment A string (`--experiment`). One of `joint`, `conditional`. How a FREM model's covariates are treated, required of one and refused of any other model: `joint` draws the response effects and covariates together and does not read the recorded ones, `conditional` draws the response effects given each subject's recorded covariates. Without draws, `joint` gives the prediction at zero effects and `conditional` the one at their mean given the covariates
 #' @param no_random_effects `TRUE` or `FALSE` (`--no-random-effects`). CLI default `false`.
 #' @param no_residual_noise `TRUE` or `FALSE` (`--no-residual-noise`). CLI default `false`.
 #' @param sde_step A number (`--sde-step`). The Euler-Maruyama grid's base step `h` (the cells of each driver's Brownian tree) for a plan whose `generic_ode` declares `process_noise`; required to simulate one, refused for every other plan. Recorded in the run's policy and report
@@ -808,6 +809,7 @@ mantra_simulate <- function(
     seed = NULL,
     segmentation_request = NULL,
     with_variability = FALSE,
+    experiment = NULL,
     no_random_effects = FALSE,
     no_residual_noise = FALSE,
     sde_step = NULL,
@@ -843,6 +845,7 @@ mantra_simulate <- function(
     seed = seed,
     segmentation_request = segmentation_request,
     with_variability = with_variability,
+    experiment = experiment,
     no_random_effects = no_random_effects,
     no_residual_noise = no_residual_noise,
     sde_step = sde_step,
@@ -875,7 +878,7 @@ mantra_simulate <- function(
 
 #' Compute derived exposure metrics
 #'
-#' Apply a derived-metric request (AUC, extrema and their times, threshold crossings and durations, responders, censored times to a condition, crossing and episode counts, running averages, ...) to the endpoint trajectory of every subject's scenario, or to a composite item score's (a `v1alpha3` composite target, : its expected value and exact tails from its items' laws, never the score of the expected items). The request is a separate artifact from the model: it never changes the model hash. Observation records in EVENTS are ignored — only doses, resets and covariates define the scenario. An `individual` population with an `ebe` source reads its artifact (a diagnostics report, a population evaluation or a fit's estimates) relative to REQUEST
+#' Apply a derived-metric request (AUC, extrema and their times, threshold crossings and durations, responders, censored times to a condition, crossing and episode counts, running averages, ...) to the endpoint trajectory of every subject's scenario, or to a composite item score's (a `v1alpha3` composite target, : its expected value and exact tails from its items' laws, never the score of the expected items). The request is a separate artifact from the model: it never changes the model hash. The values of the observation records in EVENTS are never read: doses, resets and covariates define the scenario, with each record's occasion where effects vary by occasion and the events the model's own rules give, which a record may trigger. An `individual` population with an `ebe` source reads its artifact (a diagnostics report, a population evaluation or a fit's estimates) relative to REQUEST
 #'
 #' The command is `mantra metrics`. [mantra_run()] describes how arguments, defaults,
 #' input objects and output files work in every command function.
@@ -1702,7 +1705,7 @@ mantra_diagnostics <- function(
 #' @param samples A whole number (`--samples`). CLI default `50`. Simulated replicates of `--kind monte_carlo_expected_fim`
 #' @param seed A whole number (`--seed`). CLI default `20260904`. The seed of `--kind monte_carlo_expected_fim`'s keyed replicate streams
 #' @param matrix_free_check `TRUE` or `FALSE` (`--matrix-free-check`). CLI default `false`. For a kind with a matrix-free form, also form it matrix-free and fail unless it matches the dense matrix entry by entry to `1e-10`
-#' @param louis_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--louis-request`). The sampling request of `--kind complete_data_louis` (`docs/saem.md`): a JSON `LouisRequest` (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics
+#' @param louis_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--louis-request`). The sampling request of `--kind complete_data_louis` (`docs/saem.md`): a JSON `LouisRequest` (seed, chains per subject, adapting sweeps, kept draws, kernel counts); omitted, the defaults. The report is the Louis information with its Monte Carlo error, score and chain diagnostics. Reads `louis-request` (`mantra_document_show()`).
 #' @param threads A whole number (`--threads`). Worker threads; runtime policy, which changes no bit of the report
 #' @param output A path the command writes (`--output`).
 #' @param solver Solver and device settings from [mantra_solver()].
@@ -3188,15 +3191,15 @@ mantra_sir <- function(
 #' @param population_objective A string (`--population-objective`). CLI default `marginal-integral`. One of `marginal-integral`, `first-order-gaussian-continuous`, `first-order-conditional-gaussian-continuous`, `prior-moment-gaussian-continuous`, `iterative-two-stage-gaussian`, `stochastic-approximation-em`, `importance-sampling-continuous`, `importance-sampling-em`, `gaussian-variational-bound`, `bayesian-joint-continuous`, `discrete-mixing-continuous`. The population objective: `marginal-integral` (the default; the `LaplaceContinuous`, adaptive Gauss-Hermite or expected-curvature Laplace objective), or a first-order Gaussian law, optimized only by `--optimizer full-fisher-rao-trust-region`: `first-order-gaussian-continuous` (linearized at eta = 0) or `first-order-conditional-gaussian-continuous` (linearized at each subject's conditional mode), or `prior-moment-gaussian-continuous` (the Gaussian with the records' prior moments under a fixed Gauss-Hermite rule; a research pilot, , `--prior-moment-nodes`). A first-order fit is a final estimate of its named law, with a covariance from the law's own Fisher information, written as a `mantra.stage-result` (`docs/lower-laplace.md`); it is never an estimate of a marginal objective. `iterative-two-stage-gaussian` is the iterative two-stage recovery stage, run only by `--optimizer iterative-two-stage` (`docs/iterative-two-stage.md`), whose iterates `LaplaceContinuous` evaluates; it too is a recovery stage with no uncertainty
 #' @param first_order_information A string (`--first-order-information`). One of `full`, `block-diagonal`. The first-order objective's Fisher information: `full` (the default) or the experimental `block-diagonal` comparator
 #' @param prior_moment_nodes A string (`--prior-moment-nodes`). One of `3`, `5`. The points per dimension of `prior-moment-gaussian-continuous`'s fixed Gauss-Hermite rule (research pilot): 3 (the default) or 5
-#' @param fisher_rao_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--fisher-rao-request`). The first-order recovery step's declared rules, a JSON `FisherRaoTrustRegionPolicy` (step control, radius rules, ratio thresholds, evaluation budget); omitted, the uncalibrated `provisional_v0` preset
-#' @param its_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--its-request`). The iterative two-stage stage's declared rules, a JSON `IterativeTwoStagePolicy` (conditional-maximization steps, fixed-point tolerance, failed-subject policy); omitted, the defaults
-#' @param saem_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--saem-request`). The SAEM reference stage's declared rules, a JSON `SaemPolicy` (seed, chains, kernels, burn-in and averaging schedule, retention, stationarity test); omitted, the defaults
-#' @param importance_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--importance-request`). The importance-sampling evaluation's declared rules, a JSON `ImportanceSamplingPolicy` (seed, draws per subject, proposal family and scale, the effective-sample-size rule); omitted, the defaults
-#' @param importance_em_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--importance-em-request`). The importance-sampling EM stage's declared rules, a JSON `ImportanceEmPolicy` (seed, starting draws, proposal and its policy, iterations, the ascent rule, the final evaluation's rules); omitted, the defaults. `docs/requests/importance-em-mode-refreshed-normal.json` is the mode-refreshed preset (IMPMAP-style proposal refresh, a search term only): normal proposals at unit scale, re-centred on every subject's mode and observed conditional Hessian at every iterate (`docs/importance-em.md`)
-#' @param variational_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--variational-request`). The variational stage's declared rules, a JSON `VariationalPolicy` (seed, posterior family, draws and whether they are fixed, the schedule and its optimizers, the posteriors' start, iterations, tolerances); omitted, the defaults (docs/variational.md). Its `amortization` block gives every posterior by one encoder trained with the parameters (its shape and inputs, the pretraining and the warm-up, subjects per batch); hold Omega with `--held-request` for a fixed prior
+#' @param fisher_rao_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--fisher-rao-request`). The first-order recovery step's declared rules, a JSON `FisherRaoTrustRegionPolicy` (step control, radius rules, ratio thresholds, evaluation budget); omitted, the uncalibrated `provisional_v0` preset. Reads `fisher-rao-request` (`mantra_document_show()`).
+#' @param its_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--its-request`). The iterative two-stage stage's declared rules, a JSON `IterativeTwoStagePolicy` (conditional-maximization steps, fixed-point tolerance, failed-subject policy); omitted, the defaults. Reads `iterative-two-stage-request` (`mantra_document_show()`).
+#' @param saem_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--saem-request`). The SAEM reference stage's declared rules, a JSON `SaemPolicy` (seed, chains, kernels, burn-in and averaging schedule, retention, stationarity test); omitted, the defaults. Reads `saem-request` (`mantra_document_show()`).
+#' @param importance_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--importance-request`). The importance-sampling evaluation's declared rules, a JSON `ImportanceSamplingPolicy` (seed, draws per subject, proposal family and scale, the effective-sample-size rule); omitted, the defaults. Reads `importance-sampling-request` (`mantra_document_show()`).
+#' @param importance_em_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--importance-em-request`). The importance-sampling EM stage's declared rules, a JSON `ImportanceEmPolicy` (seed, starting draws, proposal and its policy, iterations, the ascent rule, the final evaluation's rules); omitted, the defaults. `docs/requests/importance-em-mode-refreshed-normal.json` is the mode-refreshed preset (IMPMAP-style proposal refresh, a search term only): normal proposals at unit scale, re-centred on every subject's mode and observed conditional Hessian at every iterate (`docs/importance-em.md`). Reads `importance-em-request` (`mantra_document_show()`).
+#' @param variational_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--variational-request`). The variational stage's declared rules, a JSON `VariationalPolicy` (seed, posterior family, draws and whether they are fixed, the schedule and its optimizers, the posteriors' start, iterations, tolerances); omitted, the defaults (docs/variational.md). Its `amortization` block gives every posterior by one encoder trained with the parameters (its shape and inputs, the pretraining and the warm-up, subjects per batch); hold Omega with `--held-request` for a fixed prior. Reads `variational-request` (`mantra_document_show()`).
 #' @param variational_step_check A string (`--variational-step-check`). One of `same-draws`, `next-draws`. Where a step of the variational stage is checked, the request's `step_check` (docs/variational.md): `same-draws`, the default, evaluates the new point on the step's own draws and again on the next iteration's; `next-draws` evaluates it on the next iteration's alone, for about half the work. Joint Adam on fresh draws without an encoder only. It sets the field of `--variational-request`, which it needs
-#' @param sampling_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--sampling-request`). A posterior sampler's declared rules (`nuts`, `metropolis-gibbs`), a JSON `PosteriorSamplingPolicy` (seed, chains, warm-up and retained draws, starts, latent retention, the output model, the qualification rule, the kernel's settings); omitted, the defaults. Needs `--population-prior`
-#' @param support_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--support-request`). NPAG's declared rules, a JSON `SupportDistributionPolicy`: the box of random-effect coordinates the support lives in (required), the initial grid, the grid and interior-point settings, the shared parameters' rounds, the subject limit, the probes and an optional bootstrap (docs/nonparametric.md)
+#' @param sampling_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--sampling-request`). A posterior sampler's declared rules (`nuts`, `metropolis-gibbs`), a JSON `PosteriorSamplingPolicy` (seed, chains, warm-up and retained draws, starts, latent retention, the output model, the qualification rule, the kernel's settings); omitted, the defaults. Needs `--population-prior`. Reads `posterior-sampling-request` (`mantra_document_show()`).
+#' @param support_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--support-request`). NPAG's declared rules, a JSON `SupportDistributionPolicy`: the box of random-effect coordinates the support lives in (required), the initial grid, the grid and interior-point settings, the shared parameters' rounds, the subject limit, the probes and an optional bootstrap (docs/nonparametric.md). Reads `support-distribution-request` (`mantra_document_show()`).
 #' @param segmentation_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--segmentation-request`). The segmentation request of a model with an `inferred_occasion` block (`docs/segmented-iov.md`), a `mantra.segmentation-request/v1alpha1`: candidate cuts, admissibility, the configuration cap and the analysis (`mixture`, the `SegmentedIovMixtureLaplace` objective; or `profile_map`, a comparator). Required to fit such a model; refused by name for every other. Reads `segmentation-request` (`mantra_document_show()`).
 #' @param latent_seed A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--latent-seed`). A latent seed (`mantra.stage-result`'s `header.latent_seed`: whitened modes with the factor they are whitened by, by effect id) to start each subject's first mode search from. Every search still runs. What a project's pipeline stage passes on from an iterative two-stage source
 #' @param stage_request A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--stage-request`). A `mantra.fit-stage-request/v1alpha1` document: the optimizer and the whole fit configuration of one pipeline stage, the form a project's stage attempt runs. It refuses every flag that sets the optimizer or the configuration; runtime policy, held parameters and uncertainty flags still apply. Reads `fit-stage-request` (`mantra_document_show()`).
@@ -5001,6 +5004,55 @@ mantra_project_add_model <- function(
   )
 }
 
+#' Register a build of a model document as project revisions
+#'
+#' Registers the model a build of a `.mantra` document made, and how it came to be: a revision for the model as written, and one for what each recipe made of it, each `transformed_from` the one before, or `composed_from` the models of a composition. BUILD is the directory `mantra dsl build --out-dir` wrote. A revision the project has already is used again, whatever the build and its recipes are called now, and the document's other builds are not recorded. Nothing is built. Prints `mantra.registered-build/v1alpha1`. `mantra project record-attempt` does the same for the bundle of a `mantra dsl fit`
+#'
+#' The command is `mantra project add-build`. [mantra_run()] describes how arguments, defaults,
+#' input objects and output files work in every command function.
+#'
+#' @param build A path, or an R object (a MANTRA result, a list, a `mantra_model`) (positional). Required.
+#' @param project A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--project`). Required.
+#' @param revises A string (`--revises`). The revision (an id or a name) the model as written is an edit of. Without it a model the project does not have is a new root: no name and no hash is read as descent
+#' @param base A string (`--base`). The revision the model as written is, where the project has several of the same bytes
+#' @param name A string (`--name`). A name in `refs.json` for the revision of the build's model
+#' @param solver Solver and device settings from [mantra_solver()].
+#' @param solver_telemetry A file for solver cost measurements (`--solver-telemetry`).
+#' @param progress Live status settings from [mantra_progress()].
+#' @return The report, a `mantra_result` of class `mantra_project_add_build`.
+#' @seealso `mantra_cli_help("project add-build")` prints the command line help.
+#' @section Credit:
+#' Published methods this command runs. [mantra_references()] gives the passage of each work
+#' that supports the credit.
+#'
+#' - `sparse-lu`: `demmel1999` (variant implemented); `mantra_references("sparse-lu")`.
+#' @references
+#' Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+#' @export
+mantra_project_add_build <- function(
+    build,
+    project,
+    revises = NULL,
+    base = NULL,
+    name = NULL,
+    solver = NULL,
+    solver_telemetry = NULL,
+    progress = NULL) {
+  mantra_run("project add-build",
+    list(
+    build = build,
+    project = project,
+    revises = revises,
+    base = base,
+    name = name
+    ),
+    solver = solver,
+    solver_telemetry = solver_telemetry,
+    progress = progress,
+    call = sys.call()
+  )
+}
+
 #' Register a canonical event document as project data and a view
 #'
 #' Registers a canonical event document as a data artifact and the view that is the whole of it. With `--source CSV --binding PROFILE --report REPORT` the three are registered too and the events name them as what they were bound from. `--corrects VIEW --reason TEXT` records a data correction (`mantra.data-correction/v1alpha1`): the new view supersedes VIEW for new work, and the evidence on VIEW stays as it was
@@ -5476,6 +5528,7 @@ mantra_project_tune_export <- function(
 #' @param project A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--project`). Required.
 #' @param bundle A path the command writes (`--bundle`).
 #' @param job A path, or an R object (a MANTRA result, a list, a `mantra_model`) (`--job`).
+#' @param revision A string (`--revision`). The revision (an id or a name) the bundle is a run of, which must hold the bundle's model. Without it the run is of the document's build the bundle keeps, where it keeps one, and else of the earliest revision with the same bytes
 #' @param name A string (`--name`). A name for the attempt in `refs.json`
 #' @param solver Solver and device settings from [mantra_solver()].
 #' @param solver_telemetry A file for solver cost measurements (`--solver-telemetry`).
@@ -5494,6 +5547,7 @@ mantra_project_record_attempt <- function(
     project,
     bundle = NULL,
     job = NULL,
+    revision = NULL,
     name = NULL,
     solver = NULL,
     solver_telemetry = NULL,
@@ -5503,6 +5557,7 @@ mantra_project_record_attempt <- function(
     project = project,
     bundle = bundle,
     job = job,
+    revision = revision,
     name = name
     ),
     solver = solver,

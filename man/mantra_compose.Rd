@@ -36,7 +36,7 @@ mantra_compose(
 The report, a \code{mantra_result} of class \code{mantra_compose}.
 }
 \description{
-Flatten a composition (\code{mantra.model-composition/v1alpha1}) over its child packages into one ordinary model package, and write the composition record beside it. \verb{--child NAMESPACE=PATH} once per child. \code{--check} re-flattens and fails unless the result equals the committed \code{--output} byte for byte
+Flatten a composition (\code{mantra.model-composition/v1alpha2}; v1alpha1 is still read) over its child packages into one ordinary model package, and write the composition record beside it. \verb{--child NAMESPACE=PATH} once per child. \code{--check} re-flattens and fails unless the result equals the committed \code{--output} byte for byte
 }
 \details{
 The command is \verb{mantra compose}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,

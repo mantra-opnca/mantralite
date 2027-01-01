@@ -119,6 +119,31 @@ test_that("a project R built reopens in the CLI and records what the CLI records
   expect_s3_class(estimates, "mantra_result")
 })
 
+test_that("a build of a model document is the same revisions from R and from the binary", {
+  # MANTRA issue #503: the binary alone reads a document; its build's directory is for both.
+  work <- tempfile("mantra-project-build-")
+  dir.create(work)
+  on.exit(unlink(work, recursive = TRUE), add = TRUE)
+  document <- file.path(work, "study.mantra")
+  build <- file.path(work, "base")
+  dsl <- function(...) expect_identical(system2(cli, shQuote(c("dsl", ...)), stdout = FALSE, stderr = FALSE), 0L)
+  dsl("export", model, "-o", document)
+  dsl("build", document, "--build", "base", "--out-dir", build)
+  projects <- file.path(work, c("r", "cli"))
+  for (dir in projects) mantra_project_init(dir, name = "builds")
+
+  from_r <- mantra_project_add_build(build, project = projects[[1]], name = "base")
+  from_cli <- run_cli("project", "add-build", "--project", projects[[2]], build, "--name", "base")
+  expect_length(from_r$revisions, length(from_cli$revisions))
+  held <- lapply(projects, function(dir) mantra_project_show(project = dir, id = "base")$manifest)
+  expect_identical(held[[1]]$model, held[[2]]$model)
+  expect_identical(held[[1]]$derivation, held[[2]]$derivation)
+
+  # Given again, it is the revision the project has.
+  again <- run_cli("project", "add-build", "--project", projects[[1]], build)
+  expect_true(all(vapply(again$revisions, function(one) one$known, logical(1))))
+})
+
 test_that("a step's own arguments hold only what the caller gave", {
   # mantra-r issue #7: `ARGS` takes the rest of the line, so a global flag after it was the step's.
   argv <- function(...) attr(mantra_project_new_step(..., project = dir, revision = "base",

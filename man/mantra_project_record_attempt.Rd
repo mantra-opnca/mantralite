@@ -8,6 +8,7 @@ mantra_project_record_attempt(
   project,
   bundle = NULL,
   job = NULL,
+  revision = NULL,
   name = NULL,
   solver = NULL,
   solver_telemetry = NULL,
@@ -20,6 +21,8 @@ mantra_project_record_attempt(
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
 \item{job}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--job}).}
+
+\item{revision}{A string (\code{--revision}). The revision (an id or a name) the bundle is a run of, which must hold the bundle's model. Without it the run is of the document's build the bundle keeps, where it keeps one, and else of the earliest revision with the same bytes}
 
 \item{name}{A string (\code{--name}). A name for the attempt in \code{refs.json}}
 

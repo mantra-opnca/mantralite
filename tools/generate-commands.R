@@ -84,6 +84,7 @@ titles <- c(
   "references" = "Credit for the published methods MANTRA implements",
   "project init" = "Create a modeling project",
   "project add-model" = "Register a model package as a project revision",
+  "project add-build" = "Register a build of a model document as project revisions",
   "project add-data" = "Register a canonical event document as project data and a view",
   "project add-view" = "Record a filtered view of project data, derived from its source on demand",
   "project new-step" = "Create a copyable step directory in a project",

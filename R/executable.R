@@ -4,11 +4,20 @@
 
 cli_cache <- new.env(parent = emptyenv())
 
-# Commands the executable has and the native package, so this one, does not: `mantra dsl` is a
-# part of the command line that mantra-r is built without. tools/sync-upstream.R leaves them out
-# of the catalog snapshot, and an executable that has them is not a different one.
-omitted_commands <- c("dsl build", "dsl builds", "dsl check", "dsl export", "dsl fmt",
-  "dsl reference")
+# Commands the executable has and the native package does not: `mantra dsl` is a part of the
+# command line that mantra-r is built without. tools/sync-upstream.R leaves them out of the catalog
+# snapshot and writes them to one of their own, which R/dsl-run.R reads. An executable that has them
+# is not a different one.
+omitted_commands <- c("dsl build", "dsl builds", "dsl check", "dsl expand", "dsl export",
+  "dsl extensions", "dsl fit", "dsl fmt", "dsl lock", "dsl reference", "dsl restore")
+
+# Arguments of a shared command that mantra-r is built without, for the same reason.
+omitted_arguments <- list(fit = c("build_record", "keep_source"))
+
+# The arguments of a catalog entry that the functions are generated from.
+shared_arguments <- function(entry) {
+  Filter(function(arg) !arg$id %in% omitted_arguments[[entry$name]], entry$arguments)
+}
 
 executable_name <- function() if (.Platform$OS.type == "windows") "mantra.exe" else "mantra"
 
@@ -59,15 +68,17 @@ cli_condition <- function(class, message) {
   )
 }
 
-snapshot_text <- function() {
-  if (is.null(cli_cache$snapshot)) {
-    path <- system.file("catalog", "commands.json.xz", package = "mantralite", mustWork = TRUE)
+# A catalog snapshot by name: `commands`, or `dsl` for the commands mantra-r does not have.
+snapshot_text <- function(name = "commands") {
+  key <- paste0("snapshot_", name)
+  if (is.null(cli_cache[[key]])) {
+    path <- system.file("catalog", paste0(name, ".json.xz"), package = "mantralite", mustWork = TRUE)
     connection <- xzfile(path, "rb")
     on.exit(close(connection))
     lines <- readLines(connection, warn = FALSE, encoding = "UTF-8")
-    cli_cache$snapshot <- paste(lines, collapse = "\n")
+    cli_cache[[key]] <- paste(lines, collapse = "\n")
   }
-  cli_cache$snapshot
+  cli_cache[[key]]
 }
 
 # What a caller can pass to each command and what it gets back, as one string per command, and
@@ -76,7 +87,7 @@ catalog_signature <- function(catalog) {
   read <- c("id", "long", "positional", "required", "action", "min_values", "max_values",
     "value_type", "default_values", "possible_values")
   sign <- function(entry) {
-    arguments <- vapply(entry$arguments, function(arg) {
+    arguments <- vapply(shared_arguments(entry), function(arg) {
       as.character(jsonlite::toJSON(unname(arg[read]), auto_unbox = TRUE, null = "null"))
     }, "")
     paste(c(as.character(entry$interactive), as.character(entry$result), sort(arguments)),
@@ -127,7 +138,8 @@ probe_executable <- function(path) {
   snapshot <- jsonlite::fromJSON(snapshot_text(), simplifyVector = FALSE)
   facts <- list(
     version = live$version, catalog_schema = live$schema_version, build = live$build,
-    surface = live$surface
+    surface = live$surface,
+    omitted = intersect(omitted_commands, vapply(live$commands, function(entry) entry$name, ""))
   )
   if (!identical(live$schema_version, snapshot$schema_version)) {
     facts$compatible <- FALSE

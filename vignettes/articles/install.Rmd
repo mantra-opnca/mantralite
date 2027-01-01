@@ -35,8 +35,8 @@ MANTRA has no public release yet, so the executable cannot be downloaded at pres
 mantra_download()
 ```
 
-The file is installed only if its SHA-256 matches the release's manifest and it reports the version asked for. The manifest's signature is not
-checked, because this version of mantralite has no MANTRA public key.
+The file is installed only if MANTRA's key signed the release's manifest, the SHA-256 of the file matches the manifest, and the file reports the
+version asked for. Checking the signature needs the package 'openssl'.
 
 If you install the executable yourself and its directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
 below.

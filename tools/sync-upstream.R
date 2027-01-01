@@ -104,18 +104,34 @@ for (file in names(substitutions)) {
   }
 }
 
-# The catalog snapshot: what `mantra commands` prints, xz-compressed.
-snapshot <- file.path("inst", "catalog", "commands.json.xz")
-# Without the commands R/executable.R declares that mantra-r does not have.
+# The catalog snapshots: what `mantra commands` prints, xz-compressed. `commands` is without the
+# commands and arguments R/executable.R declares that mantra-r does not have, and `dsl` is the
+# commands left out of it.
+snapshots <- file.path("inst", "catalog", paste0(c("commands", "dsl"), ".json.xz"))
 declared <- new.env()
 sys.source(file.path("R", "executable.R"), declared)
+catalog_json <- function(catalog) {
+  as.character(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null", digits = NA,
+    pretty = TRUE))
+}
 without_omitted <- function(text) {
   catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
   keep <- vapply(catalog$commands, function(entry) !entry$name %in% declared$omitted_commands, TRUE)
-  if (all(keep)) return(text)
-  catalog$commands <- catalog$commands[keep]
-  as.character(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null", digits = NA,
-    pretty = TRUE))
+  catalog$commands <- lapply(catalog$commands[keep], function(entry) {
+    entry$arguments <- declared$shared_arguments(entry)
+    entry
+  })
+  catalog_json(catalog)
+}
+only_omitted <- function(text) {
+  catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+  catalog$commands <- Filter(function(entry) entry$name %in% declared$omitted_commands, catalog$commands)
+  missing <- setdiff(declared$omitted_commands, vapply(catalog$commands, function(entry) entry$name, ""))
+  if (length(missing)) {
+    stop("the executable has no command ", paste(missing, collapse = ", "), "; update R/executable.R",
+      call. = FALSE)
+  }
+  catalog_json(catalog[c("schema_version", "version", "build", "commands")])
 }
 # mantra-r's own tests, run against this package (`just test-upstream`). Copied with the package's
 # name for the native one's and nothing else changed; tests that cannot hold here are listed, with
@@ -150,26 +166,30 @@ if (check) {
 }
 
 if (file.exists(cli)) {
-  live <- without_omitted(paste(system2(cli, "commands", stdout = TRUE), collapse = "\n"))
-  if (check) {
-    current <- if (file.exists(snapshot)) {
-      paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")
+  printed <- paste(system2(cli, "commands", stdout = TRUE), collapse = "\n")
+  live <- c(without_omitted(printed), only_omitted(printed))
+  # The version and the build say which binary printed it, not what it takes.
+  unbuilt <- function(text) {
+    catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+    catalog[setdiff(names(catalog), c("version", "build"))]
+  }
+  for (index in seq_along(snapshots)) {
+    snapshot <- snapshots[[index]]
+    if (check) {
+      current <- if (file.exists(snapshot)) {
+        paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")
+      } else {
+        ""
+      }
+      if (!nzchar(current) || !identical(unbuilt(current), unbuilt(live[[index]]))) {
+        failed <- c(failed, snapshot)
+      }
     } else {
-      ""
+      connection <- xzfile(snapshot, "wb", compression = 9)
+      writeLines(live[[index]], connection, useBytes = TRUE)
+      close(connection)
+      cat("wrote", snapshot, "\n")
     }
-    # The version and the build say which binary printed it, not what it takes.
-    unbuilt <- function(text) {
-      catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
-      catalog[setdiff(names(catalog), c("version", "build"))]
-    }
-    if (!nzchar(current) || !identical(unbuilt(current), unbuilt(live))) {
-      failed <- c(failed, snapshot)
-    }
-  } else {
-    connection <- xzfile(snapshot, "wb", compression = 9)
-    writeLines(live, connection, useBytes = TRUE)
-    close(connection)
-    cat("wrote", snapshot, "\n")
   }
 } else {
   cat("sync-upstream: no mantra executable at", cli, "(set MANTRA_CLI); catalog not compared\n")
@@ -189,7 +209,7 @@ if (check) {
   cat("synced sources and catalog snapshot are current\n")
 } else {
   catalog <- jsonlite::fromJSON(
-    paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n"), simplifyVector = FALSE
+    paste(readLines(xzfile(snapshots[[1]]), warn = FALSE), collapse = "\n"), simplifyVector = FALSE
   )
   writeLines(c(
     sprintf("mantra-r: %s", git_head(upstream)),
