@@ -8,8 +8,8 @@ function_name <- function(command) paste0("mantra_", gsub("[- ]", "_", command))
 test_that("every CLI subcommand has an R function taking every one of its flags", {
   for (entry in commands) {
     name <- function_name(entry$name)
-    expect_true(exists(name, envir = asNamespace("mantra")), info = name)
-    formals <- names(formals(get(name, envir = asNamespace("mantra"))))
+    expect_true(exists(name, envir = asNamespace("mantralite")), info = name)
+    formals <- names(formals(get(name, envir = asNamespace("mantralite"))))
     ids <- vapply(entry$arguments, function(arg) arg$id, "")
     expect_setequal(setdiff(formals, c("solver", "solver_telemetry", "progress")), ids)
   }
@@ -62,7 +62,7 @@ test_that("the package exposes no interactive command and refuses one by name", 
   interactive <- Filter(function(entry) isTRUE(entry$interactive), spec$commands)
   expect_true(any(vapply(interactive, function(entry) entry$name == "ui", logical(1))))
   for (entry in interactive) {
-    expect_false(exists(function_name(entry$name), envir = asNamespace("mantra")), info = entry$name)
+    expect_false(exists(function_name(entry$name), envir = asNamespace("mantralite")), info = entry$name)
   }
   result <- jsonlite::fromJSON(
     mantralite:::rust_run(c("mantra", "ui"), mantralite:::package_version(), "test", NULL),

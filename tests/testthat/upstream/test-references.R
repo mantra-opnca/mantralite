@@ -3,7 +3,7 @@
 
 test_that("every command that credits a method has a References section (issue #427)", {
   spec <- mantra_command_spec()
-  rd <- tools::Rd_db("mantra")
+  rd <- tools::Rd_db("mantralite")
   topics <- sub("\\.Rd$", "", basename(names(rd)))
   credited <- Filter(function(entry) length(entry$credits) > 0L, spec$commands)
   for (entry in credited) {

@@ -146,6 +146,9 @@ render_test <- function(file) {
   for (pair in list(c("mantra:::", "mantralite:::"), c("mantra::", "mantralite::"),
     c("library(mantra)", "library(mantralite)"),
     c('packageVersion("mantra")', 'packageVersion("mantralite")'),
+    # Left as they are, these test the native package where it is installed and fail where it is not.
+    c('asNamespace("mantra")', 'asNamespace("mantralite")'),
+    c('Rd_db("mantra")', 'Rd_db("mantralite")'),
     c('"mantra-r"', '"mantralite"'))) {
     text <- gsub(pair[[1]], pair[[2]], text, fixed = TRUE)
   }
