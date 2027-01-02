@@ -140,3 +140,16 @@ test_that("a status line still being written is left for the next look", {
   append("ee\n")
   expect_identical(mantralite:::read_new_lines(path, 8)$lines, "three")
 })
+
+test_that("a report has the same bytes on every system", {
+  # The executable itself: a recorded answer would be compared with its own copy.
+  skip_without_cli(direct = TRUE)
+  side <- function(symbol, scale) {
+    c("    \"dimension\": \"L^-3\u00b7M\",", "    \"dimensionless\": false,", sprintf("    \"scale\": %s,", scale),
+      sprintf("    \"symbol\": \"%s\",", symbol), "    \"valid\": true")
+  }
+  # As MANTRA 0.1.0 prints it on macOS.
+  printed <- paste(c("{", "  \"commensurable\": true,", "  \"factor\": 999.9999999999998,",
+    "  \"from\": {", side("mg/L", "0.9999999999999998"), "  },", "  \"to\": {", side("ng/mL", "0.001"), "  }", "}"), collapse = "\n")
+  expect_identical(charToRaw(attr(mantra_units("mg/L", "ng/mL"), "json")), charToRaw(enc2utf8(printed)))
+})
