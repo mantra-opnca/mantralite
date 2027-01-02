@@ -1,4 +1,4 @@
-# mantralite (development version)
+# mantralite 0.2.0
 
 * New functions write a data-binding profile from the columns of a CSV file or a data frame.
   `mantra_binding()` starts one, the `binding_*()` functions declare columns, codes, units,
