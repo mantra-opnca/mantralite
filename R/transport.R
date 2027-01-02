@@ -164,7 +164,7 @@ rust_run <- function(args, version, call, progress = NULL, input = NULL, directo
     if (is.null(progress_path) || is.null(progress)) return(invisible())
     new <- read_new_lines(progress_path, offset)
     offset <<- new$offset
-    for (line in new$lines) {
+    for (line in sub("\r$", "", new$lines)) {
       if (!nzchar(line)) next
       # A callback that fails stops receiving; the command goes on.
       ok <- tryCatch({

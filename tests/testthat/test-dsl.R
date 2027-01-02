@@ -68,6 +68,10 @@ test_that("text is edited into a new value", {
   expect_identical(as.character(after), "Model y\n")
   expect_identical(nrow(after$fragments), 1L)
   expect_identical(edit(before, editor = function(path) NULL), before)
+  # An editor that writes the line ends of Windows changes them only in text that had them.
+  windows <- function(path) writeBin(charToRaw("Model y\r\nInputs\r\n"), path)
+  expect_identical(as.character(edit(before, editor = windows)), "Model y\nInputs\n")
+  expect_identical(as.character(edit(mantra_dsl("Model x\r\nInputs\r\n"), editor = windows)), "Model y\r\nInputs\r\n")
   expect_error(edit(before), "not interactive")
 })
 

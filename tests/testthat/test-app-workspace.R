@@ -20,8 +20,9 @@ test_that("the projects under a directory are MANTRA's list of them, each with a
 
   workspace <- mantralite:::app_workspace(root)
   projects <- mantralite:::app_workspace_payload(workspace)$projects
+  # Shown with the separator of the system.
   expect_identical(vapply(projects, function(project) project$relative, ""),
-    c("alpha", "later", file.path("studies", "alpha-again")))
+    c("alpha", "later", paste("studies", "alpha-again", sep = if (.Platform$OS.type == "windows") "\\" else "/")))
   ids <- vapply(projects, function(project) project$id, "")
   expect_identical(ids[[3]], paste0(ids[[1]], "-copy"))
   expect_identical(vapply(projects, function(project) project$opens, TRUE), c(TRUE, FALSE, TRUE))

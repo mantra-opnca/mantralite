@@ -251,7 +251,10 @@ edit.mantra_dsl <- function(name, editor = NULL, ...) {
   } else {
     editor(path)
   }
-  revised(name, read_source(path))
+  text <- read_source(path)
+  # An editor on Windows may end every line in its own way. The text keeps the line ends it had.
+  if (!grepl("\r\n", name$text, fixed = TRUE)) text <- gsub("\r\n", "\n", text, fixed = TRUE)
+  revised(name, text)
 }
 
 # New text in place of another, in the same directory.

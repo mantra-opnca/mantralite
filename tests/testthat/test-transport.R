@@ -108,7 +108,8 @@ test_that("an executable that cannot be started is a launch error", {
 
 test_that("a callback that fails stops receiving, and the command goes on", {
   path <- stand_in_executable(withr::local_tempdir(), c(
-    "writeLines(c('{\"event\": \"one\"}', '', '{\"event\": \"two\"}'), args[4])",
+    # The line ends of Windows, on every system.
+    "writeBin(charToRaw('{\"event\": \"one\"}\\r\\n\\r\\n{\"event\": \"two\"}\\r\\n'), args[4])",
     "writeLines('{\"status\": \"success\", \"warnings\": [], \"error\": []}', Sys.getenv('MANTRA_OUTCOME'))",
     "cat('{\"unit\": \"kg\"}\\n')"
   ))

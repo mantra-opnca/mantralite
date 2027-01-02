@@ -69,7 +69,8 @@ mantra_table(fit, symbols = TRUE)   # a flextable
 mantra_app(fit)                     # a browser application
 ```
 
-`vignette("mantralite")` introduces the package. The [website](https://lite.mantra.tools/)
+`vignette("mantralite")` introduces the package, `vignette("tables")` describes the parameter tables, and
+`vignette("app")` the application. The [website](https://lite.mantra.tools/)
 has an illustrated walkthrough of the application and articles on data, models, diagnostics, simulation and
 projects. `just site` builds the website in `docs/`, with the output of the articles if an executable is found.
 

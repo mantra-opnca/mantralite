@@ -32,6 +32,7 @@
 * Updated to the commands of MANTRA 0.1.0. New function: `mantra_project_add_build()`.
   `mantra_simulate()` has the argument `experiment`, and `mantra_project_record_attempt()` has
   `revision`.
+* On Windows, a `progress` function no longer receives blank lines or a carriage return at the end of a line.
 * `mantra_download()` and `mantra_cli_info()` say why an executable does not run on this computer, such as a
   Linux system whose C library is too old for it.
 * `mantra_download()` checks the signature of a release's manifest with MANTRA's public key.
