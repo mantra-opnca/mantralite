@@ -1,0 +1,37 @@
+{
+  "schema_version": "mantra.decision/v1alpha1",
+  "decision_id": "dec:fe352dae6aa3c76666d4affa15f54281d8009dd174da0f71c9904a80cbd0fcc0",
+  "comparison": "cmp:b731d6025b47c0256243400f2861a8d2af0673a4159b3be37c689d629063aae1",
+  "candidates": [
+    "import-20261017-120000-0001",
+    "import-20261017-120000-0002",
+    "import-20261017-120000-0003",
+    "import-20261017-120000-0004"
+  ],
+  "exclusions": [
+    {
+      "attempt_id": "import-20261017-120000-0003",
+      "reason": "a surface exploration, not a fit"
+    }
+  ],
+  "counts": {
+    "candidates": 4,
+    "eligible": 3,
+    "failed": 0,
+    "indeterminate": 1,
+    "excluded": 1
+  },
+  "criteria": [
+    "converged under the declared stopping rule",
+    "uncertainty report qualified"
+  ],
+  "outcome": {
+    "kind": "selected",
+    "attempt_id": "import-20261017-120000-0001"
+  },
+  "rationale": "the converged fit; the fit started at the truth values reaches the same optimum and adds nothing, and the five-iteration attempt stopped short with an uncertainty report that is not qualified",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  }
+}

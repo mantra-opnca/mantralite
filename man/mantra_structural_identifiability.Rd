@@ -23,23 +23,37 @@ mantra_structural_identifiability(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_structural_identifiability}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_structural_identifiability}.
 }
 \description{
-Runs \verb{mantra structural-identifiability} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Structural identifiability of a \code{generic_ode} model's unknowns: Sedoglavic's exact rank test of the observed outputs' Taylor coefficients over a prime field at random points, from a \code{mantra.structural-identifiability-request/v1alpha1}. It is the noise-free question, what the outputs as functions of time determine under the declared input, never what a dataset determines (that is \verb{mantra identifiability}). Full rank is certain; a deficiency carries the reported probability bound. Only rational dynamics are evaluated, and any other node that depends on an unknown or the state is refused by name
 }
 \details{
-Structural identifiability of a \code{generic_ode} model's unknowns (issue #329, slice 5): Sedoglavic's exact rank test of the observed outputs' Taylor coefficients over a prime field at random points, from a \code{mantra.structural-identifiability-request/v1alpha1}. It is the noise-free question, what the outputs as functions of time determine under the declared input, never what a dataset determines (that is \verb{mantra identifiability}). Full rank is certain; a deficiency carries the reported probability bound. Only rational dynamics are evaluated, and any other node that depends on an unknown or the state is refused by name
+The command is \verb{mantra structural-identifiability}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+\item \code{structural-identifiability}: \code{sedoglavic2002} (variant implemented); \code{mantra_references("structural-identifiability")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
+Sedoglavic, Alexandre (2002). A Probabilistic Algorithm to Test Local Algebraic Observability in Polynomial Time. Journal of Symbolic Computation 33(5):735-755. https://doi.org/10.1006/jsco.2002.0532
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"structural-identifiability"}.
+\code{mantra_cli_help("structural-identifiability")} prints the command line help.
 }

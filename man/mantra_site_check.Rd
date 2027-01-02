@@ -14,23 +14,34 @@ mantra_site_check(
 \arguments{
 \item{profile}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. The execution profile: a \code{mantra.execution-profile/v1alpha1} document, or a \code{.lua} file that gives one, whose resolved settings the report then prints. Reads \code{execution-profile} (\code{mantra_document_show()}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_site_check}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_site_check}.
 }
 \description{
-Runs \verb{mantra site check} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Checks a site: the transport reaches it, the staging root is writable, its \code{mantra} is this version and runs the supervisor, the manager's commands are there, the hooks load. Prints \code{mantra.site-check/v1alpha1}; the exit status is a failure unless every check passed
 }
+\details{
+The command is \verb{mantra site check}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"site check"}.
+\code{mantra_cli_help("site check")} prints the command line help.
 }

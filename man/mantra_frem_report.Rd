@@ -38,29 +38,29 @@ mantra_frem_report(
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_frem_report}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_frem_report}.
 }
 \description{
-Runs \verb{mantra frem report} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Report a fitted FREM model: for no covariate, each covariate alone, all of them and any requested subset, the conditional coefficients \code{B_S}, the remaining variability \code{V_S} and reference-to-value contrasts, back-transformed only through a recognized log or identity link (median and mean apart), with the delta-method standard error from the fit's uncertainty report and draw quantiles where it has draws
 }
 \details{
-Report a fitted FREM model: for no covariate, each covariate alone, all of them and any requested subset, the conditional coefficients \code{B_S}, the remaining variability \code{V_S} and reference-to-value contrasts, back-transformed only through a recognized log or identity link (median and mean apart), with the delta-method standard error from the fit's uncertainty report and draw quantiles where it has draws
+The command is \verb{mantra frem report}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{frem}: \code{karlsson2012} (origin), \code{yngman2022} (variant implemented); \code{mantra_references("frem")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -68,7 +68,9 @@ Published methods this command runs, each claim checked in the work cited
 Karlsson, Mats O. (2012). A full model approach based on the covariance matrix of parameters and covariates. PAGE 21 (2012), Abstract 2455, Venice, Italy. https://www.page-meeting.org/?abstract=2455
 
 Yngman, Gunnar; Bjugård Nyberg, Henrik; Nyberg, Joakim; Jonsson, E. Niclas; Karlsson, Mats O. (2022). An introduction to the full random effects model. CPT: Pharmacometrics & Systems Pharmacology 11(2):149-160. https://doi.org/10.1002/psp4.12741
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"frem report"}.
+\code{mantra_cli_help("frem report")} prints the command line help.
 }

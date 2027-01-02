@@ -1,0 +1,299 @@
+---
+title: "Figures of your own"
+description: "A figure from a data frame, and changes to the layers of a figure that MANTRA made."
+---
+
+```{r, echo = FALSE, results = "asis"}
+source("_common.R")
+```
+
+```{r, include = FALSE}
+invisible(file.copy(system.file("extdata", "figure", "profile.csv", package = "mantralite"), "profile.csv"))
+if (has_cli) {
+  invisible(mantra_bind_data("study.csv", binding = "binding.json", output = "events.json"))
+  invisible(file.copy("base.model.json", "one.model.json"))
+  invisible(file.copy("base.model.json", "two.model.json"))
+  invisible(mantra_model_apply("two.model.json", '{"kind": "add_peripheral",
+    "clearance": {"id": "Q", "value": 2, "unit": "L/h", "domain": "positive"},
+    "volume": {"id": "VP", "value": 30, "unit": "L", "domain": "positive"}}'))
+  one <- mantra_fit("one.model.json", "events.json", max_iterations = 200, threads = 2)
+  two <- mantra_fit("two.model.json", "events.json", max_iterations = 200, threads = 2)
+  stopifnot(one$converged, two$converged)
+}
+```
+
+[Diagnostic figures](figures.html) draws the figures that MANTRA makes from a report. This article describes two further tasks: drawing a table of
+your own, and changing individual layers of a figure that a `mantra_plot_*()` function made.
+
+Both give a MANTRA plot specification. It holds the tables and the layers that are drawn from them, and `mantra_plot_render()` draws it as SVG or PNG. The
+functions in this article work in R alone. Only the checks and the drawing by MANTRA need the executable.
+
+## A figure from a data frame
+
+The file `profile.csv` has the concentrations of one participant at six visits, with the median and the 10th and 90th percentiles of the cohort.
+
+```{r, eval = TRUE}
+visits <- read.csv("profile.csv")
+visits
+```
+
+`mantra_figure()` starts a figure with this table. `figure_x()` and `figure_y()` describe the axes, and `figure_points()` adds the first layer. `fig_aes()` names
+the columns to draw. A value that is the same for the whole layer, such as an opacity, is an argument of the layer instead.
+
+```{r, eval = TRUE}
+dots <- mantra_figure(visits, table = "visits", title = "P01 and the cohort") |>
+  figure_x("Time after dose", unit = "h") |>
+  figure_y("Concentration", unit = "mg/L") |>
+  figure_points(fig_aes(x = hour, y = P01),
+    id = "individual", name = "P01", role = "observed")
+```
+
+Layers are drawn in order, so the last one is on top. `before` places a layer behind another.
+
+```{r, eval = TRUE}
+cohort <- dots |>
+  figure_line(fig_aes(x = hour, y = median),
+    id = "center", name = "Visit median", role = "observed_statistic",
+    before = "individual") |>
+  figure_ribbon(fig_aes(x = hour, ymin = p10, ymax = p90),
+    id = "range", name = "10th to 90th percentile", role = "distribution",
+    opacity = 0.23, before = "center",
+    interval = fig_interval("Central 80% of concentrations measured at each visit",
+      level = 0.8, source = "Empirical percentiles", scale = "natural"))
+cohort
+```
+
+Each function returns a new figure, so `dots` still has one layer. `figure_spec()` gives the specification.
+
+```{r}
+spec <- figure_spec(cohort)
+mantra_plot_validate(spec)$valid
+drawn <- mantra_plot_render(spec, format = "svg", output = "cohort.svg")
+```
+
+```{r, echo = FALSE}
+figure("cohort.svg", "Concentrations of participant P01 as circles over the cohort's median and a band from its 10th to its 90th percentile.")
+```
+
+A ribbon must say what its interval is, and MANTRA prints the description below the figure. `fig_interval()` describes bounds that are already in the table. For a 90%
+interval, calculate the 5th and 95th percentiles and draw those columns. A different `level` alone would mislabel the band.
+
+`figure_x()` and `figure_y()` also set the scale, limits and ticks. The unit is a label, and changing it converts no values.
+
+## A label for one visit
+
+A second table can hold the single row to label. The position of the label is also a column, which keeps the text clear of the circle.
+
+```{r, eval = TRUE}
+visit8 <- subset(visits, hour == 8)
+visit8$caption <- sprintf("P01: %.3f mg/L", visit8$P01)
+visit8$beside <- visit8$hour + 1.6
+visit8$above <- visit8$P01 + 0.35
+
+labelled <- cohort |>
+  figure_add_table(visit8, id = "at-eight") |>
+  figure_reference(x = 8, id = "visit", before = "individual", in_legend = FALSE) |>
+  figure_text(fig_aes(x = beside, y = above, label = caption),
+    table = "at-eight", id = "value", role = "observed", in_legend = FALSE)
+```
+
+```{r}
+drawn <- mantra_plot_render(figure_spec(labelled), format = "svg", output = "labelled.svg")
+```
+
+```{r, echo = FALSE}
+figure("labelled.svg", "The same figure with a dotted vertical line at 8 hours and the label P01: 1.072 mg/L beside the circle.")
+```
+
+The layer `value` draws one row of its own table. The six rows of `visits` are unchanged.
+
+## A failed edit and its repair
+
+A change that cannot be drawn is refused, and the figure stays as it was. The message names the layer, the table and what is missing.
+
+```{r, eval = TRUE, error = TRUE}
+dots |>
+  figure_ribbon(fig_aes(x = hour, ymin = p10), id = "range",
+    interval = fig_interval("Central 80% of concentrations", level = 0.8))
+```
+
+Here the upper bound was not mapped. Adding `ymax = p90` to `fig_aes()` repairs it.
+
+A layer can be chosen by its id or described by `fig_layer()`. A description that fits no layer or several lists the candidates.
+
+```{r, eval = TRUE, error = TRUE}
+figure_remove(cohort, fig_layer(geom = "bar"))
+```
+
+`figure_check()` lists everything that is wrong with a figure, for example one that was read from a file. It applies the rules in R and, with the executable, MANTRA's own.
+
+```{r, eval = TRUE}
+figure_check(cohort)
+```
+
+## Markers on a prediction line
+
+`mantra_figure()` also accepts the result of a `mantra_plot_*()` function. The next figure shows the observations and predictions of participant 001. The fits `one` and `two` are
+those of [Fitting and assessing a model](fitting.html).
+
+```{r}
+original <- mantra_plot_observations("events.json", subject = "001",
+  diagnostics = one$diagnostics)
+fig <- mantra_figure(original)
+figure_layers(fig)[c("order", "id", "name", "role", "geom", "table", "rows")]
+```
+
+The individual prediction is a line. To mark its value at each visit, duplicate the line as points and move the copy behind the observations.
+
+```{r}
+marked <- fig |>
+  figure_duplicate(fig_layer(role = "predicted", geom = "line"),
+    id = "fitted-points", geom = "point",
+    name = "Individual prediction at visits") |>
+  figure_move("fitted-points", before = fig_layer(role = "observed")) |>
+  figure_update("fitted-points", in_legend = FALSE)
+drawn <- mantra_plot_render(figure_spec(marked), format = "svg", output = "marked.svg")
+```
+
+```{r, echo = FALSE}
+figure("marked.svg", "Observations of participant 001 with the individual and population predictions as lines, and filled circles on the individual prediction at each visit.")
+```
+
+The copy draws the same table and columns as the line. The message gives the number of rows, because a copy marks every row of the table. If a line was drawn from a dense grid of times, its copy
+has a marker at each of them. For markers at the visits, choose the layer with predictions at the observation times.
+
+`figure_tables()` lists the columns of each table with their units and roles, and `figure_table()` returns one table as a data frame. A table changed in R can be added under a new id
+with `figure_add_table()`.
+
+The specification records mantralite as the author of the changes and keeps the sources and notes of the original. MANTRA's figure itself is not changed.
+
+## The same edits on another fit
+
+`figure_reapply()` repeats the edits on a new figure from the same function, here with the two-compartment fit.
+
+```{r}
+fresh <- mantra_plot_observations("events.json", subject = "001",
+  diagnostics = two$diagnostics)
+again <- figure_reapply(marked, to = fresh)
+drawn <- mantra_plot_render(figure_spec(again), format = "svg", output = "again.svg")
+```
+
+```{r, echo = FALSE}
+figure("again.svg", "The same participant with the predictions of the two-compartment fit, which are closer to the late observations.")
+```
+
+Layers that were described by role are found again in the new figure. If a description no longer fits exactly one layer, `figure_reapply()` stops and names it.
+`figure_code()` returns the R code of all edits.
+
+A plotset of a project records the calls of `mantra_plot_*()` functions and not these edits. When the plotset is drawn for another run, its figures do not include them.
+
+## One line for each participant and a panel for each dose
+
+The study's CSV has three dose groups. The `group` column separates the lines, and `figure_facet()` makes the panels. Rows are joined in the order in which they are given.
+
+```{r, eval = TRUE}
+study <- read.csv("study.csv", colClasses = c(ID = "character"))
+study$dose <- ave(study$AMT, study$ID, FUN = function(amount) amount[!is.na(amount)][1])
+study$dose <- factor(paste(study$dose, "mg"), levels = paste(sort(unique(study$dose)), "mg"))
+measured <- subset(study, EVID == 0 & CENS == 0, c(ID, TIME, DV, dose))
+below <- sum(study$EVID == 0 & study$CENS == 1)
+
+profiles <- mantra_figure(measured, table = "measured", title = "Concentrations by dose",
+    roles = c(subject = "ID")) |>
+  figure_x("Time after dose", unit = "h") |>
+  figure_y("Concentration", unit = "mg/L", transform = "log10") |>
+  figure_line(fig_aes(x = TIME, y = DV, group = ID), id = "participants",
+    name = "Participant", role = "observed", opacity = 0.25) |>
+  figure_facet(cols = dose) |>
+  figure_labels(notes = paste(below, "values below the limit of quantification are not shown."))
+```
+
+`roles` identifies the participant column. A line that would then join several participants gives a warning. The order of the factor levels is the order of the panels.
+
+## A summary calculated in R
+
+The medians and percentiles are calculated at each time and dose, and go into a table of their own. `fig_stat()` records how they were obtained. The summary stops at 24 hours, because some later values
+are below the limit of quantification.
+
+```{r, eval = TRUE}
+early <- subset(measured, TIME <= 24)
+at <- interaction(early$TIME, early$dose, drop = TRUE)
+summary <- do.call(rbind, lapply(split(early, at), function(rows) {
+  q <- quantile(rows$DV, c(0.1, 0.5, 0.9), type = 7, names = FALSE)
+  data.frame(TIME = rows$TIME[1], dose = rows$dose[1], low = q[1], median = q[2], high = q[3])
+}))
+summary <- summary[order(summary$dose, summary$TIME), ]
+how <- fig_stat("quantile", algorithm = "stats::quantile()", type = 7)
+
+by_dose <- profiles |>
+  figure_add_table(summary, id = "summary") |>
+  figure_ribbon(fig_aes(x = TIME, ymin = low, ymax = high), table = "summary",
+    id = "range", name = "10th to 90th percentile", role = "distribution", stat = how,
+    before = "participants",
+    interval = fig_interval("Central 80% of measured concentrations at each time and dose",
+      level = 0.8, source = "Empirical percentiles", scale = "natural")) |>
+  figure_line(fig_aes(x = TIME, y = median), table = "summary", id = "median",
+    name = "Median", role = "observed_statistic", stat = how)
+```
+
+```{r}
+drawn <- mantra_plot_render(figure_spec(by_dose), format = "svg", output = "by-dose.svg",
+  width = 960, height = 420)
+```
+
+```{r, echo = FALSE}
+figure("by-dose.svg", "Three panels, one for each dose: thin lines for the participants, the median as a line and a band from the 10th to the 90th percentile, on a logarithmic axis.")
+```
+
+The two tables have different numbers of rows and are not joined. Each has the column `dose`, so each is divided among the panels. A table without that column would be drawn in every panel, with a warning.
+This is useful for a reference that applies to all panels.
+
+## Colours and symbols by role
+
+A layer has a role, such as `observed` or `predicted`, and the theme sets the colour, symbol and line type of each role. A change to a role therefore applies to every layer that has it.
+`mantra_plot_theme()` gives a theme as
+a list, and `theme_patch` takes a list of changes to the theme that is drawn.
+
+```{r}
+roles <- lapply(mantra_plot_theme("light")$roles, function(role) {
+  if (role$role == "predicted") role[c("shape", "dash")] <- c("square", "dashed")
+  role
+})
+drawn <- mantra_plot_render(figure_spec(marked), format = "svg", output = "symbols.svg",
+  theme_patch = list(list(roles = roles)))
+```
+
+```{r, echo = FALSE}
+figure("symbols.svg", "The figure of participant 001 with the individual prediction as a dashed line and square markers.")
+```
+
+The line and its markers both have the role `predicted`, so both have changed.
+
+## What the file contains
+
+`writeLines(as.character(cohort), "cohort.spec.json")` writes the specification to a file, which `mantra_figure()` reads again. The file contains every value of its tables, including columns that no layer draws. `figure_prune()`
+removes the unused columns and tables before a file is shared.
+
+```{r, eval = TRUE}
+figure_tables(labelled)[c("table", "column", "used_by")]
+pruned <- figure_prune(labelled)
+figure_tables(pruned)[c("table", "column", "used_by")]
+```
+
+## The same figure from the command line
+
+These commands of the `mantra` program do the same as the functions. `mantra document` edits a draft one value at a time, so a figure built this way needs a command for every cell of its table.
+
+| In R | On the command line |
+|---|---|
+| `mantra_figure()` | `mantra document new --schema plot-spec --draft visits.draft` |
+| `figure_points()`, `figure_line()` | `mantra document insert visits.draft /layers/- --object`, then `set` and `choose` for each field |
+| `as.character()` | `mantra document export visits.draft --output cohort.spec.json` |
+| `mantra_plot_validate()` | `mantra plot validate cohort.spec.json` |
+| `mantra_plot_render()` | `mantra plot render cohort.spec.json --format svg --output cohort.svg` |
+
+The [MANTRA book](https://book.mantra.tools/plotting.html#sec-custom-plot) has the full script for this figure.
+
+## The figure editor of the application
+
+The **Figures** tab of the application makes the same changes on a page beside MANTRA's drawing, and **Copy R** gives the code. The [app walkthrough](app-tour.html#edit-a-figure) describes it.

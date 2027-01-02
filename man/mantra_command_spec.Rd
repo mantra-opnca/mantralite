@@ -2,7 +2,7 @@
 % Please edit documentation in R/invoke.R
 \name{mantra_command_spec}
 \alias{mantra_command_spec}
-\title{The \code{mantra} CLI's subcommands and flags}
+\title{List the commands and their arguments}
 \usage{
 mantra_command_spec()
 }
@@ -10,7 +10,7 @@ mantra_command_spec()
 A list with \code{version}, \code{global} and \code{commands}.
 }
 \description{
-Read from the CLI's own parser: the global flags, and per subcommand its positionals and flags
-with their action, arity, defaults, accepted values, value type and help. Every \verb{mantra_*}
-command function is generated from it.
+Use \code{mantra_command_spec()} to find the argument names of a command, for \code{\link[=mantra_run]{mantra_run()}} or for a
+script that builds calls. For each command and each global option the list gives the
+positional arguments and flags, with defaults, accepted values, value types and help.
 }

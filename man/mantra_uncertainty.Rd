@@ -2,7 +2,7 @@
 % Please edit documentation in R/commands.R, R/examples.R
 \name{mantra_uncertainty}
 \alias{mantra_uncertainty}
-\title{Geometry-first parameter uncertainty}
+\title{Estimate parameter uncertainty}
 \usage{
 mantra_uncertainty(
   model,
@@ -43,34 +43,34 @@ mantra_uncertainty(
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_uncertainty}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_uncertainty}.
 }
 \description{
-Runs \verb{mantra uncertainty} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Parameter uncertainty of a fitted model of any latent structure (\code{--fit-result}), by the provider a parameter-uncertainty request declares (\code{--request}; every field at its default without one): the covariance from the declared metric, factored with no ridge first and reported with its spectrum, qualified only at full rank; \code{--draws} adds parameter draws and \code{--d-ofv} each draw's objective difference
 }
 \details{
-Parameter uncertainty of a fitted model of any latent structure (\code{--fit-result}), by the provider a parameter-uncertainty request declares (\code{--request}; every field at its default without one): the covariance from the declared metric, factored with no ridge first and reported with its spectrum, qualified only at full rank; \code{--draws} adds parameter draws and \code{--d-ofv} each draw's objective difference
+The command is \verb{mantra uncertainty}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{complete-data-louis}: \code{louis1982} (origin); \code{mantra_references("complete-data-louis")}.
 \item \code{d-ofv}: \code{niebecker2013} (origin), \code{dosne2016b} (variant implemented), \code{dosne2016a} (variant implemented); \code{mantra_references("d-ofv")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -94,7 +94,9 @@ Niebecker, Ronald; Karlsson, Mats O. (2013). Are datasets for NLME models large 
 Dosne, Anne-Gaëlle; Niebecker, Ronald; Karlsson, Mats O. (2016). dOFV distributions: a new diagnostic for the adequacy of parameter uncertainty in nonlinear mixed-effects models applied to the bootstrap. Journal of Pharmacokinetics and Pharmacodynamics 43(6):597-608. https://doi.org/10.1007/s10928-016-9496-7
 
 Dosne, Anne-Gaëlle; Bergstrand, Martin; Harling, Kajsa; Karlsson, Mats O. (2016). Improving the estimation of parameter uncertainty distributions in nonlinear mixed effects models using sampling importance resampling. Journal of Pharmacokinetics and Pharmacodynamics 43(6):583-596. https://doi.org/10.1007/s10928-016-9487-8
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"uncertainty"}.
+\code{mantra_cli_help("uncertainty")} prints the command line help.
 }

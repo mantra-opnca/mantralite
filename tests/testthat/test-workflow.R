@@ -45,7 +45,7 @@ test_that("a text command, a written file and a hard error keep the native packa
   expect_identical(error$command, "fit")
 
   help <- capture.output(text <- mantra_cli_help("units"))
-  expect_match(text, "Usage: mantra units")
+  expect_match(text, "Usage: mantra([.]exe)? units")
 })
 
 test_that("a data frame and an edited result reach the executable as documents", {

@@ -11,21 +11,21 @@ progress_flags <- c(
   "progress_destination", "progress_file", "color"
 )
 
-#' Live status of a long command
+#' Show the status of a long command
 #'
-#' Settings for the `progress` argument of every `mantra_*` command function, or for
-#' `options(mantra.progress = )`. Status is presentation only: a result, a report and a run bundle
-#' are the same with it on or off. In an interactive session it is drawn with cli by default; in
-#' `Rscript` and other non-interactive sessions it is off unless asked for.
+#' Choose what is shown while a command runs. Pass the settings as the `progress` argument of a
+#' command function, or set them for a session with `options(mantra.progress = )`. The settings
+#' change no result, report or run bundle. Status is drawn by default in an interactive session,
+#' and is off in `Rscript`.
 #'
 #' @param show `TRUE` to draw status, `FALSE` for none, `NULL` (default) for `interactive()`.
-#' @param verbosity `"quiet"`, `"normal"` (the CLI's default) or `"verbose"`: execution choices,
-#'   every outer-iteration summary (still rate limited) and the artifacts written.
-#' @param interval Least time between two periodic snapshots, such as `"500ms"` or `"2s"` (the
-#'   CLI's default), from 250ms to 60s.
-#' @param file A path to write the CLI's `mantra.progress-event/v1alpha1` JSON lines to instead,
-#'   for monitoring from another program; nothing is drawn.
-#' @param on_event A function given each event as a list, in place of the cli drawing.
+#' @param verbosity `"quiet"`, `"normal"` (the CLI default) or `"verbose"`, which adds execution
+#'   choices, a summary of each outer iteration and the files written.
+#' @param interval Shortest time between two periodic updates, from `"250ms"` to `"60s"`. The CLI
+#'   default is `"2s"`.
+#' @param file A file for the status as `mantra.progress-event/v1alpha1` JSON lines, to monitor a
+#'   run from another program. Nothing is drawn in R.
+#' @param on_event A function called with each event as a list, instead of drawing it.
 #' @return A `mantra_progress` list.
 #' @examples
 #' # Draw every outer iteration of long fits for the rest of the session:

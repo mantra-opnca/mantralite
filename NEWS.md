@@ -1,10 +1,56 @@
 # mantralite (development version)
 
+* New functions write a data-binding profile from the columns of a CSV file or a data frame.
+  `mantra_binding()` starts one, the `binding_*()` functions declare columns, codes, units,
+  covariates, doses and results, `binding_check()` and `binding_preview()` show what MANTRA makes of
+  the data, and `binding_write()` writes the profile that `mantra_bind_data()` reads.
+  `binding_dictionary()` and `binding_suggest()` describe a table and suggest mappings (#29).
+* `mantra_adppk()` and the `adppk_*()` functions write an ADPPK import request in the same way (#29).
+* **Add data** in the application has a form for each part of a binding profile or an ADPPK request, with
+  the codes of each column and their counts. It previews the records, downloads the profile and copies
+  the R code that makes it, before anything is added to the project (#29).
+* New functions build a figure from a data frame or a CSV file, and change the layers of a figure that a
+  `mantra_plot_*()` function made. `mantra_figure()` starts one. `figure_points()`, `figure_line()`,
+  `figure_ribbon()` and others add layers, and `figure_duplicate()`, `figure_update()`, `figure_move()`
+  and `figure_remove()` change them. `figure_check()` explains problems by layer and table,
+  `figure_spec()` gives the specification that MANTRA draws, `figure_code()` writes the R code, and
+  `figure_reapply()` repeats the edits on the figure of another fit (#32).
+* The **Figures** tab of the application has a figure editor. **Edit a copy** changes the layers of a project's
+  figure, and **New figure** draws a CSV file. It shows MANTRA's drawing after each change, copies the R code,
+  downloads the specification, SVG and PNG, and saves the figure in the workspace. The project is not changed (#32).
+* The **Figures** tab of the application lists figures in the order of their plotset, not by their ids.
+* In **Add data**, the suggested name of the data follows the file when another file is chosen.
+* `mantra_app()` no longer chooses a port that another program is using on this computer.
+* The plots in the application's view of one result change colours when the computer switches between light
+  and dark while the page is open. Their titles and labels could become unreadable.
+* New functions for models as text. `mantra_dsl()` makes the source of a `.mantra` document from
+  strings, files and shared parts. `mantra_dsl_check()`, `mantra_dsl_build()` and `mantra_dsl_fit()`
+  check, build and fit it, and `mantra_dsl_export()` and `mantra_dsl_restore()` go back from a model
+  or a run to text. `mantra_dsl_engine()` adds a `mantra` chunk to R Markdown and Quarto (#30).
+* `dsl_parameters()`, `dsl_variability()` and `dsl_individual()` write parts of a model from a data
+  frame, a covariance matrix and R expressions (#30).
+* Updated to the commands of MANTRA 0.1.0. New function: `mantra_project_add_build()`.
+  `mantra_simulate()` has the argument `experiment`, and `mantra_project_record_attempt()` has
+  `revision`.
+* On Windows, a `progress` function no longer receives blank lines or a carriage return at the end of a line.
+* `mantra_download()` and `mantra_cli_info()` say why an executable does not run on this computer, such as a
+  Linux system whose C library is too old for it.
+* `mantra_download()` checks the signature of a release's manifest with MANTRA's public key.
+* The help leads with what each function does, and says that commands run the installed executable.
+* `mantra_download()` downloads the MANTRA executable of a release, checks its SHA-256 against the
+  release's manifest, and installs it where mantralite looks after the `PATH`. Nothing is downloaded
+  unless it is called.
 * Parameter tables and the app use declared effects and likelihood fields for symbols
   and shrinkage. Older standalone reports keep their literal names where the model is
   needed. Supply it with `mantra_parameters(report, model = fit$model)` or open the
   report and model together in `mantra_app()`.
-* Posterior trace settings offer the coordinates recorded by the sampler.
+* The application's posterior traces name each coordinate by the parameter or random effect it
+  moves, read from `mantra model coordinates`, and draw a prior's hyperparameters by name. MANTRA
+  no longer takes the sampler's labels, so no trace could be drawn.
+* `mantra_run("ui")` is refused, as in the native package, rather than starting the terminal
+  application inside R.
+* New functions: `mantra_model_coordinates()` lists what a fit would estimate, and
+  `mantra_update_check()` asks whether a newer MANTRA release exists.
 
 * New functions: `mantra_geometric_residuals()` computes the shortest-distance residuals of one
   endpoint, and `mantra_model_add_iov_lumped()` adds lumped occasion effects on an individual

@@ -44,19 +44,19 @@ titles <- c(
   "geometric-residuals" = "Shortest-distance residuals of one endpoint (research)",
   "average-models" = "Average one target over a frozen set of fitted models",
   "design-mie-be" = "Evaluate candidate designs for MIE bioequivalence",
-  "explore" = "Explore the objective surface",
+  "explore" = "Evaluate the objective over slices or profiles of the parameters",
   "explore-sensitivity" = "Local parametric sensitivity of an endpoint",
   "evaluate-population" = "Evaluate the population objective",
   "evaluate-point" = "Evaluate LaplaceContinuous with exact derivatives at a declared point",
-  "diagnostics" = "Population diagnostics",
+  "diagnostics" = "Compute population diagnostics",
   "information" = "Compute an information operator",
   "decode" = "Decode hidden Markov states",
   "vpc" = "Compute a visual predictive check of a fitted model",
   "nca-check" = "Compute an NCA predictive check of a model's simulations",
   "classify" = "Classify subjects of a population mixture",
-  "geometry" = "Geometry report",
+  "geometry" = "Report the local geometry of the population objective",
   "laplace-adequacy" = "Adequacy of the Laplace approximation per subject",
-  "identifiability" = "Local identifiability assessment",
+  "identifiability" = "Assess local identifiability",
   "benchmark-fit" = "Time the attempted outer iterations of a declared fit per thread count",
   "causal-er" = "Causal exposure-response curves by the parametric g-formula",
   "mie-be" = "Model-integrated-evidence bioequivalence of a 2x2 crossover",
@@ -69,13 +69,14 @@ titles <- c(
   "propose-effect lower" = "Write a proposed expression into its model slot (research)",
   "propose-effect refit" = "Refit lowered proposals beside declared comparators (research)",
   "propose-effect replay" = "Score a scripted list of network edits against a parent model (research)",
-  "uncertainty" = "Geometry-first parameter uncertainty",
-  "sir" = "Sampling-importance-resampling parameter uncertainty",
+  "uncertainty" = "Estimate parameter uncertainty",
+  "sir" = "Estimate parameter uncertainty by sampling-importance-resampling",
   "fit" = "Fit a population model",
   "fit-pipeline" = "Fit ordered stages, each from the one before",
   "screen-models" = "Screen a bounded candidate model space",
   "screen-covariates" = "Screen covariate terms by a score test at a fitted null",
   "search-covariates" = "Build a covariate model by COSSAC, SAMBA or covSAMBA on exact fits",
+  "update-check" = "Check for a newer MANTRA release",
   "verify-bundle" = "Verify a run bundle",
   "objective-decomposition" = "An objective decomposed by endpoint and shared term",
   "optimizers" = "The population optimizer catalog",
@@ -83,6 +84,7 @@ titles <- c(
   "references" = "Credit for the published methods MANTRA implements",
   "project init" = "Create a modeling project",
   "project add-model" = "Register a model package as a project revision",
+  "project add-build" = "Register a build of a model document as project revisions",
   "project add-data" = "Register a canonical event document as project data and a view",
   "project add-view" = "Record a filtered view of project data, derived from its source on demand",
   "project new-step" = "Create a copyable step directory in a project",
@@ -250,6 +252,7 @@ titles <- c(
   "model status" = "Report what a model under construction still lacks",
   "model explain" = "Say what a component, likelihood, expression node or operation takes",
   "model review" = "Review what a model means before it is fit",
+  "model coordinates" = "List what a fit of a model would step, and a request's limits on it",
   "model add-structural" = "Declare a structural parameter with its individual parameter and random effect",
   "model set-residual-error" = "Replace an endpoint's residual error with a built-in normal kind",
   "model add-covariate-effect" = "Add a power, linear or exponential covariate effect",
@@ -332,11 +335,36 @@ escape <- function(text) {
   paste(c(out, escape_plain(substr(text, position, nchar(text)))), collapse = "")
 }
 
+# The catalog's help cites the MANTRA issues a behaviour came from. R help leaves those out and
+# keeps the rest of a parenthesis: a schema name, a design page or a method's authors.
+issue_reference <- paste0(
+  "[Ii]ssues? #[0-9]+(?:(?:, | and )#[0-9]+)*",
+  "(?: (?:follow-up|stages? [0-9a-z-]+|axis [0-9]+ item [0-9A-Za-z]+))?",
+  "(?:, (?:slice|stages?|gate|phase|Stage|PDE slice) [0-9A-Za-z-]+)*"
+)
+
+without_history <- function(text) {
+  drop <- function(pattern, replacement, x) gsub(pattern, replacement, x, perl = TRUE)
+  # A sentence opened by its issue number starts at the next word.
+  text <- drop("(^|\\n|[.] )Issue #[0-9]+(?: [(]gate [A-Z0-9]+[)])?: (.)", "\\1\\U\\2", text)
+  text <- drop("[,;] #[0-9]+'s staged pipeline", "", text)
+  text <- drop(" #[0-9]+(?= derived metrics)", "", text)
+  text <- drop(issue_reference, "", text)
+  text <- drop("[(]#[0-9]+[)]", "()", text)
+  text <- drop("[(]\\s*[,;:]\\s*", "(", text)
+  text <- drop("\\s*[,;:]\\s*[)]", ")", text)
+  text <- drop("[ \n]*(?<![A-Za-z0-9_.])[(]\\s*[)]", "", text)
+  if (grepl("[Ii]ssues? #|#[0-9]{2,}", text)) {
+    stop("an issue reference is left in the help text: ", text)
+  }
+  text
+}
+
 roxygen_lines <- function(text) {
   if (is.null(text) || !nzchar(text)) {
     return(character())
   }
-  lines <- unlist(strsplit(escape(text), "\n", fixed = TRUE))
+  lines <- unlist(strsplit(escape(without_history(text)), "\n", fixed = TRUE))
   paste0("#' ", lines)
 }
 
@@ -394,7 +422,7 @@ describe <- function(arg) {
   paste0(kind, " (", flag, ").", required, default, values, help, reads)
 }
 
-# Issue #427: the verified credits of the methods a command runs, as a Credit section and
+# The verified credits of the methods a command runs, as a Credit section and
 # @references; `mantra_references()`'s own page lists every credited work.
 credit_lines <- function(credits) {
   keys <- vapply(credits, function(credit) credit$key, "")
@@ -410,7 +438,12 @@ credit_docs <- function(entry) {
     if (!length(credits)) return(character())
     keys <- vapply(credits, function(credit) credit$key, "")
     credits <- credits[order(keys)]
-    return(c("#' @references", credit_lines(credits)))
+    listed <- paste0("`", sort(unique(keys), method = "radix"), "`", collapse = ", ")
+    return(c(
+      "#' @section Keys:",
+      roxygen_lines(paste0("The keys of the works under References: ", listed, ".")),
+      "#' @references", credit_lines(credits)
+    ))
   }
   credits <- entry$credits
   if (!length(credits)) return(character())
@@ -422,8 +455,8 @@ credit_docs <- function(entry) {
   }, "")
   c(
     "#' @section Credit:",
-    "#' Published methods this command runs, each claim checked in the work cited",
-    "#' (`docs/references/README.md` in the MANTRA repository):",
+    "#' Published methods this command runs. [mantra_references()] gives the passage of each work",
+    "#' that supports the credit.",
     "#'",
     unlist(lapply(section, function(line) c(roxygen_lines(paste0("- ", line))))),
     "#' @references", credit_lines(credits)
@@ -433,6 +466,36 @@ credit_docs <- function(entry) {
 # A command group's leaf is named by two words in the spec (`project init`); its function is
 # `mantra_project_init`, and `mantra_run()` splits the words back into argv.
 function_name <- function(command) paste0("mantra_", gsub("[- ]", "_", command))
+
+# The document commands that write a draft return it, to pass to the next edit.
+draft_edits <- paste("document", c(
+  "new", "open", "set", "unset", "choose", "insert", "remove", "move", "import", "apply"
+))
+
+# What the function returns, by what the command's stdout is (see `mantra_run()`).
+returns <- function(entry) {
+  name <- function_name(entry$name)
+  kind <- if (is.null(entry$result)) "report" else entry$result
+  if (entry$name %in% draft_edits) {
+    return(sprintf("The draft, a `mantra_document` that is also of class `%s`.", name))
+  }
+  switch(kind,
+    model = sprintf(paste(
+      "A `%s` result. When the command wrote a model package, the result is also a",
+      "`mantra_model` that can be passed as `model`."
+    ), name),
+    text = sprintf(paste(
+      "The printed text, of class `%s` and `mantra_text`. With `format = \"json\"`, where the",
+      "command has it, a `mantra_result` of class `%s`."
+    ), name, name),
+    artifact = sprintf(paste(
+      "A `mantra_result` of class `%s` for a JSON artifact, or the text of any other artifact",
+      "(class `mantra_text`)."
+    ), name),
+    file = sprintf("The record of the file written, a `mantra_result` of class `%s`.", name),
+    sprintf("The report, a `mantra_result` of class `%s`.", name)
+  )
+}
 
 generate <- function(entry) {
   arguments <- entry$arguments
@@ -454,27 +517,24 @@ generate <- function(entry) {
   }, "")
   formal <- c(formal, "solver = NULL", "solver_telemetry = NULL", "progress = NULL")
   title <- titles[[entry$name]]
+  about <- if (!is.null(entry$about)) roxygen_lines(entry$about)
   docs <- c(
     paste0("#' ", title),
     "#'",
-    sprintf("#' Runs `mantra %s` with the installed MANTRA command line, so the report", entry$name),
-    "#' is the one the CLI writes for `--output`, and a bundle the one it writes for `--bundle`.",
-    "#' An argument left `NULL` keeps the CLI's default.",
-    if (!is.null(entry$about)) c("#'", roxygen_lines(entry$about)),
+    if (length(about)) c(about, "#'"),
+    sprintf("#' The command is `mantra %s`. [mantra_run()] describes how arguments, defaults,", entry$name),
+    "#' input objects and output files work in every command function.",
     "#'",
     unlist(lapply(ordered, function(arg) {
       lines <- roxygen_lines(describe(arg))
       lines[[1]] <- sub("^#' ", sprintf("#' @param %s ", arg$id), lines[[1]])
       lines
     })),
-    "#' @param solver Generic ODE solver settings from [mantra_solver()].",
-    "#' @param solver_telemetry A path for the CLI's `--solver-telemetry` output.",
-    "#' @param progress Live status settings from [mantra_progress()]; see [mantra_run()].",
-    sprintf(
-      "#' @return A `mantra_result` of class `%s`; see [mantra_run()].",
-      function_name(entry$name)
-    ),
-    sprintf("#' @seealso [mantra_cli_help()] with `\"%s\"`.", entry$name),
+    "#' @param solver Solver and device settings from [mantra_solver()].",
+    "#' @param solver_telemetry A file for solver cost measurements (`--solver-telemetry`).",
+    "#' @param progress Live status settings from [mantra_progress()].",
+    paste0("#' @return ", returns(entry)),
+    sprintf("#' @seealso `mantra_cli_help(\"%s\")` prints the command line help.", entry$name),
     credit_docs(entry),
     "#' @export"
   )
@@ -503,10 +563,11 @@ generate_solver <- function(globals) {
   }))
   globals <- Filter(function(arg) !(arg$id %in% status), globals)
   docs <- c(
-    "#' Generic ODE solver settings",
+    "#' Solver and device settings",
     "#'",
-    "#' The `mantra` CLI's global `--generic-ode-*` flags, for the `solver` argument of every",
-    "#' command function. An argument left `NULL` keeps the CLI's default.",
+    "#' Sets ODE solver methods and tolerances, or the hardware that solves batches of models, for",
+    "#' the `solver` argument of a command function. These are the global options of the `mantra`",
+    "#' command line. Set an argument to `NULL` to use the CLI default.",
     "#'",
     unlist(lapply(globals, function(arg) {
       lines <- roxygen_lines(describe(arg))

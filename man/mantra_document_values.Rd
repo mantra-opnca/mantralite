@@ -7,7 +7,7 @@
 \alias{mantra_array}
 \alias{mantra_object}
 \alias{mantra_choice}
-\title{Values a document draft takes, written as their JSON kind}
+\title{Specify the JSON type of a document value}
 \usage{
 mantra_null()
 
@@ -30,11 +30,16 @@ mantra_choice(alternative, ...)
 A value \code{\link[=mantra_document_put]{mantra_document_put()}} and \code{\link[=mantra_document_fill]{mantra_document_fill()}} write.
 }
 \description{
-R's own types say most kinds: a character string is a JSON string however numeric it looks, a
-logical is a boolean, an integer an integer, a double a number. These constructors say the
-rest: \code{mantra_null()} the JSON \code{null} (\code{NULL} in R means "leave the field out"),
-\code{mantra_integer()} an integer beyond R's 32 bits written exactly from its digits,
-\code{mantra_array()} an array (a length-one vector is a value, not an array; an empty
-\code{mantra_array()} is the empty array), \code{mantra_object()} an object (empty: the empty object),
-and \code{mantra_choice()} the alternative of a union with its fields.
+Use these functions when an R value alone does not say what to write into a document draft. A
+character string is written as a string even if it looks like a number, a logical as a boolean,
+an integer or whole double as an integer, and any other double as a number.
+}
+\details{
+\itemize{
+\item \code{mantra_null()} writes \code{null}. An R \code{NULL} leaves the field out.
+\item \code{mantra_integer()} writes an integer too large for an R integer, from its digits.
+\item \code{mantra_array()} writes an array. A vector of length one is otherwise a single value.
+\item \code{mantra_object()} writes an object, also an empty one.
+\item \code{mantra_choice()} selects one alternative of a union and gives its fields.
+}
 }

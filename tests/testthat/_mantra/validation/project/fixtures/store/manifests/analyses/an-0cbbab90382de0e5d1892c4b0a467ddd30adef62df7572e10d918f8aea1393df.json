@@ -1,0 +1,35 @@
+{
+  "schema_version": "mantra.analysis/v1alpha1",
+  "analysis_id": "an:0cbbab90382de0e5d1892c4b0a467ddd30adef62df7572e10d918f8aea1393df",
+  "command": "fit",
+  "model": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
+  "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+  "requests": {
+    "configuration": {
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "f5eff1f0d56802b66a02071bc7a76c4c0bab8a0f53cd0010876902b14fc479d9",
+        "size_bytes": 215
+      },
+      "schema_version": "unversioned"
+    },
+    "uncertainty_request": {
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "ec741ebf9e2e926f859f36c1a67c58995fdaf7f92a2feb484bac5b4ff39efbfa",
+        "size_bytes": 372
+      },
+      "schema_version": "mantra.parameter-uncertainty-request/v1alpha1"
+    }
+  },
+  "runtime_policy": {
+    "algorithm": "sha256",
+    "hex": "50271b81bc4ab969ebeb79ed0715bf3da3667b138a4ba9d8d40157942da7ba4a",
+    "size_bytes": 591
+  },
+  "arguments": {
+    "max_iterations": 30
+  },
+  "fingerprint": "afp1:8a34fcc4a665a07288e4276b6e57547dae3726cc52429bba07d58c8960fcf52d",
+  "engine_version": "0.1.0"
+}

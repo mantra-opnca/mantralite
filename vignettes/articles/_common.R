@@ -1,7 +1,7 @@
 # What the site's articles share. Each article sources this, then works in a new directory that
 # holds the demonstration study, so its code reads as a reader's own would.
 #
-# Without the executable, as on GitHub Actions until MANTRA is released, the article is its text and
+# Without the executable, the article is its text and
 # code with a notice at the top. A chunk that needs no executable says `eval = TRUE` and runs either way.
 suppressPackageStartupMessages(library(mantralite))
 has_cli <- mantra_cli_available()
@@ -10,7 +10,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = has_cli)
 if (!has_cli) {
   # A number in the text that a command would have given.
   knitr::knit_hooks$set(evaluate.inline = function(code, envir) "[not computed]")
-  cat("<div class=\"note\"><p>MANTRA has no public release yet, and this page was built without the executable.",
+  cat("<div class=\"note\"><p>This page was built without the MANTRA executable.",
     "The code that runs a command is shown without its output.</p></div>\n")
 }
 article_dir <- normalizePath(".")

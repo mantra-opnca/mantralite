@@ -1,12 +1,12 @@
 # Copied from mantra-r `R/virtual_population.R` by tools/sync-upstream.R; do not edit. Change it in mantra-r
 # and run `just sync`. `tools/UPSTREAM` names the commit.
 
-#' The covariates of a generated population, as a data frame
+#' Summarize the covariates of a generated population
 #'
-#' Reads the report [mantra_generate_events()] writes to `report_output`: what each covariate's
-#' values came out as, over all subjects and by arm. The seed, the generator and the hash of the
-#' request are in the report itself.
-#' @param report The report: its path, or the object [mantra_read_result()] gives.
+#' Reads the report that [mantra_generate_events()] writes to `report_output` and returns the
+#' summary of each covariate over all subjects and by arm. The seed, generator and request hash
+#' are in the report.
+#' @param report The report file, or the result of [mantra_read_result()].
 #' @return A data frame with one row for a numeric covariate, and one row per level for a
 #'   categorical one, in each group of subjects. `arm` is `NA` for all subjects together. `count`
 #'   is the number of subjects at `level`; the statistics are `NA` for a categorical covariate.

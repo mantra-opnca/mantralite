@@ -26,23 +26,38 @@ mantra_decode(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_decode}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_decode}.
 }
 \description{
-Runs \verb{mantra decode} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+State decoding of a \code{hidden_markov_likelihood} model: predicted, filtered and smoothed state probabilities, the Viterbi path and forward pseudo-residuals of every scored record, at each subject's conditional mode. With \code{--fit-result} the fitted parameters are used
 }
 \details{
-State decoding of a \code{hidden_markov_likelihood} model (issue #82, stage 7g): predicted, filtered and smoothed state probabilities, the Viterbi path and forward pseudo-residuals of every scored record, at each subject's conditional mode. With \code{--fit-result} the fitted parameters are used
+The command is \verb{mantra decode}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{randomized-quantile-residuals}: \code{dunn1996} (origin); \code{mantra_references("randomized-quantile-residuals")}.
+\item \code{decode}: \code{dunn1996} (variant implemented); \code{mantra_references("decode")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Dunn, Peter K.; Smyth, Gordon K. (1996). Randomized Quantile Residuals. Journal of Computational and Graphical Statistics 5(3):236-244. https://doi.org/10.1080/10618600.1996.10474708
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"decode"}.
+\code{mantra_cli_help("decode")} prints the command line help.
 }

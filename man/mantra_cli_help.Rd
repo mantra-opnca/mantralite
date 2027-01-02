@@ -2,7 +2,7 @@
 % Please edit documentation in R/invoke.R
 \name{mantra_cli_help}
 \alias{mantra_cli_help}
-\title{Print the \code{mantra} CLI's help for a command}
+\title{Print the command line help}
 \usage{
 mantra_cli_help(command = NULL)
 }
@@ -13,5 +13,6 @@ mantra_cli_help(command = NULL)
 The help text, invisibly.
 }
 \description{
-Print the \code{mantra} CLI's help for a command
+Shows what \verb{mantra <command> --help} prints, for a flag or a method credit that the R help page
+does not cover.
 }

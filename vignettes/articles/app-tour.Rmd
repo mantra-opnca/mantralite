@@ -135,18 +135,35 @@ The project already includes the study data under the name `trial`. To add anoth
 
 ```{r}
 shot("data-form", "The form for adding a CSV file.", c(
+  "**CSV binding** for any CSV file, or **ADPPK import** for a table in that layout.",
   "**CSV file**, from the project directory or from elsewhere on the computer.",
+  "**Start from a profile** that was made for another file.",
   "**First rows** of the file.",
-  "**Binding profile**, which can be completed as a form or as JSON."))
+  "**The parts of the profile**. Each part is applied before the next is changed."))
 ```
 
-1. Choose the file and check the first rows.
-2. In the binding profile, enter the column names for the participant (`ID`), the time (`TIME`), the event type (`EVID`), the dose amount (`AMT`) and the concentration (`DV`).
-3. Enter the units of time, amount and concentration.
-4. Select the button at the end of the form to add the data.
+1. Choose the file and check the first rows. Open **Columns** in the line below them to see the values of each column, and whether it is used.
+2. Under **Columns** of the profile, enter the column of each role: the participant (`ID`), the time (`TIME`), the kind of row (`EVID`), the dose amount (`AMT`) and the concentration (`DV`). Columns whose name is the name of a role are filled in.
+3. Under **Kinds of row** and **Flags**, say what each code means. The number of rows with each code is shown beside it.
+4. Enter the **Units** of time, amount, concentration and rate, and add a covariate under **Baseline covariates**, or under **Covariates that change** if its value changes within a participant.
+5. The list below the parts names what is still to be declared. When it is empty, select **Preview records**.
 
-If a row cannot be interpreted, the file is rejected and the message gives the row and the reason. [Preparing the data](data.html)
-describes the binding profile.
+```{r}
+shot("data-records", "The records of the study, before they are added to the project.", c(
+  "**A part** that is not declared. Most parts are optional.",
+  "**Preview records** binds the file and adds nothing to the project.",
+  "**Download** saves the profile as `binding.json`, or an ADPPK request as `request.json`.",
+  "**Copy R** copies the code that writes the same profile and binds the file with it.",
+  "**The records**, with converted values and limits."))
+```
+
+6. Select **Bind and add** to add the data to the project. The file, the profile and the binding report are stored with it.
+
+**The whole document**, above the buttons, opens the profile as a form of every field or as JSON. A change there shows in the parts, and the reverse. A part
+that says more than its form can show is changed only there.
+
+If a row cannot be interpreted, the file is rejected, the message gives the row and the reason, and the project is not changed. [Preparing the data](data.html)
+describes the same steps in R, and [Importing an ADPPK table](adppk.html) the ADPPK request.
 
 ## 5. Running a fit {#run-a-fit}
 
@@ -256,6 +273,7 @@ The figure `vpc` is a visual predictive check.
 shot("figure", "The visual predictive check.", c(
   "**Download** as SVG. The next button gives a PNG file.",
   "**Edit** the settings for this run.",
+  "**Edit a copy** changes individual layers, as described below.",
   "**Mark reviewed** changes the status from draft.",
   "**R code** that exports the figure."))
 ```
@@ -263,6 +281,39 @@ shot("figure", "The visual predictive check.", c(
 For this figure the study was simulated 200 times at the estimates. The shaded bands are 90% intervals of the simulated 5th, 50th and 95th
 percentiles, and the solid lines are the percentiles of the observations. Observed lines outside the bands indicate concentrations that the
 model does not reproduce. The notes below the figure identify the time points with too few uncensored records for a percentile.
+
+### Editing a copy of a figure {#edit-a-figure}
+
+**Edit** changes the options of the function that made the figure, and the project records the result. **Edit a copy** opens the figure editor, which changes the layers themselves. The
+project's figure, its run and its review status stay as they are.
+
+```{r}
+shot("figure-editor", "A copy of the visual predictive check in the figure editor.", c(
+  "**Layers**, from the first drawn to the last. The buttons change the order, copy a layer or remove it. The keys Alt+Up and Alt+Down also move a layer.",
+  "**The selected layer.** Its name, role, geometry and columns, and values that are the same for the whole layer.",
+  "**MANTRA's drawing**, renewed after each change. Select a point to see the row of the table that it came from.",
+  "**Copy R** gives the code that makes the figure. The other buttons download the drawing, the specification and the original.",
+  "**Save the figure** keeps it in the folder that was opened, under `.mantralite/figures`."))
+```
+
+A change that cannot be drawn is not made. The field to correct is marked, and the last drawing stays on the page with the words *Out of date*. **Undo** takes back one change at a time.
+
+Saved figures are listed on the **Figures** tab under **Edited figures**, each with the name of its original. Select one to continue with it. A copy of a project's figure is printed as a draft,
+because the review of the original does not apply to it. When a plotset is drawn again, its figures do not include these edits.
+
+**New figure** in the same place starts from a table.
+
+```{r}
+shot("figure-new", "A new figure from a CSV file.", c(
+  "**CSV file** in the folder that was opened.",
+  "**A file from this computer**, which can also be the specification of a figure.",
+  "**Name of the table.** Each layer names the table that it draws.",
+  "**Participant column.** With it, a line that joins several participants gives a warning."))
+```
+
+The editor then opens without layers. Add the first one under **Add a layer**. [Figures of your own](custom-figures.html) describes the same steps in R, and what an interval or a role means.
+
+A specification contains every value of its tables. Under **Tables**, columns that no layer draws are marked, and **Remove unused columns** takes them out before a file is shared.
 
 ## 10. Changing a model {#change-a-model}
 

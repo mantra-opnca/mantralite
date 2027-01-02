@@ -7,23 +7,34 @@
 mantra_commands(solver = NULL, solver_telemetry = NULL, progress = NULL)
 }
 \arguments{
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_commands}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_commands}.
 }
 \description{
-Runs \verb{mantra commands} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Prints the command catalog as JSON (\code{mantra.command-spec/v1alpha1}): the global flags, then every subcommand (a group's leaves by two words) with its positionals and flags, their action, arity, defaults, accepted values, value type, help and the documents a path reads. \code{build} names the commit, the state of its tree and the features the binary was built with, and \code{surface} is a digest of the commands and arguments alone (\code{mantra --version --verbose} prints both). Read from the parser itself; the R package generates its functions from the same catalog, and an adapter can list MANTRA's commands from it
 }
 \details{
-Prints the command catalog as JSON (\code{mantra.command-spec/v1alpha1}, issue #430): the global flags, then every subcommand (a group's leaves by two words) with its positionals and flags, their action, arity, defaults, accepted values, value type, help and the documents a path reads. \code{build} names the commit, the state of its tree and the features the binary was built with, and \code{surface} is a digest of the commands and arguments alone (\code{mantra --version --verbose} prints both). Read from the parser itself; the R package generates its functions from the same catalog, and an adapter can list MANTRA's commands from it
+The command is \verb{mantra commands}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"commands"}.
+\code{mantra_cli_help("commands")} prints the command line help.
 }

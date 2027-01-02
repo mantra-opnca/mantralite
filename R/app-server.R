@@ -426,9 +426,18 @@ app_routes <- function(state, workspace = app_workspace()) {
     }),
     list("get", "api/v1/data", function(request, response) app_data_sources(workspace)),
     list("post", "api/v1/data", function(request, response, body) app_data_upload(workspace, field(body, "name"), field(body, "text"))),
-    list("post", "api/v1/data/start", function(request, response, body) app_bind_start(workspace, field(body, "source"))),
+    list("post", "api/v1/data/start", function(request, response, body) {
+      app_bind_start(workspace, field(body, "source"), field(body, "kind"))
+    }),
+    list("post", "api/v1/data/guide", function(request, response, body) {
+      app_bind_guide(workspace, field(body, "source"), field(body, "kind"), field(body, "text"), field(body, "edit"))
+    }),
+    list("post", "api/v1/data/preview", function(request, response, body) {
+      app_bind_preview(workspace, field(body, "source"), field(body, "kind"), field(body, "text"))
+    }),
+    list("get", "api/v1/data/result/<id>/<name>", function(request, response, id, name) app_bind_result(workspace, id, name)),
     list("post", "api/v1/p/<pid>/bind", function(request, response, pid, body) {
-      app_bind(workspace, pid, field(body, "source"), field(body, "binding"), field(body, "name"))
+      app_bind(workspace, pid, field(body, "source"), field(body, "binding"), field(body, "name"), field(body, "kind"))
     }),
     list("get", "api/v1/p/<pid>/rev/<revision>/population", function(request, response, pid, revision) {
       app_population_start(workspace, pid, utils::URLdecode(revision))
@@ -522,6 +531,16 @@ app_routes <- function(state, workspace = app_workspace()) {
     list("post", "api/v1/p/<pid>/figure-status", function(request, response, pid, body) {
       app_figure_status(workspace, pid, field(body, "figure"), field(body, "to"), field(body, "note"))
     }),
+    # The figure editor. The page sends a figure's start and its edits as JSON text.
+    list("get", "api/v1/figures", function(request, response) app_fig_list(workspace)),
+    list("get", "api/v1/figures/<id>/picture", function(request, response, id) app_fig_picture(workspace, id)),
+    list("post", "api/v1/figures/send", function(request, response, body) app_fig_send(workspace, field(body, "name"), field(body, "text"))),
+    list("post", "api/v1/figures/open", function(request, response, body) app_fig_open(workspace, field(body, "source"))),
+    list("post", "api/v1/figures/edit", function(request, response, body) app_fig_edit(workspace, field(body, "figure"))),
+    list("post", "api/v1/figures/draw", function(request, response, body) app_fig_draw(workspace, field(body, "figure"))),
+    list("post", "api/v1/figures/row", function(request, response, body) app_fig_row(workspace, field(body, "figure"))),
+    list("post", "api/v1/figures/export", function(request, response, body) app_fig_export(workspace, field(body, "figure"))),
+    list("post", "api/v1/figures/save", function(request, response, body) app_fig_save(workspace, field(body, "figure"))),
     list("get", "api/v1/jobs", function(request, response) app_jobs(workspace)),
     list("get", "api/v1/jobs/<id>", function(request, response, id) app_job_state(workspace, id)),
     list("post", "api/v1/jobs/<id>/cancel", function(request, response, id) app_job_cancel(workspace, id)),

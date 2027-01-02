@@ -3,8 +3,7 @@
 # deploys nothing. As for book.mantra.tools, the address is a CNAME record in Cloudflare, not
 # proxied, to mantra-opnca.github.io, and the custom domain in the repository's Pages settings.
 #
-# The articles run MANTRA, which has no public release. Until it has, they are built here with
-# their code and no output (vignettes/articles/_common.R). The commented steps change that.
+# The articles run the MANTRA release that the repository variable MANTRA_VERSION names (see mantra.yaml).
 #
 # release.yaml starts this workflow, since neither its commit nor its release does: GitHub starts
 # no workflow for what is done with the workflow token.
@@ -38,12 +37,15 @@ jobs:
           extra-packages: any::pkgdown, any::xml2, local::.
           needs: website
 
-      # When MANTRA is released (see mantra.yaml):
-      # - uses: mantra-opnca/mantra-actions/setup@<reviewed commit>
-      #   id: mantra
-      #   with:
-      #     version: '0.1.0'
-      # - run: echo "MANTRA_CLI=${{ steps.mantra.outputs.path }}" >> "$GITHUB_ENV"
+      - id: mantra
+        uses: mantra-opnca/mantra-actions/setup@b5fbb777dc6248112ff277cda33dfe3fc6d425da # v1.0.0
+        with:
+          version: ${{ vars.MANTRA_VERSION }}
+      - name: Use this executable
+        shell: bash
+        env:
+          MANTRA_PATH: ${{ steps.mantra.outputs.path }}
+        run: echo "MANTRA_CLI=$MANTRA_PATH" >> "$GITHUB_ENV"
 
       - name: Knit the home page
         run: Rscript tools/build-site.R --home

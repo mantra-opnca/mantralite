@@ -2,7 +2,7 @@
 % Please edit documentation in R/progress.R
 \name{mantra_progress}
 \alias{mantra_progress}
-\title{Live status of a long command}
+\title{Show the status of a long command}
 \usage{
 mantra_progress(
   show = NULL,
@@ -15,25 +15,25 @@ mantra_progress(
 \arguments{
 \item{show}{\code{TRUE} to draw status, \code{FALSE} for none, \code{NULL} (default) for \code{interactive()}.}
 
-\item{verbosity}{\code{"quiet"}, \code{"normal"} (the CLI's default) or \code{"verbose"}: execution choices,
-every outer-iteration summary (still rate limited) and the artifacts written.}
+\item{verbosity}{\code{"quiet"}, \code{"normal"} (the CLI default) or \code{"verbose"}, which adds execution
+choices, a summary of each outer iteration and the files written.}
 
-\item{interval}{Least time between two periodic snapshots, such as \code{"500ms"} or \code{"2s"} (the
-CLI's default), from 250ms to 60s.}
+\item{interval}{Shortest time between two periodic updates, from \code{"250ms"} to \code{"60s"}. The CLI
+default is \code{"2s"}.}
 
-\item{file}{A path to write the CLI's \code{mantra.progress-event/v1alpha1} JSON lines to instead,
-for monitoring from another program; nothing is drawn.}
+\item{file}{A file for the status as \code{mantra.progress-event/v1alpha1} JSON lines, to monitor a
+run from another program. Nothing is drawn in R.}
 
-\item{on_event}{A function given each event as a list, in place of the cli drawing.}
+\item{on_event}{A function called with each event as a list, instead of drawing it.}
 }
 \value{
 A \code{mantra_progress} list.
 }
 \description{
-Settings for the \code{progress} argument of every \verb{mantra_*} command function, or for
-\code{options(mantra.progress = )}. Status is presentation only: a result, a report and a run bundle
-are the same with it on or off. In an interactive session it is drawn with cli by default; in
-\code{Rscript} and other non-interactive sessions it is off unless asked for.
+Choose what is shown while a command runs. Pass the settings as the \code{progress} argument of a
+command function, or set them for a session with \code{options(mantra.progress = )}. The settings
+change no result, report or run bundle. Status is drawn by default in an interactive session,
+and is off in \code{Rscript}.
 }
 \examples{
 # Draw every outer iteration of long fits for the rest of the session:

@@ -39,6 +39,7 @@ files <- c(
   "validation/tte_processes/fixtures/entrant.events.json",
   "validation/basic/fixtures/simple_initial.model.json",
   "validation/basic/fixtures/simple_population.events.json",
+  "validation/adppk_binding/fixtures/pooled.expected-events.json",
   "fixtures/neural_hybrid_ode.model.json",
   "crates/mantra-cli/tests/fixtures/probe_population_prior.json",
   "crates/mantra-cli/tests/fixtures/probe_sampling.json"
@@ -64,7 +65,17 @@ for (file in files) {
 
 unlink(answers, recursive = TRUE)
 Sys.setenv(MANTRALITE_ANSWERS = "record", MANTRA_CLI = cli, NOT_CRAN = "true")
-testthat::test_local(stop_on_failure = TRUE)
+# A test's answers are a file of its own and the test files do not depend on each other, so they run
+# in four processes at once.
+tests <- sub("^test-(.*)[.]R$", "\\1", list.files(file.path("tests", "testthat"), "^test-.*[.]R$"))
+shares <- split(tests, rep_len(1:4, length(tests)))
+runs <- lapply(shares, function(share) {
+  run <- sprintf("testthat::test_local(filter = \"^(%s)$\", reporter = \"check\", stop_on_failure = TRUE)", paste(share, collapse = "|"))
+  processx::process$new(file.path(R.home("bin"), "Rscript"), c("-e", run), stdout = tempfile(), stderr = "2>&1")
+})
+for (run in runs) run$wait()
+for (run in runs) cat(utils::tail(readLines(run$get_output_file(), warn = FALSE), if (run$get_exit_status() == 0L) 1L else 40L), sep = "\n")
+if (any(vapply(runs, function(run) run$get_exit_status(), 0L) != 0L)) stop("a test failed: nothing was recorded for the pin", call. = FALSE)
 file.copy(pin, recorded, overwrite = TRUE)
 size <- sum(file.size(list.files(answers, full.names = TRUE)))
 cat(sprintf("recorded %d tests' answers, %.1f MB\n", length(list.files(answers, "[.]xz$")), size / 1e6))

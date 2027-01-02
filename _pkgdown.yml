@@ -51,12 +51,18 @@ navbar:
         - text: Analysis
         - text: Preparing the data
           href: articles/data.html
+        - text: Importing an ADPPK table
+          href: articles/adppk.html
         - text: Writing and changing a model
           href: articles/models.html
+        - text: Models as text
+          href: articles/text-models.html
         - text: Fitting and assessing a model
           href: articles/fitting.html
         - text: Diagnostic figures
           href: articles/figures.html
+        - text: Figures of your own
+          href: articles/custom-figures.html
         - text: Parameter tables
           href: articles/tables.html
         - text: Simulation and exposure
@@ -87,9 +93,12 @@ articles:
     desc: The analysis of one synthetic oral study, from the CSV file to a simulation of repeated dosing.
     contents:
       - articles/data
+      - articles/adppk
       - articles/models
+      - articles/text-models
       - articles/fitting
       - articles/figures
+      - articles/custom-figures
       - tables
       - articles/simulation
   - title: Records and results
@@ -102,7 +111,19 @@ reference:
   - title: Only in mantralite
     desc: Functions that the native mantra package does not have.
   - subtitle: The executable
-    contents: [mantra_cli_info, mantra_cli_available]
+    contents: [mantra_cli_info, mantra_cli_available, mantra_download]
+  - subtitle: Describe a data file
+    desc: A data-binding profile for a CSV file or a data frame.
+    contents: [mantra_binding, starts_with("binding_")]
+  - subtitle: Describe an ADPPK table
+    desc: An import request for a table in the CDISC ADPPK layout.
+    contents: [mantra_adppk, starts_with("adppk_")]
+  - subtitle: Models as text
+    desc: Writing, checking, building and fitting `.mantra` documents.
+    contents: [starts_with("mantra_dsl"), starts_with("dsl_"), edit_dsl]
+  - subtitle: Figures from data, and changed layers
+    desc: A figure of your own table, or a MANTRA figure with layers added, changed or removed.
+    contents: [mantra_figure, starts_with("figure_"), starts_with("fig_")]
   - subtitle: Tables
     contents: [mantra_parameters, mantra_table]
   - subtitle: The application
@@ -186,4 +207,4 @@ reference:
 
   - title: Running commands
     desc: The functions that build and run a command, and the solver and progress settings.
-    contents: [mantra_run, mantra_read_result, mantra_solver, mantra_progress, mantra_commands, mantra_command_spec, mantra_cli_help, mantra_references, as.data.frame.mantra_result, as.character.mantra_result]
+    contents: [mantra_run, mantra_read_result, mantra_solver, mantra_progress, mantra_commands, mantra_command_spec, mantra_cli_help, mantra_references, mantra_update_check, as.data.frame.mantra_result, as.character.mantra_result]

@@ -12,6 +12,8 @@ const field2 = (label) => (page) => page.locator("#panel label", { has: page.loc
 const button = (text) => (page) => page.locator("button", { hasText: new RegExp(`^${text}$`) });
 const inDialog = (text) => (page) => page.locator("dialog button", { hasText: new RegExp(`^${text}$`) });
 const settle = (page, ms = 500) => page.waitForTimeout(ms);
+// The folder also holds the table of the "figure-new" picture.
+const chooseStudy = async (page) => { await field("CSV file")(page).locator("select").selectOption("file:study.csv"); await settle(page, 900); };
 
 module.exports = [
   {
@@ -89,7 +91,28 @@ module.exports = [
       await page.locator('button[aria-label="Open figure vpc"] img').waitFor();
       await page.locator('button[aria-label="Open figure vpc"]').click(); await settle(page, 700);
     },
-    callouts: [{ at: inDialog("Download SVG") }, { at: inDialog("Edit"), side: "below" }, { at: inDialog("Mark reviewed"), side: "right" }, { at: "dialog pre.code" }],
+    callouts: [{ at: inDialog("Download SVG") }, { at: inDialog("Edit"), side: "below" }, { at: inDialog("Edit a copy"), side: "below" }, { at: inDialog("Mark reviewed"), side: "right" }, { at: "dialog pre.code" }],
+  },
+  {
+    name: "figure-editor", height: 1000,
+    alt: "The figure editor with a copy of the visual predictive check: the list of its layers and the settings of one of them on the left, and MANTRA's drawing with the page size, downloads and a name to save it under on the right.",
+    prepare: async (page) => {
+      await model(page, "weight-on-clearance"); await tab(page, "Figures");
+      await page.locator('button[aria-label="Open figure vpc"] img').waitFor();
+      await page.locator('button[aria-label="Open figure vpc"]').click(); await inDialog("Edit a copy")(page).click();
+      await page.locator('dialog .fe-sheet[aria-busy="false"] svg').waitFor(); await settle(page);
+    },
+    callouts: [{ at: "dialog .fe-layers" }, { at: "dialog .fe-layer > h3", side: "right" }, { at: "dialog .fe-sheet", side: "right" }, { at: inDialog("Copy R"), side: "below" }, { at: inDialog("Save the figure"), side: "right" }],
+  },
+  {
+    name: "figure-new", height: 800,
+    alt: "The form for a new figure: a CSV file, its first rows, a title, a name for the table and the columns that identify the participant and the endpoint.",
+    prepare: async (page) => {
+      await model(page, "weight-on-clearance"); await tab(page, "Figures"); await page.locator(".fe-saved button", { hasText: /^New figure$/ }).click();
+      await page.locator('dialog option[value="file:profile.csv"]').waitFor({ state: "attached" });
+      await field("CSV file")(page).locator("select").selectOption("file:profile.csv"); await page.waitForSelector("dialog .df-preview td"); await settle(page);
+    },
+    callouts: [{ at: field("CSV file") }, { at: field("Or from this computer"), side: "right" }, { at: field("Name of the table"), side: "right" }, { at: field("Participant column") }],
   },
   {
     name: "compare", height: 1000,
@@ -111,9 +134,21 @@ module.exports = [
   },
   {
     name: "data-form", height: 900,
-    alt: "The form to add data: the CSV file, a name, its first rows and the binding profile.",
-    prepare: async (page) => { await action(page, "Add data"); await settle(page); },
-    callouts: [{ at: field("CSV file") }, { at: "dialog table", side: "right" }, { at: (page) => page.locator("dialog .seg"), side: "right" }],
+    alt: "The form to add data: the choice between a CSV binding and an ADPPK import, the CSV file, a name, its first rows, and the parts of the binding profile, of which Columns is open.",
+    prepare: async (page) => { await action(page, "Add data"); await settle(page); await chooseStudy(page); },
+    callouts: [{ at: (page) => page.locator("dialog .seg").first(), side: "right" }, { at: field("CSV file") }, { at: field("Start from a profile"), side: "right" }, { at: (page) => page.locator("dialog .df-preview").first(), side: "right" }, { at: 'dialog details[data-part="columns"] > summary', side: "right" }],
+  },
+  {
+    name: "data-records", height: 900,
+    alt: "The end of the form to add data with the study's profile: a line that says no part is left to declare, the buttons Preview records, Download and Copy R, and a table of the records with their times, values and limits.",
+    prepare: async (page) => {
+      await action(page, "Add data"); await settle(page); await chooseStudy(page);
+      await page.locator('dialog input[accept^=".json"]').setInputFiles(require("path").join(__dirname, "../../inst/extdata/study/binding.json")); await settle(page, 1200);
+      await page.locator('dialog details[data-part="columns"] > summary').click();
+      await page.locator("dialog button", { hasText: /^Preview records$/ }).click(); await page.waitForSelector("dialog .records"); await settle(page);
+      await page.locator("dialog .records").evaluate((node) => node.scrollIntoView({ block: "end" })); await settle(page);
+    },
+    callouts: [{ at: 'dialog details[data-part="order"]', side: "right" }, { at: inDialog("Preview records") }, { at: inDialog("Download"), side: "below" }, { at: inDialog("Copy R"), side: "right" }, { at: "dialog .records", side: "right" }],
   },
   {
     name: "decision-form",

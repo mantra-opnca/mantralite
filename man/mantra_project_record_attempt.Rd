@@ -8,6 +8,7 @@ mantra_project_record_attempt(
   project,
   bundle = NULL,
   job = NULL,
+  revision = NULL,
   name = NULL,
   solver = NULL,
   solver_telemetry = NULL,
@@ -21,25 +22,38 @@ mantra_project_record_attempt(
 
 \item{job}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--job}).}
 
+\item{revision}{A string (\code{--revision}). The revision (an id or a name) the bundle is a run of, which must hold the bundle's model. Without it the run is of the document's build the bundle keeps, where it keeps one, and else of the earliest revision with the same bytes}
+
 \item{name}{A string (\code{--name}). A name for the attempt in \code{refs.json}}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_record_attempt}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_project_record_attempt}.
 }
 \description{
-Runs \verb{mantra project record-attempt} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Records an attempt: \verb{--bundle DIR} ingests a verified standalone bundle (objects, a revision imported from it, data, view, analysis, run record and a completed attempt); \verb{--job DIR} is the registrar of section 10, run on a job directory whose command has ended, and is idempotent
 }
+\details{
+The command is \verb{mantra project record-attempt}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project record-attempt"}.
+\code{mantra_cli_help("project record-attempt")} prints the command line help.
 }

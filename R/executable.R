@@ -4,6 +4,21 @@
 
 cli_cache <- new.env(parent = emptyenv())
 
+# Commands the executable has and the native package does not: `mantra dsl` is a part of the
+# command line that mantra-r is built without. tools/sync-upstream.R leaves them out of the catalog
+# snapshot and writes them to one of their own, which R/dsl-run.R reads. An executable that has them
+# is not a different one.
+omitted_commands <- c("dsl build", "dsl builds", "dsl check", "dsl expand", "dsl export",
+  "dsl extensions", "dsl fit", "dsl fmt", "dsl lock", "dsl reference", "dsl restore")
+
+# Arguments of a shared command that mantra-r is built without, for the same reason.
+omitted_arguments <- list(fit = c("build_record", "keep_source"))
+
+# The arguments of a catalog entry that the functions are generated from.
+shared_arguments <- function(entry) {
+  Filter(function(arg) !arg$id %in% omitted_arguments[[entry$name]], entry$arguments)
+}
+
 executable_name <- function() if (.Platform$OS.type == "windows") "mantra.exe" else "mantra"
 
 # Where the executable is and which setting named it. An explicit setting that names no file is
@@ -31,11 +46,15 @@ resolve_executable <- function() {
   if (nzchar(found)) {
     return(list(path = normalizePath(found), source = "PATH"))
   }
+  installed <- download_destination()
+  if (file.exists(installed)) {
+    return(list(path = normalizePath(installed), source = "mantra_download()"))
+  }
   stop(cli_condition(
     "mantra_cli_missing",
     paste0(
-      "the MANTRA command line (`", executable_name(), "`) was not found. Install MANTRA and ",
-      "put it on the PATH, or name the executable with ",
+      "the MANTRA command line (`", executable_name(), "`) was not found. `mantra_download()` ",
+      "installs a released one. Or put yours on the PATH, or name the executable with ",
       "`options(mantralite.executable = \"/path/to/", executable_name(), "\")` or the ",
       "environment variable MANTRA_CLI. An IDE may have another PATH than a terminal."
     )
@@ -49,15 +68,17 @@ cli_condition <- function(class, message) {
   )
 }
 
-snapshot_text <- function() {
-  if (is.null(cli_cache$snapshot)) {
-    path <- system.file("catalog", "commands.json.xz", package = "mantralite", mustWork = TRUE)
+# A catalog snapshot by name: `commands`, or `dsl` for the commands mantra-r does not have.
+snapshot_text <- function(name = "commands") {
+  key <- paste0("snapshot_", name)
+  if (is.null(cli_cache[[key]])) {
+    path <- system.file("catalog", paste0(name, ".json.xz"), package = "mantralite", mustWork = TRUE)
     connection <- xzfile(path, "rb")
     on.exit(close(connection))
     lines <- readLines(connection, warn = FALSE, encoding = "UTF-8")
-    cli_cache$snapshot <- paste(lines, collapse = "\n")
+    cli_cache[[key]] <- paste(lines, collapse = "\n")
   }
-  cli_cache$snapshot
+  cli_cache[[key]]
 }
 
 # What a caller can pass to each command and what it gets back, as one string per command, and
@@ -66,7 +87,7 @@ catalog_signature <- function(catalog) {
   read <- c("id", "long", "positional", "required", "action", "min_values", "max_values",
     "value_type", "default_values", "possible_values")
   sign <- function(entry) {
-    arguments <- vapply(entry$arguments, function(arg) {
+    arguments <- vapply(shared_arguments(entry), function(arg) {
       as.character(jsonlite::toJSON(unname(arg[read]), auto_unbox = TRUE, null = "null"))
     }, "")
     paste(c(as.character(entry$interactive), as.character(entry$result), sort(arguments)),
@@ -84,10 +105,29 @@ catalog_differences <- function(live, snapshot) {
   theirs <- catalog_signature(live)
   shared <- intersect(names(ours), names(theirs))
   list(
-    only_in_cli = setdiff(names(theirs), names(ours)),
+    only_in_cli = setdiff(names(theirs), c(names(ours), omitted_commands)),
     only_in_package = setdiff(names(ours), names(theirs)),
     changed = shared[ours[shared] != theirs[shared]]
   )
+}
+
+# Why a program did not run to its end, in the system's own words, or `NULL` if it did. `run` is the
+# value of `processx::run()` or the error it raised.
+start_problem <- function(run) {
+  if (inherits(run, "error")) return(conditionMessage(run))
+  if (identical(run$status, 0L)) return(NULL)
+  if (isTRUE(run$timeout)) return("it did not answer in time")
+  said <- trimws(strsplit(paste0(run$stderr, ""), "\n", fixed = TRUE)[[1]])
+  said <- said[nzchar(said)]
+  # The dynamic linker of Linux names every version of the C library that it does not find.
+  glibc <- regmatches(said, regexpr("GLIBC_[0-9]+([.][0-9]+)+(?=' not found)", said, perl = TRUE))
+  if (length(glibc)) {
+    return(sprintf(
+      "it needs version %s or later of the C library (glibc), which this Linux system does not have",
+      max(numeric_version(sub("GLIBC_", "", glibc, fixed = TRUE)))
+    ))
+  }
+  paste(c(sprintf("exit status %s", run$status), utils::head(said, 1L)), collapse = ": ")
 }
 
 # Runs `mantra commands` and judges the answer. Returns the facts; raises nothing.
@@ -99,13 +139,10 @@ probe_executable <- function(path) {
       timeout = 60, env = child_environment()),
     error = function(error) error
   )
-  if (inherits(run, "error")) {
-    return(list(compatible = FALSE, reason = sprintf("could not be run: %s", conditionMessage(run))))
-  }
-  if (!identical(run$status, 0L)) {
-    return(list(compatible = FALSE, reason = sprintf(
-      "it does not answer `mantra commands` (exit status %d)", run$status
-    )))
+  problem <- start_problem(run)
+  if (!is.null(problem)) {
+    what <- if (inherits(run, "error")) "could not be run:" else "it does not answer `mantra commands`:"
+    return(list(compatible = FALSE, reason = paste(what, problem)))
   }
   live <- tryCatch(
     jsonlite::fromJSON(read_text(output), simplifyVector = FALSE),
@@ -117,7 +154,8 @@ probe_executable <- function(path) {
   snapshot <- jsonlite::fromJSON(snapshot_text(), simplifyVector = FALSE)
   facts <- list(
     version = live$version, catalog_schema = live$schema_version, build = live$build,
-    surface = live$surface
+    surface = live$surface,
+    omitted = intersect(omitted_commands, vapply(live$commands, function(entry) entry$name, ""))
   )
   if (!identical(live$schema_version, snapshot$schema_version)) {
     facts$compatible <- FALSE
@@ -197,10 +235,12 @@ build_label <- function(build) {
 #' guarding examples and scripts.
 #'
 #' The executable is looked for in `options(mantralite.executable = )`, then the environment
-#' variable `MANTRA_CLI`, then as `mantra` (`mantra.exe` on Windows) on the `PATH`. A setting
+#' variable `MANTRA_CLI`, then as `mantra` (`mantra.exe` on Windows) on the `PATH`, then where
+#' [mantra_download()] installs it. A setting
 #' that names a missing file is reported and nothing else is tried. An IDE started from a
 #' desktop may have another `PATH` than a terminal: set the option in `.Rprofile` or the variable
-#' in `.Renviron`. A path with spaces needs no quoting.
+#' in `.Renviron`. A path with spaces needs no quoting. On Windows write it with forward slashes
+#' or doubled backslashes, such as `"C:/Program Files/MANTRA/mantra.exe"`.
 #'
 #' The executable is run once, as `mantra commands`, to read its build and command catalog.
 #' The answer is kept until the file changes.

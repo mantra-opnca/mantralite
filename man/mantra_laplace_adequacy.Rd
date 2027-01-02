@@ -26,7 +26,7 @@ mantra_laplace_adequacy(
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
 
-\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point (issue #312): a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
+\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point: a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
 
 \item{agq_nodes}{A whole number (\code{--agq-nodes}). Also evaluate an \code{N}-node adaptive Gauss-Hermite grid and report the measured \code{ln(L_N / L_1)} beside each prediction (\code{N >= 2})}
 
@@ -34,7 +34,7 @@ mantra_laplace_adequacy(
 
 \item{agq_anchor}{A string (\code{--agq-anchor}). One of \code{conditional-hessian}, \code{prior-floored}. The anchor of the measured grid (see \code{fit --agq-anchor})}
 
-\item{information}{\code{TRUE} or \code{FALSE} (\code{--information}). CLI default \code{false}. Also compare the observed information of the Laplace objective with that of the \code{--agq-nodes} grid, itself checked against a grid of twice the nodes (issue #53): relative eigenvalues, standard-error ratios and the weakest direction. Observed at these records and this point, never an expected information}
+\item{information}{\code{TRUE} or \code{FALSE} (\code{--information}). CLI default \code{false}. Also compare the observed information of the Laplace objective with that of the \code{--agq-nodes} grid, itself checked against a grid of twice the nodes: relative eigenvalues, standard-error ratios and the weakest direction. Observed at these records and this point, never an expected information}
 
 \item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). Read the report at a fit's estimates: a fit result (\code{estimates.json}) or a fit's run bundle, verified, whose estimates replace the package's values, as \code{simulate --fit} does. A bundle fitted from another package is refused; the report records the estimates' digest, bundle and objective. Ask at a \code{LaplaceContinuous} fit to judge the standard errors it reports}
 
@@ -44,31 +44,31 @@ mantra_laplace_adequacy(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_laplace_adequacy}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_laplace_adequacy}.
 }
 \description{
-Runs \verb{mantra laplace-adequacy} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Per-subject adequacy of the one-node Laplace approximation from the geometry of the conditional posterior: the first-order Shun-McCullagh correction built from the third and fourth derivatives of the conditional objective at each subject's mode, in the Hessian-whitened chart, with the value-only \code{LaplaceSecondOrderCorrectedContinuous} objective. \verb{--agq-nodes N} adds the measured adaptive-grid gain beside the prediction, and \code{--information} what the approximation does to the population's observed information. A diagnostic, not a bound and not a node-count selector
 }
 \details{
-Per-subject adequacy of the one-node Laplace approximation from the geometry of the conditional posterior (issue #252): the first-order Shun-McCullagh correction built from the third and fourth derivatives of the conditional objective at each subject's mode, in the Hessian-whitened chart, with the value-only \code{LaplaceSecondOrderCorrectedContinuous} objective. \verb{--agq-nodes N} adds the measured adaptive-grid gain beside the prediction, and \code{--information} what the approximation does to the population's observed information. A diagnostic, not a bound and not a node-count selector
+The command is \verb{mantra laplace-adequacy}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{marginal-integral}: \code{bauer2019} (advocacy); \code{mantra_references("marginal-integral")}.
 \item \code{agq-nodes}: \code{golub1969} (variant implemented), \code{ferx2026} (software precedent); \code{mantra_references("agq-nodes")}.
 \item \code{laplace-adequacy}: \code{shun1995} (origin); \code{mantra_references("laplace-adequacy")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -80,7 +80,9 @@ Golub, Gene H.; Welsch, John H. (1969). Calculation of Gauss quadrature rules. M
 FeRx-NLME contributors (2026). ferx-core documentation: docs/estimation/agq.qmd. GitHub repository FeRx-NLME/ferx-core. https://github.com/FeRx-NLME/ferx-core/blob/c50608ed395df81163eed71108e82b9f2054ffd7/docs/estimation/agq.qmd
 
 Shun, Zhenming; McCullagh, Peter (1995). Laplace Approximation of High Dimensional Integrals. Journal of the Royal Statistical Society Series B: Statistical Methodology 57(4):749-760. https://doi.org/10.1111/j.2517-6161.1995.tb02060.x
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"laplace-adequacy"}.
+\code{mantra_cli_help("laplace-adequacy")} prints the command line help.
 }

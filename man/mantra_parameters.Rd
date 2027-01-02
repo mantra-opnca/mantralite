@@ -3,7 +3,7 @@
 \name{mantra_parameters}
 \alias{mantra_parameters}
 \alias{mantra_parameters.mantra_result}
-\title{Parameter estimates of a MANTRA result, as a data frame}
+\title{Read parameter estimates into a data frame}
 \usage{
 mantra_parameters(x, ...)
 
@@ -15,9 +15,9 @@ mantra_parameters(x, ...)
 
 \item{...}{Unused.}
 
-\item{model}{The model of an uncertainty or SIR report, which does not hold it: a
-\code{\link[=mantra_model]{mantra_model()}}, or a model as a list, such as \code{fit$model}. It gives the units, and the
-symbols of \code{\link[=mantra_table]{mantra_table()}}. Not used for a fit, which holds its model.}
+\item{model}{For an uncertainty or SIR report, supply a \code{\link[=mantra_model]{mantra_model()}} object or a list such
+as \code{fit$model} to supply parameter units and the information \code{\link[=mantra_table]{mantra_table()}} uses when
+\code{symbols = TRUE}. For a fit, \code{mantra_parameters()} uses the model stored in the result.}
 }
 \value{
 A data frame of class \code{mantra_parameters} with columns
@@ -30,22 +30,22 @@ A data frame of class \code{mantra_parameters} with columns
 \item \code{rse_percent}: the relative standard error the report gives, or \code{NA};
 \item \code{lower}, \code{upper}: the outermost quantiles of the report's draws, when it has draws;
 \item \code{shrinkage_percent}: for a random-effect variance of a fit, the standard-deviation
-shrinkage of its random effect.
+shrinkage of the random effect.
 }
 
-The attribute \code{interval} holds the two quantile probabilities, and \code{source} what the
+The attribute \code{interval} is the two quantile probabilities, and \code{source} names what the
 table was read from.
 }
 \description{
-One row per estimated parameter of a fit (\code{mantra_fit()}, \code{mantra_fit_pipeline()}), a
-parameter-uncertainty report (\code{mantra_uncertainty()}) or a SIR report (\code{mantra_sir()}): the
-fixed effects, the residual scales and the random-effect variances and covariances, on their
-natural scale. Every value is read from the report; nothing is computed.
+Returns one row per estimated parameter of a fit (\code{mantra_fit()}, \code{mantra_fit_pipeline()}), a
+parameter-uncertainty report (\code{mantra_uncertainty()}) or a SIR report (\code{mantra_sir()}). The
+rows are the fixed effects, the residual scales and the random-effect variances and
+covariances, on their natural scale. Every value is read from the report.
 }
 \details{
-A fit whose uncertainty step did not run or was not asked for gives its estimates alone, with
-\code{se} and \code{rse_percent} missing. The relative standard error is given where the report gives
-it: MANTRA omits it for a quantity that is not on a ratio scale, such as a covariance.
+If the fit omitted the uncertainty calculation, \code{se} and \code{rse_percent} are \code{NA}. MANTRA also
+omits relative standard errors for parameters such as covariances because they lack a ratio
+scale.
 }
 \examples{
 fit <- mantra_read_result(

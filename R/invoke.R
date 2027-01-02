@@ -15,11 +15,11 @@ output_arguments <- c(
 
 spec_cache <- new.env(parent = emptyenv())
 
-#' The `mantra` CLI's subcommands and flags
+#' List the commands and their arguments
 #'
-#' Read from the CLI's own parser: the global flags, and per subcommand its positionals and flags
-#' with their action, arity, defaults, accepted values, value type and help. Every `mantra_*`
-#' command function is generated from it.
+#' Use `mantra_command_spec()` to find the argument names of a command, for [mantra_run()] or for a
+#' script that builds calls. For each command and each global option the list gives the
+#' positional arguments and flags, with defaults, accepted values, value types and help.
 #' @return A list with `version`, `global` and `commands`.
 #' @export
 mantra_command_spec <- function() {
@@ -55,8 +55,10 @@ command_result_kind <- function(command) {
   if (is.null(kind)) "report" else kind
 }
 
-#' Print the `mantra` CLI's help for a command
+#' Print the command line help
 #'
+#' Shows what `mantra <command> --help` prints, for a flag or a method credit that the R help page
+#' does not cover.
 #' @param command A subcommand name such as `"fit"`, or `NULL` for the command list.
 #' @return The help text, invisibly.
 #' @export
@@ -243,18 +245,38 @@ read_text <- function(path) {
   text
 }
 
-#' Run a `mantra` CLI command with R arguments
+#' Run a command by name
 #'
-#' The engine of every `mantra_*` command function, exported for scripting: `values` holds the
-#' command's arguments by their R names (see [mantra_command_spec()]); `NULL` leaves a flag at its
-#' CLI default.
-#' @param command The subcommand, such as `"fit"`.
+#' Use `mantra_run()` when a script selects a command by name. Supply `values` as a named list of
+#' R arguments; [mantra_command_spec()] lists the argument names. The function for a command, such
+#' as [mantra_fit()], calls `mantra_run()` with the same arguments, so this page describes what
+#' they share.
+#'
+#' Each call runs the installed `mantra` executable (see [mantra_cli_info()]). A report has the
+#' bytes `mantra <command> --output` writes, and a run bundle is the one `--bundle` writes, which
+#' also records the R call.
+#'
+#' Set an optional argument to `NULL` to use the CLI default. A flag that takes no value is `TRUE`
+#' or `FALSE`, and a flag that may be repeated takes a vector or a list. A flag written
+#' `NAME=VALUE` on the command line also takes a named vector.
+#'
+#' An input argument takes a file path or an R object. A `mantra_model` stands for its file. A
+#' result of another command is written back with the bytes it was read from, unless the list was
+#' changed. A data frame is written as CSV, and any other list as JSON. These scratch files are
+#' removed when the call returns. An output argument is a path that the command writes. Without
+#' `output`, the report goes to a scratch file and is returned.
+#'
+#' A CLI warning is raised as an R warning, and a CLI error as a condition of class
+#' `mantra_error`. A command that reports a failure, such as a bundle that does not verify,
+#' returns the report and warns.
+#' @param command The command, such as `"fit"` or `"model show"`.
 #' @param values A named list of argument values.
-#' @param solver Generic ODE solver settings from [mantra_solver()].
-#' @param solver_telemetry Optional path for the CLI's `--solver-telemetry` output.
-#' @param progress Live status settings from [mantra_progress()], `TRUE` or `FALSE`; `NULL`
-#'   (default) is `getOption("mantra.progress")`, else status drawn in an interactive session.
-#' @param call The R call recorded in a run bundle's environment.
+#' @param solver Solver and device settings from [mantra_solver()].
+#' @param solver_telemetry A file for solver cost measurements (`--solver-telemetry`).
+#' @param progress Live status settings from [mantra_progress()], or `TRUE` or `FALSE`. With
+#'   `NULL`, the default, `getOption("mantra.progress")` applies, and without that option status
+#'   is drawn in an interactive session.
+#' @param call The R call recorded in a run bundle.
 #' @return A `mantra_result`: the command's report read from the JSON the CLI writes, with
 #'   attributes `json` (the exact text), `command`, `argv` (the equivalent CLI arguments) and,
 #'   when a bundle was written, `bundle` (its manifest). A run on a device
@@ -367,10 +389,10 @@ mantra_run <- function(command, values = list(), solver = NULL, solver_telemetry
   report
 }
 
-#' Read a MANTRA JSON document as a result
+#' Read a report file as a result
 #'
-#' A report, fit result or evaluation a command wrote to a file, read so that passing it to
-#' another command passes its exact bytes, as passing the file's path would.
+#' Read a report, fit result or evaluation from a file to use it in R. Passing the result to
+#' another command passes the bytes of the file, as passing the path would.
 #' @param path Path to a JSON document.
 #' @param command The command that wrote it, which names the result's class; `NULL` for a
 #'   plain `mantra_result`.
@@ -411,7 +433,9 @@ print.mantra_bundle_manifest <- function(x, ...) {
   invisible(x)
 }
 
-#' The exact JSON a MANTRA result was read from
+#' Get the JSON text of a result
+#'
+#' Returns the text the result was read from, unchanged by any edit of the list.
 #' @param x A `mantra_result`.
 #' @param ... Unused.
 #' @export
@@ -419,10 +443,10 @@ as.character.mantra_result <- function(x, ...) {
   attr(x, "json", exact = TRUE)
 }
 
-#' A MANTRA result that is a table, as a data frame
+#' Convert a tabular result to a data frame
 #'
-#' For a report whose JSON is an array of records (such as `mantra_simulate()`'s eta-zero
-#' predictions), the rows simplified by `jsonlite`.
+#' Applies to a report that is a JSON array of records, such as the predictions of
+#' `mantra_simulate()` with every random effect at zero. Other reports are an error.
 #' @param x A `mantra_result`.
 #' @param ... Unused.
 #' @export
@@ -434,12 +458,12 @@ as.data.frame.mantra_result <- function(x, ...) {
   table
 }
 
-#' Read a MANTRA model package
+#' Load a model package
 #'
-#' Runs `mantra inspect-model` and keeps the path, so the object can be passed as `model` to
-#' every command.
+#' Checks a model file with `mantra inspect-model` and returns an object that can be passed as
+#' `model` to any command.
 #' @param path Path to a model-package JSON file.
-#' @return An object of class `mantra_model` retaining the source and semantic hash.
+#' @return A `mantra_model`: the inspection report, with `path` and `semantic_hash`.
 #' @export
 mantra_model <- function(path) {
   stopifnot(length(path) == 1L, file.exists(path))

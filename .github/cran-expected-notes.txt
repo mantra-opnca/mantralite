@@ -10,3 +10,9 @@
 # A first submission is reported as such.
 CRAN incoming feasibility | ^Maintainer: ['‘].+['’]$
 CRAN incoming feasibility | ^New submission$
+
+# The chunk engine of mantra_dsl_engine(), which a document asks for, gives the chunk's value to the
+# document's later chunks, as the 'sql' engine of 'knitr' does with the same call.
+R code for possible problems | ^Found the following assignments to the global environment:$
+R code for possible problems | ^File ['‘]mantralite/R/dsl-knitr\.R['’]:$
+R code for possible problems | ^assign\(name, source, envir = knitr::knit_global\(\)\)$

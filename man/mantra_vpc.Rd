@@ -35,30 +35,29 @@ mantra_vpc(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_vpc}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_vpc}.
 }
 \description{
-Runs \verb{mantra vpc} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+A visual predictive check (\code{docs/vpc.md}): the observed records against a simulation of the model on the same design, every denominator kept. The request's schema says which check: \code{mantra.vpc-request/v1alpha1} (percentiles of a continuous endpoint, binned or binless, stratified, prediction- or reference-corrected), \code{mantra.categorical-vpc-request/v1alpha1} (the proportion in each category of a discrete endpoint), \code{mantra.survival-vpc-request/v1alpha1} (Kaplan-Meier curves of event times), \code{mantra.event-process-vpc-request/v1alpha1} (a \code{time_to_event} endpoint's delayed, repeated, assessed or competing events), \code{mantra.derived-metric-vpc-request/v1alpha1} to \code{v1alpha3} (metrics derived from each subject's records; \code{v1alpha2} adds composite item scores, , and \code{v1alpha3} a comparison of each subject with its own simulations) or \code{mantra.state-occupancy-vpc-request/v1alpha1} (a hidden-Markov chain's decoded states, against each replicate's decoded or drawn states). Reads artifacts only: make the simulation with \verb{mantra simulate MODEL EVENTS --fit FIT --replicates N --seed S}. Draw it with \verb{mantra plot vpc}
 }
 \details{
-A visual predictive check (issue #87, \code{docs/vpc.md}): the observed records against a simulation of the model on the same design, every denominator kept. The request's schema says which check: \code{mantra.vpc-request/v1alpha1} (percentiles of a continuous endpoint, binned or binless, stratified, prediction- or reference-corrected), \code{mantra.categorical-vpc-request/v1alpha1} (the proportion in each category of a discrete endpoint), \code{mantra.survival-vpc-request/v1alpha1} (Kaplan-Meier curves of event times), \code{mantra.event-process-vpc-request/v1alpha1} (a \code{time_to_event} endpoint's delayed, repeated, assessed or competing events, issue #401), \code{mantra.derived-metric-vpc-request/v1alpha1} to \code{v1alpha3} (metrics derived from each subject's records; \code{v1alpha2} adds composite item scores, issue #422, and \code{v1alpha3} a comparison of each subject with its own simulations, issue #486) or \code{mantra.state-occupancy-vpc-request/v1alpha1} (a hidden-Markov chain's decoded states, against each replicate's decoded or drawn states). Reads artifacts only: make the simulation with \verb{mantra simulate MODEL EVENTS --fit FIT --replicates N --seed S}. Draw it with \verb{mantra plot vpc}
+The command is \verb{mantra vpc}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{vpc}: \code{holford2005} (pharmacometric introduction), \code{karlsson2008} (advocacy), \code{karlsson2008} (variant implemented); \code{mantra_references("vpc")}.
-\item \code{pcvpc}: \code{karlsson2008} (advocacy); \code{mantra_references("pcvpc")}.
+\item \code{pcvpc}: \code{bergstrand2011} (origin), \code{bergstrand2011} (variant implemented), \code{karlsson2008} (advocacy); \code{mantra_references("pcvpc")}.
 \item \code{reference-corrected-vpc}: \code{ibrahim2024} (origin), \code{ibrahim2025} (variant implemented); \code{mantra_references("reference-corrected-vpc")}.
 \item \code{kernel-quantile}: \code{hyndman1996} (variant implemented), \code{rcoreteam_bandwidth} (software precedent); \code{mantra_references("kernel-quantile")}.
 \item \code{binless-quantile-regression}: \code{quantreg} (software precedent), \code{jamsen2018} (pharmacometric introduction), \code{jamsen2018} (variant implemented), \code{tidyvpc} (software precedent); \code{mantra_references("binless-quantile-regression")}.
@@ -68,6 +67,7 @@ Published methods this command runs, each claim checked in the work cited
 \item \code{event-process-vpc}: \code{turnbull1976} (origin); \code{mantra_references("event-process-vpc")}.
 \item \code{derived-metric-comparison}: \code{acharya2016} (software precedent); \code{mantra_references("derived-metric-comparison")}.
 \item \code{sample-quantiles}: \code{hyndman1996} (origin), \code{hyndman1996} (variant implemented), \code{hyndman1996} (advocacy); \code{mantra_references("sample-quantiles")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 \item \code{composite-score}: \code{ueckert2014} (pharmacometric introduction), \code{ueckert2014} (advocacy), \code{ueckert2018} (pharmacometric introduction); \code{mantra_references("composite-score")}.
 }
 }
@@ -94,6 +94,8 @@ Holford, Nick (2005). The Visual Predictive Check – Superiority to Standard Di
 
 Karlsson, Mats O.; Holford, Nick (2008). A Tutorial on Visual Predictive Checks. PAGE 17 (2008) Abstr 1434. https://www.page-meeting.org/?abstract=1434
 
+Bergstrand, Martin; Hooker, Andrew C.; Wallin, Johan E.; Karlsson, Mats O. (2011). Prediction-Corrected Visual Predictive Checks for Diagnosing Nonlinear Mixed-Effects Models. The AAPS Journal 13(2):143-151. https://doi.org/10.1208/s12248-011-9255-z
+
 Ibrahim, Moustafa M. A.; Jonsson, Niclas; Bergstrand, Martin (2024). The reference corrected VPC – A more intuitive model diagnostic. PAGE 32 (2024) Abstr 11053. https://www.page-meeting.org/?abstract=11053
 
 Ibrahim, Moustafa M. A.; Jonsson, E. Niclas; Bergstrand, Martin (2025). The Reference-Corrected Visual Predictive Check: A More Intuitive Diagnostic for Non-Linear Mixed Effects Models. The AAPS Journal 27(4):86. https://doi.org/10.1208/s12248-025-01065-2
@@ -114,10 +116,12 @@ Turnbull, Bruce W. (1976). The Empirical Distribution Function with Arbitrarily 
 
 Acharya, Chayan; Hooker, Andrew C.; Türkyılmaz, Gülbeyaz Yıldız; Jönsson, Siv; Karlsson, Mats O. (2016). A diagnostic tool for population models using non-compartmental analysis: The ncappc package for R. Computer Methods and Programs in Biomedicine 127:83-93. https://doi.org/10.1016/j.cmpb.2016.01.013
 
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
 Ueckert, Sebastian; Plan, Elodie L.; Ito, Kaori; Karlsson, Mats O.; Corrigan, Brian; Hooker, Andrew C. (2014). Improved Utilization of ADAS-Cog Assessment Data Through Item Response Theory Based Pharmacometric Modeling. Pharmaceutical Research 31(8):2152-2165. https://doi.org/10.1007/s11095-014-1315-5
 
 Ueckert, Sebastian (2018). Modeling Composite Assessment Data Using Item Response Theory. CPT: Pharmacometrics & Systems Pharmacology 7(4):205-218. https://doi.org/10.1002/psp4.12280
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"vpc"}.
+\code{mantra_cli_help("vpc")} prints the command line help.
 }

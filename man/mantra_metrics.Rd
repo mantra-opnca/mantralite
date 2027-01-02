@@ -31,11 +31,11 @@ mantra_metrics(
 
 \item{bundle}{A path the command writes (\code{--bundle}). Write a hash-verified run bundle (the request, the report and the EBE artifact read, if any) to this directory}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{parameter_uncertainty_report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--parameter-uncertainty-report}). The outer parameter-draw axis of a \code{parameter_uncertainty} request: a supported parameter-uncertainty report (\verb{mantra uncertainty}), whose draws become the replicate plans (issue #24). Required by, and only valid with, that population layer}
+\item{parameter_uncertainty_report}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--parameter-uncertainty-report}). The outer parameter-draw axis of a \code{parameter_uncertainty} request: a supported parameter-uncertainty report (\verb{mantra uncertainty}), whose draws become the replicate plans. Required by, and only valid with, that population layer}
 
 \item{allow_unqualified_parameter_uncertainty}{\code{TRUE} or \code{FALSE} (\code{--allow-unqualified-parameter-uncertainty}). CLI default \code{false}.}
 
@@ -43,32 +43,32 @@ mantra_metrics(
 
 \item{capture_failures}{\code{TRUE} or \code{FALSE} (\code{--capture-failures}). CLI default \code{false}.}
 
-\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). Issue #199: see \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
+\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). See \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_metrics}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_metrics}.
 }
 \description{
-Runs \verb{mantra metrics} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Apply a derived-metric request (AUC, extrema and their times, threshold crossings and durations, responders, censored times to a condition, crossing and episode counts, running averages, ...) to the endpoint trajectory of every subject's scenario, or to a composite item score's (a \code{v1alpha3} composite target, : its expected value and exact tails from its items' laws, never the score of the expected items). The request is a separate artifact from the model: it never changes the model hash. The values of the observation records in EVENTS are never read: doses, resets and covariates define the scenario, with each record's occasion where effects vary by occasion and the events the model's own rules give, which a record may trigger. An \code{individual} population with an \code{ebe} source reads its artifact (a diagnostics report, a population evaluation or a fit's estimates) relative to REQUEST
 }
 \details{
-Apply a derived-metric request (AUC, extrema and their times, threshold crossings and durations, responders, censored times to a condition, crossing and episode counts, running averages, ...) to the endpoint trajectory of every subject's scenario (issues #64 and #255), or to a composite item score's (a \code{v1alpha3} composite target, issue #422: its expected value and exact tails from its items' laws, never the score of the expected items). The request is a separate artifact from the model: it never changes the model hash. Observation records in EVENTS are ignored — only doses, resets and covariates define the scenario. An \code{individual} population with an \code{ebe} source reads its artifact (a diagnostics report, a population evaluation or a fit's estimates) relative to REQUEST
+The command is \verb{mantra metrics}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 \item \code{composite-score}: \code{ueckert2014} (pharmacometric introduction), \code{ueckert2014} (advocacy), \code{ueckert2018} (pharmacometric introduction); \code{mantra_references("composite-score")}.
 }
 }
@@ -91,10 +91,12 @@ exposure$results[[1]]$metrics[[1]]$value
 \dontshow{\}) # examplesIf}
 }
 \references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
 Ueckert, Sebastian; Plan, Elodie L.; Ito, Kaori; Karlsson, Mats O.; Corrigan, Brian; Hooker, Andrew C. (2014). Improved Utilization of ADAS-Cog Assessment Data Through Item Response Theory Based Pharmacometric Modeling. Pharmaceutical Research 31(8):2152-2165. https://doi.org/10.1007/s11095-014-1315-5
 
 Ueckert, Sebastian (2018). Modeling Composite Assessment Data Using Item Response Theory. CPT: Pharmacometrics & Systems Pharmacology 7(4):205-218. https://doi.org/10.1002/psp4.12280
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"metrics"}.
+\code{mantra_cli_help("metrics")} prints the command line help.
 }

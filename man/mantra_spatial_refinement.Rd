@@ -23,23 +23,37 @@ mantra_spatial_refinement(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_spatial_refinement}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_spatial_refinement}.
 }
 \description{
-Runs \verb{mantra spatial-refinement} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+The mesh refinement check of a model's spatial field (\code{docs/differential-pde.md}): solves the package's typical subject (random effects zero) at the declared cell count N and at 2N and 4N, and reports per record the Richardson bound \verb{|u_N - u_4N| * 16/15} on the declared mesh's spatial error, set against the record's residual standard deviation. A record is within when the bound is at most \code{--sd-fraction} of that SD. An analysis: it never changes the package
 }
 \details{
-The mesh refinement check of a model's spatial field (issue #22, PDE slice 1; \code{docs/differential-pde.md}): solves the package's typical subject (random effects zero) at the declared cell count N and at 2N and 4N, and reports per record the Richardson bound \verb{|u_N - u_4N| * 16/15} on the declared mesh's spatial error, set against the record's residual standard deviation. A record is within when the bound is at most \code{--sd-fraction} of that SD. An analysis: it never changes the package
+The command is \verb{mantra spatial-refinement}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+\item \code{spatial-refinement}: \code{richardson1911} (origin); \code{mantra_references("spatial-refinement")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
+Richardson, Lewis Fry (1911). The approximate arithmetical solution by finite differences of physical problems involving differential equations, with an application to the stresses in a masonry dam. Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character 210(459-470):307-357. https://doi.org/10.1098/rsta.1911.0009
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"spatial-refinement"}.
+\code{mantra_cli_help("spatial-refinement")} prints the command line help.
 }

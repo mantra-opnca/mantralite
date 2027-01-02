@@ -2,7 +2,7 @@
 % Please edit documentation in R/commands.R, R/examples.R
 \name{mantra_diagnostics}
 \alias{mantra_diagnostics}
-\title{Population diagnostics}
+\title{Compute population diagnostics}
 \usage{
 mantra_diagnostics(
   model,
@@ -32,9 +32,9 @@ mantra_diagnostics(
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
 
-\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have (issue #401): \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
+\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have: \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
 
-\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point (issue #312): a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
+\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point: a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
 
 \item{npde_replicates}{A whole number (\code{--npde-replicates}). CLI default \code{0}.}
 
@@ -44,48 +44,52 @@ mantra_diagnostics(
 
 \item{disable_shash}{\code{TRUE} or \code{FALSE} (\code{--disable-shash}). CLI default \code{false}.}
 
-\item{occasion_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--occasion-diagnostics-request}). Occasion-level kappa shrinkage diagnostics request (issue #52 Stage 4). Only consulted when the model declares an occasion-level random-effect block; ignored otherwise. Defaults to \code{KappaShrinkageCandidate::default_candidates()} (every candidate except the expensive \code{geometry_first}) with no per-subject detail when omitted. Reads \code{occasion-diagnostics-request} (\code{mantra_document_show()}).}
+\item{occasion_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--occasion-diagnostics-request}). Occasion-level kappa shrinkage diagnostics request ( Stage 4). Only consulted when the model declares an occasion-level random-effect block; ignored otherwise. Defaults to \code{KappaShrinkageCandidate::default_candidates()} (every candidate except the expensive \code{geometry_first}) with no per-subject detail when omitted. Reads \code{occasion-diagnostics-request} (\code{mantra_document_show()}).}
 
-\item{group_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--group-diagnostics-request}). Group-level kappa shrinkage diagnostics request (issue #81 axis 1 item C, phase C-xv). Only consulted when the model declares a group-level block and no occasion- level block; ignored otherwise. Defaults to \code{GroupKappaShrinkageCandidate::default_candidates()} with no per-group detail. Reads \code{group-diagnostics-request} (\code{mantra_document_show()}).}
+\item{group_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--group-diagnostics-request}). Group-level kappa shrinkage diagnostics request. Only consulted when the model declares a group-level block and no occasion- level block; ignored otherwise. Defaults to \code{GroupKappaShrinkageCandidate::default_candidates()} with no per-group detail. Reads \code{group-diagnostics-request} (\code{mantra_document_show()}).}
 
-\item{group_occasion_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--group-occasion-diagnostics-request}). Group+occasion(+period) kappa shrinkage diagnostics request (issue #81 axis 1 item C, phase C-xv). Only consulted when the model declares both a group-level and an occasion-level block; ignored otherwise. Reads \code{group-occasion-diagnostics-request} (\code{mantra_document_show()}).}
+\item{group_occasion_diagnostics_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--group-occasion-diagnostics-request}). Group+occasion(+period) kappa shrinkage diagnostics request. Only consulted when the model declares both a group-level and an occasion-level block; ignored otherwise. Reads \code{group-occasion-diagnostics-request} (\code{mantra_document_show()}).}
 
-\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). Issue #199: see \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
+\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). See \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
 \item{output}{A path the command writes (\code{--output}).}
 
 \item{bundle}{A path the command writes (\code{--bundle}).}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
 \item{capture_failures}{\code{TRUE} or \code{FALSE} (\code{--capture-failures}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_diagnostics}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_diagnostics}.
 }
 \description{
-Runs \verb{mantra diagnostics} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Population diagnostics at the package's parameters: each subject's conditional mode with its standard errors and individual parameters, eta and epsilon shrinkage, per-record residuals (and simulation-based NPDE with \code{--npde-replicates}), records whose residual is unavailable named with the reason, and the occasion- or group-level shrinkage reports a structured model declares
 }
 \details{
-Population diagnostics at the package's parameters: each subject's conditional mode with its standard errors and individual parameters, eta and epsilon shrinkage, per-record residuals (and simulation-based NPDE with \code{--npde-replicates}), records whose residual is unavailable named with the reason, and the occasion- or group-level shrinkage reports a structured model declares
+The command is \verb{mantra diagnostics}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
+\item \code{classify}: \code{krzyzanski2026} (variant implemented), \code{bauer2019} (software precedent); \code{mantra_references("classify")}.
 \item \code{npde}: \code{brendel2006} (origin), \code{comets2008} (variant implemented); \code{mantra_references("npde")}.
 \item \code{shrinkage}: \code{savic2009} (origin); \code{mantra_references("shrinkage")}.
+\item \code{randomized-quantile-residuals}: \code{dunn1996} (origin); \code{mantra_references("randomized-quantile-residuals")}.
+\item \code{decode}: \code{dunn1996} (variant implemented); \code{mantra_references("decode")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+\item \code{geometric-distance}: \code{pihajoki2017} (variant implemented); \code{mantra_references("geometric-distance")}.
 }
 }
 
@@ -98,12 +102,22 @@ names(diagnostics$residuals[[1]])
 \dontshow{\}) # examplesIf}
 }
 \references{
+Krzyzanski, Wojciech (2026). Cohort population analysis of sparse data: Dexamethasone pharmacokinetics in mother and fetus based on blood sampling at birth. Journal of Pharmacokinetics and Pharmacodynamics 53(5):36. https://doi.org/10.1007/s10928-026-10048-5
+
+Bauer, Robert J. (2019). NONMEM Tutorial Part II: Estimation Methods and Advanced Examples. CPT: Pharmacometrics & Systems Pharmacology 8(8):538-556. https://doi.org/10.1002/psp4.12422
+
 Brendel, Karl; Comets, Emmanuelle; Laffont, Céline; Laveille, Christian; Mentré, France (2006). Metrics for External Model Evaluation with an Application to the Population Pharmacokinetics of Gliclazide. Pharmaceutical Research 23(9):2036-2049. https://doi.org/10.1007/s11095-006-9067-5
 
 Comets, Emmanuelle; Brendel, Karl; Mentré, France (2008). Computing normalised prediction distribution errors to evaluate nonlinear mixed-effect models: The npde add-on package for R. Computer Methods and Programs in Biomedicine 90(2):154-166. https://doi.org/10.1016/j.cmpb.2007.12.002
 
 Savic, Radojka M.; Karlsson, Mats O. (2009). Importance of Shrinkage in Empirical Bayes Estimates for Diagnostics: Problems and Solutions. The AAPS Journal 11(3):558-569. https://doi.org/10.1208/s12248-009-9133-0
+
+Dunn, Peter K.; Smyth, Gordon K. (1996). Randomized Quantile Residuals. Journal of Computational and Graphical Statistics 5(3):236-244. https://doi.org/10.1080/10618600.1996.10474708
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
+Pihajoki, Pauli (2017). A geometric approach to non-linear correlations with intrinsic scatter. Monthly Notices of the Royal Astronomical Society 472(3):3407-3424. https://doi.org/10.1093/mnras/stx2179
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"diagnostics"}.
+\code{mantra_cli_help("diagnostics")} prints the command line help.
 }

@@ -32,37 +32,39 @@ mantra_score(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_score}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_score}.
 }
 \description{
-Runs \verb{mantra score} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Composite item scores (\code{mantra.score-definition/v1alpha1}, docs/composite-scores.md): every assessment of the observed events, or with \code{--simulation} of each replicate's drawn categories (no new draw), scored by the definition with its status (complete, prorated or not evaluable) and each item's record state. A simulation at one set of parameters also carries each assessment's expected score given the replicate's effects. Writes \code{mantra.composite-score-report/v1alpha1}
 }
 \details{
-Composite item scores (issue #422, \code{mantra.score-definition/v1alpha1}, docs/composite-scores.md): every assessment of the observed events, or with \code{--simulation} of each replicate's drawn categories (no new draw), scored by the definition with its status (complete, prorated or not evaluable) and each item's record state. A simulation at one set of parameters also carries each assessment's expected score given the replicate's effects. Writes \code{mantra.composite-score-report/v1alpha1}
+The command is \verb{mantra score}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 \item \code{composite-score}: \code{ueckert2014} (pharmacometric introduction), \code{ueckert2014} (advocacy), \code{ueckert2018} (pharmacometric introduction); \code{mantra_references("composite-score")}.
 }
 }
 
 \references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+
 Ueckert, Sebastian; Plan, Elodie L.; Ito, Kaori; Karlsson, Mats O.; Corrigan, Brian; Hooker, Andrew C. (2014). Improved Utilization of ADAS-Cog Assessment Data Through Item Response Theory Based Pharmacometric Modeling. Pharmaceutical Research 31(8):2152-2165. https://doi.org/10.1007/s11095-014-1315-5
 
 Ueckert, Sebastian (2018). Modeling Composite Assessment Data Using Item Response Theory. CPT: Pharmacometrics & Systems Pharmacology 7(4):205-218. https://doi.org/10.1002/psp4.12280
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"score"}.
+\code{mantra_cli_help("score")} prints the command line help.
 }

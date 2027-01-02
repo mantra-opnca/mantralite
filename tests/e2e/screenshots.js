@@ -49,6 +49,9 @@ async function callouts(page, list) {
     const box = await locator.boundingBox();
     const { width, height } = page.viewportSize();
     if (!box || box.y + 8 > height || box.x + 8 > width || box.y + box.height < 8) throw new Error(`callout ${index + 1} (${callout.at}) is outside the picture`);
+    // What scrolls under the footer is outlined as far as the footer.
+    const floor = await locator.evaluate((node) => { const foot = document.querySelector("footer.intended-use"); return foot && !node.closest("dialog") ? foot.getBoundingClientRect().top - 6 : Infinity; });
+    box.height = Math.min(box.height, floor - box.y);
     boxes.push(Object.assign({ n: index + 1, side: callout.side || "left" }, box));
   }
   await page.evaluate((boxes) => {

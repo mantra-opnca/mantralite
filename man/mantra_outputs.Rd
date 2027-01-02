@@ -31,27 +31,38 @@ mantra_outputs(
 
 \item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
-\item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). Issue #327: evaluate the request at the fitted model of a single-level fit (a fit result or its verified run bundle, fitted from MODEL), with that fit's own conditional modes as the \code{conditional_modes} context and its held set; nothing is refitted. The report names the fit in \code{provenance.fit}}
+\item{fit}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--fit}). Evaluate the request at the fitted model of a single-level fit (a fit result or its verified run bundle, fitted from MODEL), with that fit's own conditional modes as the \code{conditional_modes} context and its held set; nothing is refitted. The report names the fit in \code{provenance.fit}}
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_outputs}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_outputs}.
 }
 \description{
-Runs \verb{mantra outputs} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Read declared model outputs (state amounts, endpoint predictions, parameters, latent values, post-processing expressions) at selected source records and arbitrary times. The request is a separate artifact from the model and events: it never changes the model hash or the event fingerprint. \code{conditional_modes} needs the JSON written by \code{evaluate-population} for the same model and events via --evaluation
 }
 \details{
-Read declared model outputs (state amounts, endpoint predictions, parameters, latent values, post-processing expressions) at selected source records and arbitrary times (issue #100). The request is a separate artifact from the model and events: it never changes the model hash or the event fingerprint. \code{conditional_modes} needs the JSON written by \code{evaluate-population} for the same model and events via --evaluation
+The command is \verb{mantra outputs}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"outputs"}.
+\code{mantra_cli_help("outputs")} prints the command line help.
 }

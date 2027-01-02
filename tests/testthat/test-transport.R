@@ -65,7 +65,8 @@ test_that("an interrupt ends the command and removes its scratch", {
   child <- as.integer(readLines(pid_file))
   worker$interrupt()
   worker$wait(10000)
-  Sys.sleep(0.5)
+  deadline <- Sys.time() + 10
+  while (child %in% ps::ps_pids() && Sys.time() < deadline) Sys.sleep(0.1)
   expect_false(child %in% ps::ps_pids())
   worker$kill()
 })
@@ -106,11 +107,12 @@ test_that("an executable that cannot be started is a launch error", {
 })
 
 test_that("a callback that fails stops receiving, and the command goes on", {
-  skip_on_os("windows")
-  path <- withr::local_tempfile()
-  writeLines(c("#!/bin/sh", "printf '{\"event\": \"one\"}\\n\\n{\"event\": \"two\"}\\n' > \"$4\"",
-    "printf '{\"status\": \"success\", \"warnings\": [], \"error\": []}' > \"$MANTRA_OUTCOME\"", "echo '{\"unit\": \"kg\"}'"), path)
-  Sys.chmod(path, "0755")
+  path <- stand_in_executable(withr::local_tempdir(), c(
+    # The line ends of Windows, on every system.
+    "writeBin(charToRaw('{\"event\": \"one\"}\\r\\n\\r\\n{\"event\": \"two\"}\\r\\n'), args[4])",
+    "writeLines('{\"status\": \"success\", \"warnings\": [], \"error\": []}', Sys.getenv('MANTRA_OUTCOME'))",
+    "cat('{\"unit\": \"kg\"}\\n')"
+  ))
   local_mocked_bindings(cli_executable = function() path)
   run <- function(callback) mantralite:::rust_run(c("mantra", "units", "kg"), "1", "call", callback)
   seen <- character()
@@ -137,4 +139,17 @@ test_that("a status line still being written is left for the next look", {
   expect_identical(mantralite:::read_new_lines(tempfile(), 0)$lines, character())
   append("ee\n")
   expect_identical(mantralite:::read_new_lines(path, 8)$lines, "three")
+})
+
+test_that("a report has the same bytes on every system", {
+  # The executable itself: a recorded answer would be compared with its own copy.
+  skip_without_cli(direct = TRUE)
+  side <- function(symbol, scale) {
+    c("    \"dimension\": \"L^-3\u00b7M\",", "    \"dimensionless\": false,", sprintf("    \"scale\": %s,", scale),
+      sprintf("    \"symbol\": \"%s\",", symbol), "    \"valid\": true")
+  }
+  # As MANTRA 0.1.0 prints it on macOS.
+  printed <- paste(c("{", "  \"commensurable\": true,", "  \"factor\": 999.9999999999998,",
+    "  \"from\": {", side("mg/L", "0.9999999999999998"), "  },", "  \"to\": {", side("ng/mL", "0.001"), "  }", "}"), collapse = "\n")
+  expect_identical(charToRaw(attr(mantra_units("mg/L", "ng/mL"), "json")), charToRaw(enc2utf8(printed)))
 })

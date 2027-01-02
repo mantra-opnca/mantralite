@@ -96,7 +96,7 @@
   const brief = (value) => { const text = JSON.stringify(value); return text.length > 40 ? text.slice(0, 37) + "…" : text; };
 
   function docform(options) {
-    const S = { key: options.key, fields: new Map(), opened: new WeakMap(), timer: null, mode: "form", serial: 0 };
+    const S = { key: options.key, fields: new Map(), opened: new WeakMap(), timer: null, mode: options.mode || "form", serial: 0 };
     let value;
     try { value = JSON.parse(options.text || "{}"); } catch (error) { value = undefined; S.mode = "json"; }
     const body = el("div", { class: "df-body" });
@@ -496,7 +496,7 @@
         el("div", { class: "seg", role: "group", "aria-label": "How the document is written" }, formTab, jsonTab)),
       body, raw, checks);
     show();
-    return { node, text, key: S.key, check };
+    return { node, text, key: S.key, check, mode: () => S.mode };
   }
 
   // A request wherever one is asked for: the form of its contract when MANTRA registers one
@@ -504,10 +504,12 @@
   // text. `load` puts another document in its place; a lazy box draws nothing until `open`.
   function requestBox(options) {
     const node = el("div", { class: "df-holder" });
-    let doc = null, latest = options.text || "", command = options.command || null, serial = 0, shown = !options.lazy;
+    let doc = null, mode = null, latest = options.text || "", command = options.command || null, serial = 0, shown = !options.lazy;
     const told = (text) => { latest = text; if (options.onChange) options.onChange(text); };
     async function draw() {
       const mine = ++serial;
+      // Another document opens as the last one was shown.
+      if (doc) mode = doc.mode();
       doc = null;
       m.set(node, el("div", { class: "skel", style: "min-height: 6rem" }));
       let key = null;
@@ -521,7 +523,7 @@
         m.set(node, area);
         return;
       }
-      doc = docform(Object.assign({}, options, { key, text: latest || "{}", onChange: told }));
+      doc = docform(Object.assign({}, options, { key, mode, text: latest || "{}", onChange: told }));
       m.set(node, doc.node);
     }
     if (shown) draw();

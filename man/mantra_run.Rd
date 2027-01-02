@@ -2,7 +2,7 @@
 % Please edit documentation in R/examples.R, R/invoke.R
 \name{mantra_run}
 \alias{mantra_run}
-\title{Run a \code{mantra} CLI command with R arguments}
+\title{Run a command by name}
 \usage{
 mantra_run(
   command,
@@ -14,18 +14,19 @@ mantra_run(
 )
 }
 \arguments{
-\item{command}{The subcommand, such as \code{"fit"}.}
+\item{command}{The command, such as \code{"fit"} or \code{"model show"}.}
 
 \item{values}{A named list of argument values.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{Optional path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}, \code{TRUE} or \code{FALSE}; \code{NULL}
-(default) is \code{getOption("mantra.progress")}, else status drawn in an interactive session.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}, or \code{TRUE} or \code{FALSE}. With
+\code{NULL}, the default, \code{getOption("mantra.progress")} applies, and without that option status
+is drawn in an interactive session.}
 
-\item{call}{The R call recorded in a run bundle's environment.}
+\item{call}{The R call recorded in a run bundle.}
 }
 \value{
 A \code{mantra_result}: the command's report read from the JSON the CLI writes, with
@@ -35,9 +36,29 @@ when a bundle was written, \code{bundle} (its manifest). A run on a device
 \code{items_on_host} by reason, and the seconds it took to start and to solve.
 }
 \description{
-The engine of every \verb{mantra_*} command function, exported for scripting: \code{values} holds the
-command's arguments by their R names (see \code{\link[=mantra_command_spec]{mantra_command_spec()}}); \code{NULL} leaves a flag at its
-CLI default.
+Use \code{mantra_run()} when a script selects a command by name. Supply \code{values} as a named list of
+R arguments; \code{\link[=mantra_command_spec]{mantra_command_spec()}} lists the argument names. The function for a command, such
+as \code{\link[=mantra_fit]{mantra_fit()}}, calls \code{mantra_run()} with the same arguments, so this page describes what
+they share.
+}
+\details{
+Each call runs the installed \code{mantra} executable (see \code{\link[=mantra_cli_info]{mantra_cli_info()}}). A report has the
+bytes \verb{mantra <command> --output} writes, and a run bundle is the one \code{--bundle} writes, which
+also records the R call.
+
+Set an optional argument to \code{NULL} to use the CLI default. A flag that takes no value is \code{TRUE}
+or \code{FALSE}, and a flag that may be repeated takes a vector or a list. A flag written
+\code{NAME=VALUE} on the command line also takes a named vector.
+
+An input argument takes a file path or an R object. A \code{mantra_model} stands for its file. A
+result of another command is written back with the bytes it was read from, unless the list was
+changed. A data frame is written as CSV, and any other list as JSON. These scratch files are
+removed when the call returns. An output argument is a path that the command writes. Without
+\code{output}, the report goes to a scratch file and is returned.
+
+A CLI warning is raised as an R warning, and a CLI error as a condition of class
+\code{mantra_error}. A command that reports a failure, such as a bundle that does not verify,
+returns the report and warns.
 }
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}

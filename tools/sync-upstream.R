@@ -24,6 +24,9 @@ if (!file.exists(file.path(upstream, "DESCRIPTION"))) {
 substitutions <- list(
   "R/invoke.R" = list(
     c('utils::packageVersion("mantra")', 'utils::packageVersion("mantralite")'),
+    # The native package enters the command line's library; this one runs the executable.
+    c("#' Each call runs the parser and command of the `mantra` command line. A report has the bytes\n#' `mantra <command> --output` writes, and a run bundle matches the one `--bundle` writes. The\n#' bundle also records the R call.",
+      "#' Each call runs the installed `mantra` executable (see [mantra_cli_info()]). A report has the\n#' bytes `mantra <command> --output` writes, and a run bundle is the one `--bundle` writes, which\n#' also records the R call."),
     # What a device computed (`lite_behaviours`, check-parity.R), from the outcome record: on
     # every kind of result, and printed. The native package never has one.
     c("argv = args[-1]))", "argv = args[-1], device = result$device))"),
@@ -63,8 +66,6 @@ substitutions <- list(
         "  help <- sub(\"a program built without a device back end (the R package)\",\n",
         "    \"an executable built without a device back end\", help, fixed = TRUE)"
       )),
-    c("#' Runs `mantra %s` in process: the CLI's own parser and command, so the report",
-      "#' Runs `mantra %s` with the installed MANTRA command line, so the report"),
     c("# own spec (issue #43): `mantra_command_spec()` of the installed package. Run from the package\n# root after installing it;",
       "# own spec: the catalog snapshot `inst/catalog/commands.json.xz`. Run from the package\n# root;")
   )
@@ -103,29 +104,95 @@ for (file in names(substitutions)) {
   }
 }
 
-# The catalog snapshot: what `mantra commands` prints, xz-compressed.
-snapshot <- file.path("inst", "catalog", "commands.json.xz")
+# The catalog snapshots: what `mantra commands` prints, xz-compressed. `commands` is without the
+# commands and arguments R/executable.R declares that mantra-r does not have, and `dsl` is the
+# commands left out of it.
+snapshots <- file.path("inst", "catalog", paste0(c("commands", "dsl"), ".json.xz"))
+declared <- new.env()
+sys.source(file.path("R", "executable.R"), declared)
+catalog_json <- function(catalog) {
+  as.character(jsonlite::toJSON(catalog, auto_unbox = TRUE, null = "null", digits = NA,
+    pretty = TRUE))
+}
+without_omitted <- function(text) {
+  catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+  keep <- vapply(catalog$commands, function(entry) !entry$name %in% declared$omitted_commands, TRUE)
+  catalog$commands <- lapply(catalog$commands[keep], function(entry) {
+    entry$arguments <- declared$shared_arguments(entry)
+    entry
+  })
+  catalog_json(catalog)
+}
+only_omitted <- function(text) {
+  catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+  catalog$commands <- Filter(function(entry) entry$name %in% declared$omitted_commands, catalog$commands)
+  missing <- setdiff(declared$omitted_commands, vapply(catalog$commands, function(entry) entry$name, ""))
+  if (length(missing)) {
+    stop("the executable has no command ", paste(missing, collapse = ", "), "; update R/executable.R",
+      call. = FALSE)
+  }
+  catalog_json(catalog[c("schema_version", "version", "build", "commands")])
+}
+# mantra-r's own tests, run against this package (`just test-upstream`). Copied with the package's
+# name for the native one's and nothing else changed; tests that cannot hold here are listed, with
+# why, in tests/testthat/upstream/helper-skips.R. test-parity.R is not copied: tests/testthat has
+# the same matrix with mantralite as the R side.
+tests_dir <- file.path("tests", "testthat", "upstream")
+upstream_tests <- setdiff(
+  list.files(file.path(upstream, "tests", "testthat"), pattern = "^test-.*[.]R$"), "test-parity.R"
+)
+render_test <- function(file) {
+  text <- read_text(file.path(upstream, "tests", "testthat", file))
+  for (pair in list(c("mantra:::", "mantralite:::"), c("mantra::", "mantralite::"),
+    c("library(mantra)", "library(mantralite)"),
+    c('packageVersion("mantra")', 'packageVersion("mantralite")'),
+    # Left as they are, these test the native package where it is installed and fail where it is not.
+    c('asNamespace("mantra")', 'asNamespace("mantralite")'),
+    c('Rd_db("mantra")', 'Rd_db("mantralite")'),
+    c('"mantra-r"', '"mantralite"'))) {
+    text <- gsub(pair[[1]], pair[[2]], text, fixed = TRUE)
+  }
+  paste0(header(file.path("tests", "testthat", file)), text)
+}
+stale <- setdiff(list.files(tests_dir, pattern = "^test-.*[.]R$"), upstream_tests)
+if (check) {
+  for (file in upstream_tests) {
+    path <- file.path(tests_dir, file)
+    if (!file.exists(path) || !identical(read_text(path), render_test(file))) failed <- c(failed, path)
+  }
+  failed <- c(failed, file.path(tests_dir, stale)[length(stale) > 0L])
+} else {
+  dir.create(tests_dir, showWarnings = FALSE)
+  unlink(file.path(tests_dir, stale))
+  for (file in upstream_tests) writeLines(render_test(file), file.path(tests_dir, file), sep = "")
+  cat("wrote", length(upstream_tests), "test files in", tests_dir, "\n")
+}
+
 if (file.exists(cli)) {
-  live <- paste(system2(cli, "commands", stdout = TRUE), collapse = "\n")
-  if (check) {
-    current <- if (file.exists(snapshot)) {
-      paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")
+  printed <- paste(system2(cli, "commands", stdout = TRUE), collapse = "\n")
+  live <- c(without_omitted(printed), only_omitted(printed))
+  # The version and the build say which binary printed it, not what it takes.
+  unbuilt <- function(text) {
+    catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+    catalog[setdiff(names(catalog), c("version", "build"))]
+  }
+  for (index in seq_along(snapshots)) {
+    snapshot <- snapshots[[index]]
+    if (check) {
+      current <- if (file.exists(snapshot)) {
+        paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n")
+      } else {
+        ""
+      }
+      if (!nzchar(current) || !identical(unbuilt(current), unbuilt(live[[index]]))) {
+        failed <- c(failed, snapshot)
+      }
     } else {
-      ""
+      connection <- xzfile(snapshot, "wb", compression = 9)
+      writeLines(live[[index]], connection, useBytes = TRUE)
+      close(connection)
+      cat("wrote", snapshot, "\n")
     }
-    # The version and the build say which binary printed it, not what it takes.
-    unbuilt <- function(text) {
-      catalog <- jsonlite::fromJSON(text, simplifyVector = FALSE)
-      catalog[setdiff(names(catalog), c("version", "build"))]
-    }
-    if (!nzchar(current) || !identical(unbuilt(current), unbuilt(live))) {
-      failed <- c(failed, snapshot)
-    }
-  } else {
-    connection <- xzfile(snapshot, "wb", compression = 9)
-    writeLines(live, connection, useBytes = TRUE)
-    close(connection)
-    cat("wrote", snapshot, "\n")
   }
 } else {
   cat("sync-upstream: no mantra executable at", cli, "(set MANTRA_CLI); catalog not compared\n")
@@ -145,7 +212,7 @@ if (check) {
   cat("synced sources and catalog snapshot are current\n")
 } else {
   catalog <- jsonlite::fromJSON(
-    paste(readLines(xzfile(snapshot), warn = FALSE), collapse = "\n"), simplifyVector = FALSE
+    paste(readLines(xzfile(snapshots[[1]]), warn = FALSE), collapse = "\n"), simplifyVector = FALSE
   )
   writeLines(c(
     sprintf("mantra-r: %s", git_head(upstream)),

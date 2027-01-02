@@ -23,23 +23,34 @@ mantra_project_artifact(
 
 \item{output}{A path the command writes (\code{--output}). Write the artifact's exact bytes here. Without it the artifact is printed on stdout as text (a payload that is not UTF-8 needs \code{--output})}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_artifact}; see \code{\link[=mantra_run]{mantra_run()}}.
+A \code{mantra_result} of class \code{mantra_project_artifact} for a JSON artifact, or the text of any other artifact (class \code{mantra_text}).
 }
 \description{
-Runs \verb{mantra project artifact} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Writes the one artifact of a kind (\code{fit_estimates}, \code{population_evaluation}, ...) that a run holds, read from the store and checked against its digest. The run is named by its id, by the id of the attempt that recorded it, or by a ref name. A run with no artifact of the kind (its kinds are listed), with more than one, or whose artifact is withheld, external, collected or no longer matches its digest is refused by name
 }
 \details{
-Writes the one artifact of a kind (\code{fit_estimates}, \code{population_evaluation}, ...) that a run holds, read from the store and checked against its digest (issue #430). The run is named by its id, by the id of the attempt that recorded it, or by a ref name. A run with no artifact of the kind (its kinds are listed), with more than one, or whose artifact is withheld, external, collected or no longer matches its digest is refused by name
+The command is \verb{mantra project artifact}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project artifact"}.
+\code{mantra_cli_help("project artifact")} prints the command line help.
 }

@@ -35,23 +35,31 @@ mantra_project_submit(
 
 \item{manager_job}{A string (\code{--manager-job}). The manager's id for this submission}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_submit}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_project_submit}.
 }
 \description{
-Runs \verb{mantra project submit} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Submits a step: hashes its model (the origin revision is reused, or a transform of unknown capture is recorded), records the analysis, starts the command as a detached job under \verb{<project>/jobs/<job id>/} whose result is a run record, and prints the step receipt. The job's supervisor records the attempt when the command has ended (\code{docs/job-contract.md}); \code{--wait} waits for that and prints the attempt instead
 }
+\details{
+The command is \verb{mantra project submit}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 project <- tempfile("project-")
@@ -66,6 +74,9 @@ attempt <- mantra_project_submit(file.path(project, "steps", "base-fit"), wait =
 attempt$execution$state
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project submit"}.
+\code{mantra_cli_help("project submit")} prints the command line help.
 }

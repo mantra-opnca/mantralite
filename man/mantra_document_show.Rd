@@ -38,28 +38,39 @@ mantra_document_show(
 
 \item{output}{A path the command writes (\code{--output}). Write the view here instead of stdout}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_document_show}; see \code{\link[=mantra_run]{mantra_run()}}.
+The printed text, of class \code{mantra_document_show} and \code{mantra_text}. With \code{format = "json"}, where the command has it, a \code{mantra_result} of class \code{mantra_document_show}.
 }
 \description{
-Runs \verb{mantra document show} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Explain a contract's fields (\verb{--schema KEY}) or show a document's values (\verb{--file PATH}) at a JSON Pointer (\code{--at /binning}; RFC 6901, \code{~1} for \code{/} and \code{~0} for \code{~} in a key). A schema view gives each field's type, whether it is required, its constraints, its alternatives by name, its description and its schema default and examples, each labelled; a file view gives each value, the alternative it selects and how, the fields it leaves out and the required ones it lacks, and every check layer. Nothing is written, filled or normalized
 }
+\details{
+The command is \verb{mantra document show}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}
 cat(head(strsplit(mantra_document_show("vpc-request"), "\n")[[1]], 8), sep = "\n")
 \dontshow{\}) # examplesIf}
 }
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"document show"}.
+\code{mantra_cli_help("document show")} prints the command line help.
 }

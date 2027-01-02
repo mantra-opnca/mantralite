@@ -83,14 +83,36 @@ device_line <- function(device) {
   line
 }
 
+# The command an argument line runs: the first word after the global flags.
+command_word <- function(argv) {
+  alone <- c("-q", "--quiet", "-v", "--verbose")
+  at <- 1L
+  while (at <= length(argv) && startsWith(argv[[at]], "-")) at <- at + if (argv[[at]] %in% alone) 1L else 2L
+  if (at <= length(argv)) argv[[at]] else ""
+}
+
+# The commands that take over a terminal, which the catalog marks.
+interactive_commands <- function() {
+  catalog <- jsonlite::fromJSON(snapshot_text(), simplifyVector = FALSE)
+  vapply(Filter(function(entry) isTRUE(entry$interactive), catalog$commands), function(entry) entry$name, "")
+}
+
 # Runs `args` (`mantra` first) with the installed executable and returns, as JSON, the outcome,
 # what was printed, the warnings and the error message. `progress`, when a function, receives
 # each `mantra.progress-event/v1alpha1` line of a run that asked for status.
 #
-# `version` and `call` name this frontend in a run bundle (`MANTRA_FRONTEND`).
-rust_run <- function(args, version, call, progress = NULL) {
-  executable <- cli_executable()
+# `version` and `call` name this frontend in a run bundle (`MANTRA_FRONTEND`). `input` is text for
+# the command's standard input, `directory` the one it runs in, and `notes` asks for what it said on
+# standard error: R/dsl-run.R gives them.
+rust_run <- function(args, version, call, progress = NULL, input = NULL, directory = NULL, notes = FALSE) {
   argv <- args[-1]
+  # As the native package does: R has no terminal to give one.
+  if (command_word(argv) %in% interactive_commands()) {
+    return(as.character(jsonlite::toJSON(list(status = "error", stdout = list(), warnings = list(),
+      error = sprintf("`mantra %s` is interactive: run it in a terminal", command_word(argv))),
+      auto_unbox = TRUE, null = "null")))
+  }
+  executable <- cli_executable()
   scratch <- tempfile("mantralite-run-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
@@ -107,10 +129,15 @@ rust_run <- function(args, version, call, progress = NULL) {
     progress_path <- file.path(scratch, "progress.jsonl")
     argv <- c("--progress-format", "jsonl", "--progress-file", progress_path, argv)
   }
+  input_path <- NULL
+  if (!is.null(input)) {
+    input_path <- file.path(scratch, "stdin")
+    writeBin(charToRaw(enc2utf8(input)), input_path)
+  }
   process <- tryCatch(
     processx::process$new(
       executable, argv,
-      stdout = stdout_path, stderr = stderr_path,
+      stdin = input_path, stdout = stdout_path, stderr = stderr_path, wd = directory,
       env = child_environment(MANTRA_OUTCOME = outcome_path, MANTRA_FRONTEND = as.character(frontend)),
       cleanup = TRUE, cleanup_tree = FALSE, windows_hide_window = TRUE
     ),
@@ -137,7 +164,7 @@ rust_run <- function(args, version, call, progress = NULL) {
     if (is.null(progress_path) || is.null(progress)) return(invisible())
     new <- read_new_lines(progress_path, offset)
     offset <<- new$offset
-    for (line in new$lines) {
+    for (line in sub("\r$", "", new$lines)) {
       if (!nzchar(line)) next
       # A callback that fails stops receiving; the command goes on.
       ok <- tryCatch({
@@ -167,14 +194,16 @@ rust_run <- function(args, version, call, progress = NULL) {
   if ("--help" %in% argv && identical(outcome$status, "success")) {
     outcome$error <- stdout
   }
+  said <- if (isTRUE(notes) && file.exists(stderr_path) && file.size(stderr_path) > 0) read_text(stderr_path)
   as.character(jsonlite::toJSON(
     list(
       status = outcome$status,
       stdout = if (is.null(stdout)) list() else list(stdout),
       warnings = as.list(outcome$warnings),
       error = outcome$error,
-      device = outcome$device
-    ),
+      device = outcome$device,
+      notes = said
+    )[c(rep(TRUE, 5L), !is.null(said))],
     auto_unbox = TRUE, null = "null", digits = NA
   ))
 }

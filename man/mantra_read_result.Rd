@@ -2,7 +2,7 @@
 % Please edit documentation in R/invoke.R
 \name{mantra_read_result}
 \alias{mantra_read_result}
-\title{Read a MANTRA JSON document as a result}
+\title{Read a report file as a result}
 \usage{
 mantra_read_result(path, command = NULL)
 }
@@ -16,6 +16,6 @@ plain \code{mantra_result}.}
 A \code{mantra_result}.
 }
 \description{
-A report, fit result or evaluation a command wrote to a file, read so that passing it to
-another command passes its exact bytes, as passing the file's path would.
+Read a report, fit result or evaluation from a file to use it in R. Passing the result to
+another command passes the bytes of the file, as passing the path would.
 }

@@ -53,10 +53,9 @@ estimates <- if (has_cli) {
 <p class="wordmark">MANTRA<em>lite</em></p>
 <p>An R interface to the MANTRA command line for population pharmacokinetic and nonlinear mixed-effects models. Each command has a corresponding R function, and the report is returned as an R object.</p>
 <div class="actions"><a class="go" href="articles/mantralite.html">Getting started</a><a class="also" href="articles/app-tour.html">App walkthrough</a></div>
+<p class="intended-use">MANTRA is a research tool and has not been validated for clinical, diagnostic, or regulatory use.</p>
 </div>
 </div>
-
-<div class="note"><p><strong>This package is under development.</strong> MANTRA has no public release yet. Until it is released, the functions that run a command cannot be used. Reports that were already saved can be read and formatted. The interface may change.</p></div>
 
 ## Fitting a model
 
@@ -83,7 +82,7 @@ mantra_app(fit)
 
 ## Requirements
 
-mantralite runs the `mantra` executable, which is not included in the R package and has no public release yet.
+mantralite runs the `mantra` executable, which is not included in the R package.
 See [Installation](articles/install.html) for the setup in R.
 
 ## Documentation

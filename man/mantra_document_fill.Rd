@@ -21,13 +21,11 @@ mantra_document_put(draft, pointer, value)
 \item{value}{The value to write.}
 }
 \value{
-The edit report, a \code{mantra_document}.
+The edited draft, a \code{mantra_document}.
 }
 \description{
-\code{mantra_document_fill()} writes a named list of fields, nested as the document nests them;
-\code{mantra_document_put()} writes one value at a pointer. Both become \verb{mantra document}
-operations applied all or none (\code{mantra_document_apply()}), so a refusal changes nothing and
-names the field, the value and the repair. Kinds follow \link{mantra_document_values}: a string
-stays a string, \code{NULL} leaves a field out, \code{NA} is refused, a whole double is written as an
-integer.
+\code{mantra_document_fill()} writes several fields from a named list, nested as in the document.
+\code{mantra_document_put()} writes one value at a pointer. Either call applies all its changes or
+none. A refused call names the field, the value and the repair. \code{NA} is refused, and
+\link{mantra_document_values} describes how other R values are written.
 }

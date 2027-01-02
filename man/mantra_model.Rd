@@ -2,7 +2,7 @@
 % Please edit documentation in R/examples.R, R/invoke.R
 \name{mantra_model}
 \alias{mantra_model}
-\title{Read a MANTRA model package}
+\title{Load a model package}
 \usage{
 mantra_model(path)
 }
@@ -10,11 +10,11 @@ mantra_model(path)
 \item{path}{Path to a model-package JSON file.}
 }
 \value{
-An object of class \code{mantra_model} retaining the source and semantic hash.
+A \code{mantra_model}: the inspection report, with \code{path} and \code{semantic_hash}.
 }
 \description{
-Runs \verb{mantra inspect-model} and keeps the path, so the object can be passed as \code{model} to
-every command.
+Checks a model file with \verb{mantra inspect-model} and returns an object that can be passed as
+\code{model} to any command.
 }
 \examples{
 \dontshow{if (mantralite::mantra_cli_available()) withAutoprint(\{ # examplesIf}

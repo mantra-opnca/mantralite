@@ -1,0 +1,26 @@
+{
+  "schema_version": "mantra.model-revision/v1alpha1",
+  "revision_id": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
+  "model": {
+    "digest": {
+      "algorithm": "sha256",
+      "hex": "5cb22e4caa296baf543bf11abb608111ec7c843ac77777fb0abe0a239ae6dbc2",
+      "size_bytes": 3536
+    },
+    "model_id": "simple-population-initial",
+    "semantic_hash": "1cf2752ef0b4c8e8aefaf6d31242561bb24c2b34407953bf79d76cfe77e6d8e9",
+    "package_hash": "24cb6ce0a236b3a57fd12ae645aec0e1c8656dab3a51a98520efe98e10cc9d4a",
+    "schema_version": "mantra.model-package/v1alpha5"
+  },
+  "derivation": {
+    "kind": "imported_from",
+    "source_digest": "ba7c59df4658be9880d99acab233a8b56e14d124f10b10601ee9b7e5a9dc960c",
+    "adapter": "mantra.run-bundle/v1alpha1"
+  },
+  "capture": "unknown",
+  "recorded_at": "2026-10-17T12:00:00Z",
+  "agent": {
+    "frontend": "mantra"
+  },
+  "note": "ingested from bundle run-20261231105708-6bc6"
+}

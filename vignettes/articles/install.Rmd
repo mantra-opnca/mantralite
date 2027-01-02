@@ -26,10 +26,20 @@ install.packages(c("plumber2", "httpuv", "reqres"))      # the app
 
 ## The MANTRA executable
 
-MANTRA has no public release yet, so the executable cannot be downloaded at present. The download address and a link to the MANTRA installation
-guide will be added here when it is released.
+`mantra_download()` downloads the executable for your computer and installs it in the user data directory of mantralite.
 
-If the directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
+``` r
+mantra_download()
+```
+
+The file is installed only if MANTRA's key signed the release's manifest, the SHA-256 of the file matches the manifest, and the file reports the
+version asked for. Checking the signature needs the package 'openssl'.
+
+On Linux, the executable of MANTRA 0.1.0 needs version 2.35 or later of the C library, glibc. Ubuntu 22.04, Debian 12 and later releases of both have
+it. Red Hat Enterprise Linux 8 and 9, the distributions built from them, Debian 11, Ubuntu 20.04 and Amazon Linux 2023 do not. `ldd --version` prints the
+version of a system.
+
+If you install the executable yourself and its directory is on the `PATH`, R usually finds the executable without further configuration. Otherwise, specify the location as described
 below.
 
 ## Location of the executable
@@ -39,6 +49,7 @@ When a command is first run, mantralite checks the following settings in order.
 1. `options(mantralite.executable = "/path/to/mantra")`
 2. the environment variable `MANTRA_CLI`
 3. `mantra` on the `PATH` (`mantra.exe` on Windows)
+4. the file that `mantra_download()` installed
 
 The first setting found is used. If it refers to a file that does not exist, an error is signalled and the remaining settings are ignored, since
 continuing could run an unintended version.
@@ -87,5 +98,8 @@ details. Other commands are unaffected.
 
 **The file is found but cannot be run.** On macOS and Linux, the file must have execute permission (`chmod +x`). macOS may also require approval of a
 downloaded program under Privacy & Security.
+
+**The executable needs a later version of glibc.** The Linux system is older than the executable supports, and changing its permissions does not help.
+Use a computer or a container with a later Linux release.
 
 **The executable has been replaced.** The change is detected when the next command runs, and no action is needed.

@@ -199,8 +199,9 @@ app_record_plotset <- function(workspace, project, document, name, given, path) 
   list(name = name, recorded = unclass(app_quiet(mantra_project_add_plotset(path, project$path, name = name, progress = FALSE))))
 }
 
-# The coordinates a posterior sample has draws of, by the names its sampler reports: what a
-# posterior trace is drawn of.
+# The coordinates a posterior sample has draws of: what a posterior trace is drawn of. A result
+# lists only the sampler's labels, which `mantra plot posterior-trace` does not take, so the typed
+# targets are read from `mantra model coordinates` of the sample's own model, in the same order.
 app_run_coordinates <- function(workspace, pid, attempt) {
   project <- app_project(workspace, pid)
   stage <- read_json_file(app_run_artifact(workspace, project, attempt, "fit_stage_result"))
@@ -208,40 +209,52 @@ app_run_coordinates <- function(workspace, pid, attempt) {
     app_stop(400L, "NO_SAMPLE", "This run is not a posterior sample.")
   }
   sample <- stage$payload$result
-  choices <- app_sample_coordinates(sample)
+  app_need_cli("Reading a sample's coordinates")
+  # The result holds the scientific model alone; the command reads a model package.
+  package <- list(schema_version = "mantra.model-package/v1alpha5", scientific_model = sample$model,
+    data_bindings = list(), capability_requirements = list(),
+    extensions = structure(list(), names = character()))
+  listing <- mantra_model_coordinates(package, held_request = sample[["held"]], progress = FALSE)
+  choices <- app_sample_coordinates(sample, lapply(listing$coordinates, function(entry) entry$target))
   list(coordinates = as.list(choices$values), labels = as.list(choices$labels),
     qualified = isTRUE(sample$qualification$qualified))
 }
 
-# A sampler name is opaque. Never flatten a structured selector into separate menu
-# entries, or silently pick the first of two coordinates with the same selector.
-app_sample_coordinates <- function(sample) {
-  choices <- lapply(seq_along(sample$parameters), function(i) {
-    entry <- sample$parameters[[i]]
-    summary <- if (length(sample$coordinates) >= i) sample$coordinates[[i]]
-    target <- if (is.list(entry)) or_default(entry[["target"]], entry) else summary[["target"]]
-    if (is.null(target)) return(list(value = entry, label = entry))
-    value <- as.character(jsonlite::toJSON(target, auto_unbox = TRUE, digits = NA))
-    label <- switch(target$kind,
+# A coordinate's value is its target as JSON, which `--coordinate` reads. A hyperparameter's is
+# its name, for `--hyperparameter`. A listing that does not match the sample one for one is
+# refused, as a target could then name another coordinate's draws.
+app_sample_coordinates <- function(sample, targets) {
+  if (length(targets) != length(sample$parameters)) {
+    app_stop(400L, "UNMATCHED_COORDINATE",
+      "The coordinates of this sample cannot be matched to the parameters of its model.")
+  }
+  values <- vapply(targets, function(target) {
+    as.character(jsonlite::toJSON(target, auto_unbox = TRUE, digits = NA))
+  }, "")
+  labels <- vapply(seq_along(targets), function(i) {
+    target <- targets[[i]]
+    effects <- paste(unlist(target$effects), collapse = ", ")
+    switch(target$kind,
       parameter = paste("Parameter", target$id),
       variance = paste("Variance of", target$effect),
-      covariance_factor = paste("Factor entry for", paste(unlist(target$effects), collapse = ", ")),
+      covariance_factor = paste("Factor entry for", effects),
+      covariance = paste("Covariance of", effects),
       mixture_weight = paste("Weight of class", target$class),
-      value)
-    list(value = value, label = label)
-  })
+      values[[i]])
+  }, "")
   auxiliary <- app_ids(sample$auxiliary, "name")
-  values <- c(app_ids(choices, "value"), auxiliary)
-  if (anyDuplicated(values)) {
-    app_stop(400L, "AMBIGUOUS_COORDINATE", "This sample lists the same coordinate twice. Its traces cannot be distinguished.")
-  }
-  list(values = values, labels = c(app_ids(choices, "label"), auxiliary))
+  list(values = c(values, auxiliary), labels = c(labels, auxiliary))
+}
+
+# The flag a trace's value is given under.
+app_trace_flag <- function(value) {
+  if (startsWith(value, "{")) "--coordinate" else "--hyperparameter"
 }
 
 # A plotset of posterior traces: one plot for each coordinate, as a sample's names are its own
 # and a plotset kept beforehand could not have them.
-app_posterior_plotset <- function(attempt, coordinates) {
-  slugs <- make.unique(vapply(coordinates, app_slug, "", USE.NAMES = FALSE), sep = "-")
+app_posterior_plotset <- function(attempt, coordinates, labels = coordinates) {
+  slugs <- make.unique(vapply(labels, app_slug, "", USE.NAMES = FALSE), sep = "-")
   list(
     schema_version = "mantra.plotset/v1alpha1", name = "posterior-traces",
     description = "The retained draws of a posterior sample, by chain",
@@ -249,7 +262,7 @@ app_posterior_plotset <- function(attempt, coordinates) {
     formats = list("svg", "png"), sources = list(sample = list(kind = "attempt", attempt = attempt)),
     plots = lapply(seq_along(coordinates), function(index) {
       list(name = paste0("trace-", slugs[[index]]), builder = "posterior-trace",
-        arguments = list(list(source = "sample"), "--coordinate", coordinates[[index]]))
+        arguments = list(list(source = "sample"), app_trace_flag(coordinates[[index]]), coordinates[[index]]))
     })
   )
 }
@@ -310,11 +323,13 @@ app_draw <- function(workspace, pid, template, bindings, name = NULL, vpc_reques
     known_slots("sample")
     coordinates <- unique(as.character(unlist(coordinates)))
     if (!length(coordinates)) app_stop(400L, "MISSING", "Choose at least one coordinate.")
-    unknown <- setdiff(coordinates, unlist(app_run_coordinates(workspace, pid, bindings$sample)$coordinates))
-    if (length(unknown)) app_stop(400L, "BAD_VALUE", sprintf("This sample has no coordinate `%s`.", unknown[1]))
-    document <- app_posterior_plotset(bindings$sample, coordinates)
+    found <- app_run_coordinates(workspace, pid, bindings$sample)
+    at <- match(coordinates, unlist(found$coordinates))
+    if (anyNA(at)) app_stop(400L, "BAD_VALUE", sprintf("This sample has no coordinate `%s`.", coordinates[is.na(at)][1]))
+    labels <- unlist(found$labels)[at]
+    document <- app_posterior_plotset(bindings$sample, coordinates, labels)
     base <- if (given) app_slug(name) else document$name
-    code <- sprintf("# plotset.json: a posterior-trace plot of each of %s", paste(coordinates, collapse = ", "))
+    code <- sprintf("# plotset.json: a posterior-trace plot of each of %s", paste(labels, collapse = ", "))
   } else if (startsWith(template, "plotset:")) {
     held <- app_current_plotsets(app_listing(workspace, project))[[sub("^plotset:", "", template)]]
     if (is.null(held)) app_stop(404L, "NO_TEMPLATE", "This project has no such plotset.")
@@ -580,10 +595,13 @@ app_figure_options <- function(workspace, pid, found) {
   if (identical(builder, "posterior-trace")) {
     attempt <- found$entry$sources[[1]]$attempt_id
     choices <- app_run_coordinates(workspace, pid, attempt)
+    values <- unlist(choices$coordinates)
+    flags <- vapply(values, app_trace_flag, "")
     for (i in seq_along(options)) {
-      if (identical(options[[i]]$id, "coordinate")) {
-        options[[i]]$choices <- choices$coordinates
-        options[[i]]$labels <- choices$labels
+      of <- flags == options[[i]]$flag
+      if (any(of)) {
+        options[[i]]$choices <- as.list(unname(values[of]))
+        options[[i]]$labels <- as.list(unlist(choices$labels)[of])
       }
     }
   }
@@ -918,13 +936,12 @@ app_figure_preview <- function(workspace, pid, figure, values = NULL, size = NUL
   document <- target$document
   plot <- document$plots[[target$at]]
   recorded <- found$plotset$plots[[found$at]]
-  manifest <- unclass(app_quiet(mantra_project_show(figure, project$path, progress = FALSE)))
-  manifest <- or_default(manifest$manifest, manifest)
+  drawn_from <- app_figure_spec(project, figure)
+  manifest <- drawn_from$manifest
+  spec <- drawn_from$path
   scratch <- tempfile("mantralite-preview-")
   dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
-  hex <- or_default(manifest$spec$hex, "")
-  spec <- file.path(project$path, "objects", or_default(manifest$spec$algorithm, "sha256"), substr(hex, 1L, 2L), hex)
   note <- NULL
   changed <- !identical(as.character(app_plotset_json(plot$arguments)), as.character(app_plotset_json(recorded$arguments)))
   if (changed && (length(plot$check) || length(plot$checks))) {

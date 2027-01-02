@@ -2,7 +2,7 @@
 % Please edit documentation in R/document.R
 \name{mantra_document_guided}
 \alias{mantra_document_guided}
-\title{Guided entry at the R console}
+\title{Fill in a draft by answering questions}
 \usage{
 mantra_document_guided(
   draft,
@@ -18,13 +18,14 @@ mantra_document_guided(
 \item{output}{A function that shows a line of text.}
 }
 \value{
-The draft's last guided step (\code{mantra.document-prompt/v1alpha1}), invisibly.
+The last step (\code{mantra.document-prompt/v1alpha1}), invisibly.
 }
 \description{
-Asks for each field of a draft in turn, as \verb{mantra document build --interactive} does at a
-terminal, through \code{mantra_document_prompt()}: plain answers (\code{3.5}, \code{square} or its number,
-\code{yes}) and the same words (\verb{:skip}, \verb{:back}, \verb{:done}, \verb{:help}, \verb{:include /field}, \verb{:quit}).
-\verb{:done} with nothing left to ask ends the session; export the draft with
-\code{\link[=mantra_document_export]{mantra_document_export()}}. No browser and no Shiny: \code{input} and \code{output} are functions, so a
-script or a test can answer.
+Asks for each field of a draft at the R console, like \verb{mantra document build --interactive} in
+a terminal. Answer with a value (\code{3.5}, \code{yes}, or a listed choice or its number) or a command
+(\verb{:skip}, \verb{:back}, \verb{:help}, \verb{:include /field}, \verb{:done}, \verb{:quit}). \verb{:done} ends the session once
+nothing is left to ask. Export the finished draft with \code{\link[=mantra_document_export]{mantra_document_export()}}.
+}
+\details{
+A script can answer the questions by supplying \code{input} and \code{output}.
 }

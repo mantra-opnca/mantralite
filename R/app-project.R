@@ -106,9 +106,23 @@ app_figure_summary <- function(figure) {
   )
 }
 
+# MANTRA lists figures by id, which says nothing to a reader. Here the plotsets come as they were
+# first recorded, the figures of each as the plotset lists its plots, and those of one plot, which
+# are of several runs or earlier states, as they were recorded.
+app_figures_in_order <- function(figures, plotsets) {
+  if (length(figures) < 2L) return(figures)
+  text <- function(entries, field) vapply(entries, function(entry) or_default(entry[[field]], ""), "")
+  first <- text(plotsets, "name")[order(text(plotsets, "recorded_at"), text(plotsets, "name"), method = "radix")]
+  plots <- stats::setNames(lapply(plotsets, function(plotset) text(plotset$plots, "name")), text(plotsets, "plotset_id"))
+  drawn <- lapply(figures, function(figure) figure$plotset)
+  place <- vapply(drawn, function(from) match(or_default(from$plot, ""), plots[[or_default(from$plotset_id, "")]]), 1L)
+  names <- text(drawn, "plotset_name")
+  figures[order(match(names, first), names, place, text(figures, "recorded_at"), text(figures, "figure_id"), method = "radix")]
+}
+
 # A figure another figure supersedes is an earlier state of it: listed, and marked.
-app_figure_summaries <- function(figures) {
-  summaries <- lapply(figures, app_figure_summary)
+app_figure_summaries <- function(figures, plotsets = list()) {
+  summaries <- lapply(app_figures_in_order(figures, plotsets), app_figure_summary)
   earlier <- unlist(lapply(summaries, function(figure) figure$supersedes))
   lapply(summaries, function(figure) {
     figure$superseded <- isTRUE(figure$superseded) || figure$id %in% earlier
@@ -200,7 +214,7 @@ app_project_payload <- function(workspace, pid) {
           supersedes = decision$supersedes, superseded = decision$decision_id %in% replaced)
       }),
       plotsets = lapply(listing$plotsets, app_plotset_summary, names_of = names_of),
-      figures = app_figure_summaries(listing$figures),
+      figures = app_figure_summaries(listing$figures, listing$plotsets),
       views = lapply(listing$views, function(view) {
         list(id = view$view_id, names = as.list(names_of[[view$view_id]]),
           subjects = view$effective$subject_count, records = view$effective$record_count,

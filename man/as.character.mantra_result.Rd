@@ -2,7 +2,7 @@
 % Please edit documentation in R/invoke.R
 \name{as.character.mantra_result}
 \alias{as.character.mantra_result}
-\title{The exact JSON a MANTRA result was read from}
+\title{Get the JSON text of a result}
 \usage{
 \method{as.character}{mantra_result}(x, ...)
 }
@@ -12,5 +12,5 @@
 \item{...}{Unused.}
 }
 \description{
-The exact JSON a MANTRA result was read from
+Returns the text the result was read from, unchanged by any edit of the list.
 }

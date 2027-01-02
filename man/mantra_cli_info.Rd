@@ -34,10 +34,12 @@ guarding examples and scripts.
 }
 \details{
 The executable is looked for in \code{options(mantralite.executable = )}, then the environment
-variable \code{MANTRA_CLI}, then as \code{mantra} (\code{mantra.exe} on Windows) on the \code{PATH}. A setting
+variable \code{MANTRA_CLI}, then as \code{mantra} (\code{mantra.exe} on Windows) on the \code{PATH}, then where
+\code{\link[=mantra_download]{mantra_download()}} installs it. A setting
 that names a missing file is reported and nothing else is tried. An IDE started from a
 desktop may have another \code{PATH} than a terminal: set the option in \code{.Rprofile} or the variable
-in \code{.Renviron}. A path with spaces needs no quoting.
+in \code{.Renviron}. A path with spaces needs no quoting. On Windows write it with forward slashes
+or doubled backslashes, such as \code{"C:/Program Files/MANTRA/mantra.exe"}.
 
 The executable is run once, as \verb{mantra commands}, to read its build and command catalog.
 The answer is kept until the file changes.

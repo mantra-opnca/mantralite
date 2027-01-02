@@ -24,16 +24,15 @@ model_map_table_header <- c(
   "component_kind", "profile", "direction"
 )
 
-#' A model map's tables, as data frames
+#' Read the tables of a model map into data frames
 #'
-#' Reads the tables of a model map (`mantra.model-map-tables/v1alpha2`, from
-#' `mantra_model_show(model, view = "map", format = "tables")`) into one data frame per table:
-#' one row per node, relation, read, detail, annotation, omission and dependency entry, with the
-#' ids as the join keys (`relations$source` and `relations$target` name `nodes$id`, a read's
-#' `node` or `relation` names its owner) and `NA` where the binary writes `null`. A table with no
-#' row is a data frame with its columns and no row, so it can be joined or filtered like any
-#' other. The map's header (schema, model, semantic hash, component, profile, direction) is kept
-#' as attributes. The rows are the binary's, in its order; nothing is computed here.
+#' Turns the result of `mantra_model_show(model, view = "map", format = "tables")`
+#' (`mantra.model-map-tables/v1alpha2`) into data frames of nodes, relations, reads, details,
+#' annotations, omissions and dependencies. Join the tables by id: `relations$source` and
+#' `relations$target` name `nodes$id`, and the `node` or `relation` column of a read names the
+#' owner. A `null` is `NA`, and an empty table keeps its columns. The schema, model, semantic
+#' hash, component, profile and direction are attributes of the list. Rows keep the order of the
+#' command.
 #' @param x A `mantra_result` of `mantra_model_show(..., view = "map", format = "tables")`, or
 #'   the JSON text of a tables document.
 #' @return A named list of data frames, of class `mantra_model_map_tables`.

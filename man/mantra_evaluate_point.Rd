@@ -26,35 +26,37 @@ mantra_evaluate_point(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_evaluate_point}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_evaluate_point}.
 }
 \description{
-Runs \verb{mantra evaluate-point} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+The \code{LaplaceContinuous} objective of a single-level model at a declared point: the point's parameter values and covariance replace the package's; each subject's conditional term \code{Q_i} with its exact eta score and Hessian at the point's eta (\code{zero}, \code{mode} or given per subject); and the population objective with its exact implicit-adjoint gradient and observed Hessian in the chart \code{--chart} names, every coordinate named
 }
 \details{
-The \code{LaplaceContinuous} objective of a single-level model at a declared point (issue #248): the point's parameter values and covariance replace the package's; each subject's conditional term \code{Q_i} with its exact eta score and Hessian at the point's eta (\code{zero}, \code{mode} or given per subject); and the population objective with its exact implicit-adjoint gradient and observed Hessian in the chart \code{--chart} names, every coordinate named
+The command is \verb{mantra evaluate-point}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{marginal-integral}: \code{bauer2019} (advocacy); \code{mantra_references("marginal-integral")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
 \references{
 Bauer, Robert J. (2019). NONMEM Tutorial Part II: Estimation Methods and Advanced Examples. CPT: Pharmacometrics & Systems Pharmacology 8(8):538-556. https://doi.org/10.1002/psp4.12422
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"evaluate-point"}.
+\code{mantra_cli_help("evaluate-point")} prints the command line help.
 }

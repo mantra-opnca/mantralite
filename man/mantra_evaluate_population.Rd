@@ -35,9 +35,9 @@ mantra_evaluate_population(
 
 \item{events}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (positional). Required. Reads \code{events} (\code{mantra_document_show()}).}
 
-\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have (issue #401): \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
+\item{entry_law}{A string (\code{--entry-law}). One of \code{entrant_population}, \code{origin_population}. Whose random effects the subjects of a model with a delayed entry have: \code{entrant_population}, the subjects who entered, or \code{origin_population}, the population they survived from, whose likelihood is divided by each subject's marginal probability of being event-free at entry and whose objective is named \code{survival_selected(...)}. Required where a \code{time_to_event} endpoint declares an \code{entry}, and refused for every other model}
 
-\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point (issue #312): a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
+\item{exclude_zero_variance_records}{\code{TRUE} or \code{FALSE} (\code{--exclude-zero-variance-records}). CLI default \code{false}. Exclude, as a declared part of the analysis, every observed record whose residual variance is zero at the analysis's starting point: a proportional or power error at a zero prediction, such as a sample before the first dose or inside an absorption lag. The set is decided once, from the model package's population parameters with every random effect at zero; each such record becomes \code{excluded} with the reason \code{zero_residual_variance}, and the output and any bundle list them under \code{zero_variance_exclusion}. A record that reaches zero variance later in the analysis is still refused by name. Without this flag such records are refused by name}
 
 \item{capture_failures}{\code{TRUE} or \code{FALSE} (\code{--capture-failures}). CLI default \code{false}.}
 
@@ -45,13 +45,13 @@ mantra_evaluate_population(
 
 \item{identifiability_threshold}{A number (\code{--identifiability-threshold}). CLI default \code{0.01}.}
 
-\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). Issue #199: see \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
+\item{held_request}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--held-request}). See \code{Command::Simulate}'s own doc comment. Reads \code{held-parameter-request} (\code{mantra_document_show()}).}
 
-\item{population_objective}{A string (\code{--population-objective}). CLI default \code{marginal-integral}. One of \code{marginal-integral}, \code{first-order-gaussian-continuous}, \code{first-order-conditional-gaussian-continuous}, \code{prior-moment-gaussian-continuous}. The population objective to evaluate (issues #305, #222): \code{marginal-integral} (the conditional modes and \code{LaplaceContinuous} objective, the default), \code{first-order-gaussian-continuous} (the Gaussian law linearized at eta = 0) or \code{first-order-conditional-gaussian-continuous} (linearized at each subject's conditional mode) or \code{prior-moment-gaussian-continuous} (the Gaussian with the records' prior moments under a fixed Gauss-Hermite rule; research pilot, issue #222): the law's value, exact score and Fisher information, reported as \code{mantra.first-order-evaluation}}
+\item{population_objective}{A string (\code{--population-objective}). CLI default \code{marginal-integral}. One of \code{marginal-integral}, \code{first-order-gaussian-continuous}, \code{first-order-conditional-gaussian-continuous}, \code{prior-moment-gaussian-continuous}. The population objective to evaluate: \code{marginal-integral} (the conditional modes and \code{LaplaceContinuous} objective, the default), \code{first-order-gaussian-continuous} (the Gaussian law linearized at eta = 0) or \code{first-order-conditional-gaussian-continuous} (linearized at each subject's conditional mode) or \code{prior-moment-gaussian-continuous} (the Gaussian with the records' prior moments under a fixed Gauss-Hermite rule; research pilot): the law's value, exact score and Fisher information, reported as \code{mantra.first-order-evaluation}}
 
 \item{first_order_information}{A string (\code{--first-order-information}). One of \code{full}, \code{block-diagonal}. The first-order objective's Fisher information variant: \code{full} or the experimental \code{block-diagonal} comparator. Only with \verb{--population-objective first-order-gaussian-continuous}}
 
-\item{prior_moment_nodes}{A string (\code{--prior-moment-nodes}). One of \code{3}, \code{5}. The points per dimension of \code{prior-moment-gaussian-continuous}'s fixed Gauss-Hermite rule (issue #222, research pilot): 3 (the default) or 5}
+\item{prior_moment_nodes}{A string (\code{--prior-moment-nodes}). One of \code{3}, \code{5}. The points per dimension of \code{prior-moment-gaussian-continuous}'s fixed Gauss-Hermite rule (research pilot): 3 (the default) or 5}
 
 \item{agq_nodes}{A whole number (\code{--agq-nodes}). Adaptive Gauss-Hermite nodes per random-effect dimension: fit \code{AdaptiveGaussHermiteContinuous} (\code{n^q} nodes per subject, centred at each subject's conditional mode and scaled by its exact conditional Hessian) instead of \code{LaplaceContinuous}. \code{1} is the Laplace objective itself. Plain single-level subject random effects only}
 
@@ -61,42 +61,42 @@ mantra_evaluate_population(
 
 \item{max_quadrature_points}{A whole number (\code{--max-quadrature-points}). Refuse an adaptive grid larger than this many nodes per subject (default 100000). A refusal guard only: it never reduces the requested node count}
 
-\item{expected_curvature}{\code{TRUE} or \code{FALSE} (\code{--expected-curvature}). CLI default \code{false}. Fit \code{LaplaceExpectedCurvatureContinuous} (issue #222, \code{docs/lower-laplace.md}): the one-node Laplace term at each subject's exact conditional mode with the conditional Hessian replaced by the expected information \verb{Omega^-1 + sum_j w_j g_j g_j^T}. A separately named objective, not \code{LaplaceContinuous} and no claim of compatibility with any other tool's FOCE-I. Plain single-level subject random effects, the built-in normal family and the log-normal residual, observed records only}
+\item{expected_curvature}{\code{TRUE} or \code{FALSE} (\code{--expected-curvature}). CLI default \code{false}. Fit \code{LaplaceExpectedCurvatureContinuous} (\code{docs/lower-laplace.md}): the one-node Laplace term at each subject's exact conditional mode with the conditional Hessian replaced by the expected information \verb{Omega^-1 + sum_j w_j g_j g_j^T}. A separately named objective, not \code{LaplaceContinuous} and no claim of compatibility with any other tool's FOCE-I. Plain single-level subject random effects, the built-in normal family and the log-normal residual, observed records only}
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{bundle}{A path the command writes (\code{--bundle}). Writes a run bundle whose \code{population_evaluation} artifact is the evaluation (issue #176), so a project step can run the command}
+\item{bundle}{A path the command writes (\code{--bundle}). Writes a run bundle whose \code{population_evaluation} artifact is the evaluation, so a project step can run the command}
 
-\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (issue #19, \code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
+\item{model_source}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--model-source}). The model source MODEL was expanded from (\code{docs/model-macros.md}): the bundle then carries the source, its base model, its modules and the expansion report. The source is expanded again first and refused unless it gives MODEL's semantic hash. It changes no result, and is refused without \code{--bundle}. Reads \code{model-source} (\code{mantra_document_show()}).}
 
 \item{overwrite}{\code{TRUE} or \code{FALSE} (\code{--overwrite}). CLI default \code{false}.}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_evaluate_population}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_evaluate_population}.
 }
 \description{
-Runs \verb{mantra evaluate-population} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Evaluates the population objective at the package's parameters: each subject's conditional mode and its term of the declared objective, reported by name (\code{LaplaceContinuous} by default; adaptive Gauss-Hermite with \code{--agq-nodes}, the expected-curvature Laplace with \code{--expected-curvature}, or a first-order law by \code{--population-objective}), failed subjects kept in the denominator
 }
 \details{
-Evaluates the population objective at the package's parameters: each subject's conditional mode and its term of the declared objective, reported by name (\code{LaplaceContinuous} by default; adaptive Gauss-Hermite with \code{--agq-nodes}, the expected-curvature Laplace with \code{--expected-curvature}, or a first-order law by \code{--population-objective}), failed subjects kept in the denominator
+The command is \verb{mantra evaluate-population}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{marginal-integral}: \code{bauer2019} (advocacy); \code{mantra_references("marginal-integral")}.
 \item \code{agq-nodes}: \code{golub1969} (variant implemented), \code{ferx2026} (software precedent); \code{mantra_references("agq-nodes")}.
 \item \code{expected-curvature}: \code{bauer2019} (advocacy); \code{mantra_references("expected-curvature")}.
 \item \code{first-order-gaussian-continuous}: \code{bauer2019} (advocacy); \code{mantra_references("first-order-gaussian-continuous")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -113,7 +113,9 @@ Bauer, Robert J. (2019). NONMEM Tutorial Part II: Estimation Methods and Advance
 Golub, Gene H.; Welsch, John H. (1969). Calculation of Gauss quadrature rules. Mathematics of Computation 23(106):221-230. https://doi.org/10.1090/S0025-5718-69-99647-1
 
 FeRx-NLME contributors (2026). ferx-core documentation: docs/estimation/agq.qmd. GitHub repository FeRx-NLME/ferx-core. https://github.com/FeRx-NLME/ferx-core/blob/c50608ed395df81163eed71108e82b9f2054ffd7/docs/estimation/agq.qmd
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"evaluate-population"}.
+\code{mantra_cli_help("evaluate-population")} prints the command line help.
 }

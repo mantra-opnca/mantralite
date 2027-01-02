@@ -1,0 +1,24 @@
+{
+  "schema_version": "mantra.analysis/v1alpha1",
+  "analysis_id": "an:2ed3f3c8f2f2c715a675a224740ae0272a4642466c79636c484212726592a993",
+  "command": "surface-exploration",
+  "model": "rev:638e00a95ccdfa32f90dd87b83b3571a03ad6b41f6404a3afdd96dae622ff9d0",
+  "data": "view:e87deaefd125dfde533774c0fc3fd518f0fd2318bcfaf7c7fc283212166d5389",
+  "requests": {
+    "request": {
+      "digest": {
+        "algorithm": "sha256",
+        "hex": "d1a844d725679e4417e85d3c135cfcf2588e855ba8a615dbf5fa8d0f9e27f320",
+        "size_bytes": 523
+      },
+      "schema_version": "mantra.surface-exploration-request/v1alpha1"
+    }
+  },
+  "runtime_policy": {
+    "algorithm": "sha256",
+    "hex": "92afd7c044625e5fffda56d31da158d31472b00cdbabcb93718298500edcafd5",
+    "size_bytes": 531
+  },
+  "fingerprint": "afp1:f1adbf17ba1d5f1e0e0af5b4e3b989400e5b52aa406d2504d4c6103b6b0ebf73",
+  "engine_version": "0.1.0"
+}

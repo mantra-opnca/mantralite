@@ -28,33 +28,47 @@ mantra_model_apply_network(
 
 \item{dry_run}{\code{TRUE} or \code{FALSE} (\code{--dry-run}). CLI default \code{false}. Print the report and write nothing}
 
-\item{require}{A string (\code{--require}). One of \code{compiles}. Refuse the edit, write nothing and exit 1 unless its result meets this (issue #336): \code{compiles} requires the result to compile. Without it an edit that applies exits 0 whether or not the result compiles, and the report's \code{status.ready} says which}
+\item{require}{A string (\code{--require}). One of \code{compiles}. Refuse the edit, write nothing and exit 1 unless its result meets this: \code{compiles} requires the result to compile. Without it an edit that applies exits 0 whether or not the result compiles, and the report's \code{status.ready} says which}
 
 \item{summary}{\code{TRUE} or \code{FALSE} (\code{--summary}). CLI default \code{false}. Also print the draft's status for a person on stderr: what is missing and what to run next. stdout is the report alone either way}
 
-\item{to_batch}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--to-batch}). Append the edit's operations to this batch file and leave the model as it is (issue #336): the edit is checked against the model with the file's operations applied, so a batch is built one leaf at a time and committed whole with \code{apply --op @FILE}}
+\item{to_batch}{A path, or an R object (a MANTRA result, a list, a \code{mantra_model}) (\code{--to-batch}). Append the edit's operations to this batch file and leave the model as it is: the edit is checked against the model with the file's operations applied, so a batch is built one leaf at a time and committed whole with \code{apply --op @FILE}}
 
 \item{preview}{\code{TRUE} or \code{FALSE} (\code{--preview}). CLI default \code{false}. Write nothing and add to the report what each operation did to the draft's status, the model's listing before and after, and the digest of the bytes a commit would write}
 
 \item{expect_digest}{A string (\code{--expect-digest}). Refuse the edit unless the bytes it would write have this digest (a preview's \code{result_digest}): what is committed is what was previewed}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_model_apply_network}; see \code{\link[=mantra_run]{mantra_run()}}.
+A \code{mantra_model_apply_network} result. When the command wrote a model package, the result is also a \code{mantra_model} that can be passed as \code{model}.
 }
 \description{
-Runs \verb{mantra model apply-network} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+Inserts or replaces one network whose slots are stated, together with every expression that calls it, from a \code{mantra.network-edit/v1alpha1} made against one named package (\code{docs/neural-networks.md}). Every slot is a constant or an existing parameter, so a network of constants adds nothing to estimate. Refused by name, with nothing written: a base that is not this package, a weight matrix the edit's checks do not confirm, a parameter shared or a value read that the edit does not state, a call it does not name, and a result that does not compile
 }
 \details{
-Inserts or replaces one network whose slots are stated, together with every expression that calls it, from a \code{mantra.network-edit/v1alpha1} made against one named package (issue #447, \code{docs/neural-networks.md}). Every slot is a constant or an existing parameter, so a network of constants adds nothing to estimate. Refused by name, with nothing written: a base that is not this package, a weight matrix the edit's checks do not confirm, a parameter shared or a value read that the edit does not state, a call it does not name, and a result that does not compile
+The command is \verb{mantra model apply-network}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{programmed-network}: \code{mehta2026} (origin); \code{mantra_references("programmed-network")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Mehta, Yash; Singh, Chandan; Xu, Weijia; Antonello, Richard J.; Flinker, Adeen; Mesgarani, Nima; Bonner, Michael F.; Jojic, Nebojsa; Gao, Jianfeng (2026). Interpretable weight-space programming builds transparent transformers and brain encoding models. arXiv. https://arxiv.org/abs/2611.18114v1
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"model apply-network"}.
+\code{mantra_cli_help("model apply-network")} prints the command line help.
 }

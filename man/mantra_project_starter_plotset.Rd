@@ -47,23 +47,34 @@ mantra_project_starter_plotset(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_project_starter_plotset}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_project_starter_plotset}.
 }
 \description{
-Runs \verb{mantra project starter-plotset} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
-}
-\details{
 Writes a starter plotset from runs of the project (each an attempt, run or ref name). \code{fit-diagnostics} (the default): the diagnostic figures a fit's run holds the artifacts for, and with \code{--simulation} and \code{--vpc-request} a VPC. \code{covariate-frem}: a FREM report's effects (forest, ridgeline, combined, profiles), remaining variability and correlations, and a stratified VPC. \code{covariate-search}: a search's path and candidate evidence, the selected model's effects, and the base and selected models' estimates and matched, stratified VPC. A figure the inputs cannot supply is listed in the plotset's \code{omitted} with the reason. Record it with \code{add-plotset}
 }
+\details{
+The command is \verb{mantra project starter-plotset}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
+}
+\section{Credit}{
+
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
+\itemize{
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
+}
+}
+
+\references{
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
+}
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"project starter-plotset"}.
+\code{mantra_cli_help("project starter-plotset")} prints the command line help.
 }

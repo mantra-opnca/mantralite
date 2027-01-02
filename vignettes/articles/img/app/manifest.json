@@ -1,5 +1,5 @@
 {
-  "fingerprint": "9c86903492f1b0d3d400f807fcf74164",
+  "fingerprint": "68441d9cd2b2c46ee8b8ea50f46837a2",
   "shots": [
     {
       "name": "projects",
@@ -83,6 +83,20 @@
       "alt": "The visual predictive check opened large, with buttons to change it, move it on from draft and download it.",
       "width": 1280,
       "height": 800,
+      "callouts": 5
+    },
+    {
+      "name": "figure-editor",
+      "alt": "The figure editor with a copy of the visual predictive check: the list of its layers and the settings of one of them on the left, and MANTRA's drawing with the page size, downloads and a name to save it under on the right.",
+      "width": 1280,
+      "height": 1000,
+      "callouts": 5
+    },
+    {
+      "name": "figure-new",
+      "alt": "The form for a new figure: a CSV file, its first rows, a title, a name for the table and the columns that identify the participant and the endpoint.",
+      "width": 1280,
+      "height": 800,
       "callouts": 4
     },
     {
@@ -108,10 +122,17 @@
     },
     {
       "name": "data-form",
-      "alt": "The form to add data: the CSV file, a name, its first rows and the binding profile.",
+      "alt": "The form to add data: the choice between a CSV binding and an ADPPK import, the CSV file, a name, its first rows, and the parts of the binding profile, of which Columns is open.",
       "width": 1280,
       "height": 900,
-      "callouts": 3
+      "callouts": 5
+    },
+    {
+      "name": "data-records",
+      "alt": "The end of the form to add data with the study's profile: a line that says no part is left to declare, the buttons Preview records, Download and Copy R, and a table of the records with their times, values and limits.",
+      "width": 1280,
+      "height": 900,
+      "callouts": 5
     },
     {
       "name": "decision-form",

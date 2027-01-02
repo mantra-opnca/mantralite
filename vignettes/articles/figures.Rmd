@@ -112,7 +112,13 @@ drawn <- mantra_plot_render(spec, format = "svg", output = "vpc-dark.svg", theme
 figure("vpc-dark.svg", "The same visual predictive check in MANTRA's dark theme.")
 ```
 
-`mantra_plot_theme("dark")` returns a theme as a list, which can be modified and supplied as the `theme` argument.
+`mantra_plot_theme("dark")` returns a theme as a list. To change a part of it, supply the changed part in `theme_patch`, as in
+[Colours and symbols by role](custom-figures.html#colours-and-symbols-by-role).
+
+## Changing what a figure shows
+
+The layers of a figure can be renamed, reordered, duplicated or removed, and a figure can be drawn from your own table. [Figures of your own](custom-figures.html)
+describes both.
 
 ## Figures for several runs
 

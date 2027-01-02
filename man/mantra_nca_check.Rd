@@ -35,30 +35,30 @@ mantra_nca_check(
 
 \item{output}{A path the command writes (\code{--output}).}
 
-\item{solver}{Generic ODE solver settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
+\item{solver}{Solver and device settings from \code{\link[=mantra_solver]{mantra_solver()}}.}
 
-\item{solver_telemetry}{A path for the CLI's \code{--solver-telemetry} output.}
+\item{solver_telemetry}{A file for solver cost measurements (\code{--solver-telemetry}).}
 
-\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}; see \code{\link[=mantra_run]{mantra_run()}}.}
+\item{progress}{Live status settings from \code{\link[=mantra_progress]{mantra_progress()}}.}
 }
 \value{
-A \code{mantra_result} of class \code{mantra_nca_check}; see \code{\link[=mantra_run]{mantra_run()}}.
+The report, a \code{mantra_result} of class \code{mantra_nca_check}.
 }
 \description{
-Runs \verb{mantra nca-check} with the installed MANTRA command line, so the report
-is the one the CLI writes for \code{--output}, and a bundle the one it writes for \code{--bundle}.
-An argument left \code{NULL} keeps the CLI's default.
+An NCA predictive check (\code{docs/nca-check.md}): one NCA recipe, declared by a \code{mantra.nca-check-request/v1alpha1}, run on every observed profile and on the same profile in every simulated replicate, each metric from the provider the request names (MANTRA's sampled reducers, or opnca run as a bounded subprocess); every profile without a value kept in its denominator with the reason. Reads artifacts only. Draw it with \verb{mantra plot nca-check}
 }
 \details{
-An NCA predictive check (issue #87, \code{docs/nca-check.md}): one NCA recipe, declared by a \code{mantra.nca-check-request/v1alpha1}, run on every observed profile and on the same profile in every simulated replicate, each metric from the provider the request names (MANTRA's sampled reducers, or opnca run as a bounded subprocess); every profile without a value kept in its denominator with the reason. Reads artifacts only. Draw it with \verb{mantra plot nca-check}
+The command is \verb{mantra nca-check}. \code{\link[=mantra_run]{mantra_run()}} describes how arguments, defaults,
+input objects and output files work in every command function.
 }
 \section{Credit}{
 
-Published methods this command runs, each claim checked in the work cited
-(\code{docs/references/README.md} in the MANTRA repository):
+Published methods this command runs. \code{\link[=mantra_references]{mantra_references()}} gives the passage of each work
+that supports the credit.
 \itemize{
 \item \code{nca-check}: \code{acharya2016} (software precedent), \code{pknca} (software precedent), \code{opnca} (software precedent); \code{mantra_references("nca-check")}.
 \item \code{sample-quantiles}: \code{hyndman1996} (origin), \code{hyndman1996} (variant implemented), \code{hyndman1996} (advocacy); \code{mantra_references("sample-quantiles")}.
+\item \code{sparse-lu}: \code{demmel1999} (variant implemented); \code{mantra_references("sparse-lu")}.
 }
 }
 
@@ -70,7 +70,9 @@ Denney, Bill; Buckeridge, Clare; Rodriguez, Gerardo Jose (2015). PKNCA: Perform 
 Prybylski, John (2026). opnca: Batch Tensor Noncompartmental Pharmacokinetic Analysis in Rust. https://doi.org/10.5281/zenodo.25209795
 
 Hyndman, Rob J.; Fan, Yanan (1996). Sample Quantiles in Statistical Packages. The American Statistician 50(4):361-365. https://doi.org/10.1080/00031305.1996.10473566
+
+Demmel, James W.; Eisenstat, Stanley C.; Gilbert, John R.; Li, Xiaoye S.; Liu, Joseph W. H. (1999). A Supernodal Approach to Sparse Partial Pivoting. SIAM Journal on Matrix Analysis and Applications 20(3):720-755. https://doi.org/10.1137/S0895479895291765
 }
 \seealso{
-\code{\link[=mantra_cli_help]{mantra_cli_help()}} with \code{"nca-check"}.
+\code{mantra_cli_help("nca-check")} prints the command line help.
 }

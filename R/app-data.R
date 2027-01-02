@@ -51,16 +51,24 @@ app_data_path <- function(workspace, id) {
   file.path(workspace$root, sub("^file:", "", id))
 }
 
+# The name of a file the browser sent, without a directory or a character that a file system refuses.
+app_file_name <- function(name, default) {
+  name <- or_default(app_text(name, "the file's name", required = FALSE), default)
+  name <- gsub("[[:cntrl:]<>:\"|?*]", "_", basename(gsub("\\", "/", name, fixed = TRUE)))
+  if (!nzchar(gsub("[. ]", "", name)) || nchar(name) > 200L) default else name
+}
+
 # A CSV the browser read from the person's computer, kept until the session ends.
 app_data_upload <- function(workspace, name, text) {
   text <- app_text(text, "the file's contents")
   if (nchar(text, type = "bytes") > app_data_limit) app_stop(413L, "TOO_LARGE", "A file sent from the browser is at most 50 MB; put a larger one in the workspace.")
-  name <- basename(or_default(app_text(name, "the file's name", required = FALSE), "data.csv"))
-  directory <- file.path(tempdir(), "mantralite-data")
-  dir.create(directory, showWarnings = FALSE)
-  path <- tempfile("sent-", directory, ".csv")
+  name <- app_file_name(name, "data.csv")
+  # Under its own name, which a figure's sources give.
+  directory <- tempfile("sent-", file.path(tempdir(), "mantralite-data"))
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  path <- file.path(directory, name)
   writeBin(charToRaw(enc2utf8(text)), path)
-  id <- paste0("sent:", sub("[.]csv$", "", basename(path)))
+  id <- paste0("sent:", basename(directory))
   sent <- app_data_uploads(workspace)
   sent[[id]] <- list(path = path, name = name)
   workspace$cache[["data:uploads"]] <- sent
@@ -76,69 +84,6 @@ app_data_preview <- function(workspace, id, rows = 6L) {
   )
   list(id = id, columns = as.list(names(head)), size = file.size(path),
     rows = lapply(seq_len(nrow(head)), function(index) as.list(unname(unlist(head[index, ])))))
-}
-
-# A binding profile to start from. The contract says which columns a profile names (`id`,
-# `time`, `evid`, `amt`, `dv`, ...); a column of the file with that very name, in any case, is
-# filled in. Everything else is the person's to say.
-app_bind_start <- function(workspace, id) {
-  preview <- app_data_preview(workspace, id)
-  header <- unlist(preview$columns)
-  root <- app_document_view(workspace, "data-binding")
-  version <- Filter(function(field) identical(field$name, "schema_version"), root$fields)[[1]]$constant
-  roles <- vapply(app_document_view(workspace, "data-binding", "/columns")$fields, function(field) field$name, "")
-  columns <- list()
-  for (role in roles) {
-    match <- header[tolower(header) == tolower(role)]
-    if (length(match)) columns[[role]] <- match[[1]]
-  }
-  name <- sub("[.]csv$", "", basename(sub("^[a-z]+:", "", preview$id)), ignore.case = TRUE)
-  sent <- app_data_uploads(workspace)[[id]]
-  if (!is.null(sent)) name <- sub("[.]csv$", "", sent$name, ignore.case = TRUE)
-  list(preview = preview, name = app_slug(name), binding = as.character(jsonlite::toJSON(
-    list(schema_version = version, id = app_slug(name), columns = if (length(columns)) columns else structure(list(), names = character())),
-    auto_unbox = TRUE, pretty = TRUE)))
-}
-
-app_bind <- function(workspace, pid, source, binding, name) {
-  project <- app_project(workspace, pid)
-  app_need_cli("Binding data")
-  csv <- app_data_path(workspace, source)
-  name <- app_ref_name(app_text(name, "a name for the data view"), "A data view's name")
-  binding <- app_text(binding, "the binding profile, as JSON")
-  tryCatch(jsonlite::fromJSON(binding, simplifyVector = FALSE), error = function(error) {
-    app_stop(400L, "BAD_JSON", paste("The binding profile is not JSON:", conditionMessage(error)))
-  })
-  if (name %in% unlist(lapply(app_project_payload(workspace, pid)$views, function(view) view$names))) {
-    app_stop(409L, "VIEW_EXISTS", sprintf("This project already has data named `%s`.", name))
-  }
-  scratch <- tempfile("mantralite-bind-")
-  dir.create(scratch)
-  on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
-  profile <- file.path(scratch, "binding.json")
-  writeLines(binding, profile, useBytes = TRUE)
-  events <- file.path(scratch, "events.json")
-  report_path <- file.path(scratch, "binding-report.json")
-  bound <- tryCatch(app_quiet(mantra_bind_data(csv, binding = profile, output = events, report_output = report_path,
-    progress = FALSE)), error = function(error) error)
-  report <- if (file.exists(report_path)) read_json_file(report_path)
-  if (inherits(bound, "error") || !identical(report$status, "success") || !file.exists(events)) {
-    said <- vapply(report$diagnostics, function(finding) or_default(finding$message, ""), "")
-    if (!length(said) && inherits(bound, "error")) said <- conditionMessage(bound)
-    app_stop(422L, "BIND_FAILED", paste(c("MANTRA could not bind this data.", said), collapse = " "))
-  }
-  added <- unclass(app_quiet(mantra_project_add_data(events, project$path, source = csv, binding = profile,
-    report = report_path, name = name, progress = FALSE)))
-  list(
-    name = name, view = added$view$view_id, subjects = added$data$events$subject_count,
-    source_rows = report$source_record_count, records = report$canonical_record_count,
-    states = report$state_counts,
-    conversions = lapply(report$conversions, function(entry) entry[c("quantity", "source_unit", "canonical_unit", "factor", "values_converted")]),
-    code = paste(
-      "mantra_bind_data(\"data.csv\", binding = \"binding.json\", output = \"events.json\", report_output = \"binding-report.json\")",
-      sprintf("mantra_project_add_data(\"events.json\", %s, source = \"data.csv\", binding = \"binding.json\", report = \"binding-report.json\", name = %s)",
-        quote_r(project$path), quote_r(name)), sep = "\n")
-  )
 }
 
 # The runs of a model that hold a parameter uncertainty report, with the draws each kept: a

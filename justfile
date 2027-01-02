@@ -29,9 +29,14 @@ parity-static:
 install:
     @R CMD INSTALL --no-test-load . > /dev/null 2>&1 || R CMD INSTALL --no-test-load .
 
-# The package's tests against the installed executable.
-test: install
+# The package's tests against the installed executable, then mantra-r's own.
+test: install test-upstream
     Rscript -e 'testthat::test_local(stop_on_failure = TRUE)'
+
+# mantra-r's tests with mantralite in the native package's place (copied by `just sync`). They
+# need MANTRA's fixtures (MANTRA_ROOT) and its executable (MANTRA_CLI).
+test-upstream: install
+    Rscript -e 'library(testthat); library(mantralite); test_dir("tests/testthat/upstream", package = "mantralite", load_package = "installed", stop_on_failure = TRUE)'
 
 # MANTRA's R/CLI parity matrix with mantralite as the R side: every report, written file and
 # bundle manifest equal to the binary's.
@@ -74,7 +79,7 @@ size: build
 site: document
     Rscript tools/build-site.R
 
-# The site as GitHub Actions deploys it until MANTRA is released: with no executable to be found.
+# The site with no executable to be found: the articles show their code without its output.
 site-public: document
     MANTRA_CLI=/no/executable Rscript tools/build-site.R
 
@@ -91,8 +96,13 @@ site-check:
 screenshots *names:
     Rscript tools/screenshots.R {{names}}
 
+# Add data and the figure editor in a browser, and the R they copy run in sessions of their own; and the
+# plots of a result in light and dark. Under a minute; needs what the screenshots need.
+browser-test:
+    Rscript tools/browser-test.R
+
 # Are the committed screenshots those of this source? Seconds; takes none.
 screenshots-check:
     Rscript tools/screenshots.R --check
 
-gate: parity-static site-check screenshots-check test answers-check parity-live check size
+gate: parity-static site-check screenshots-check test browser-test answers-check parity-live check size

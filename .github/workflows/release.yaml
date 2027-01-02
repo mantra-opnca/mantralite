@@ -6,7 +6,8 @@
 #   prepare   write the version to DESCRIPTION and to the heading in NEWS.md, commit that to
 #             main, and build the source package
 #   check     R CMD check --as-cran on that package, as cran-check.yaml does
-#   publish   the tag and the GitHub release, with the package and SHA256SUMS, and the site
+#   publish   the tag and the GitHub release, marked as the latest one, with the package and
+#             SHA256SUMS, and the site
 #
 # A published release is never changed, as in opnca-r: a push that does not raise VERSION
 # releases nothing. After a failed run, fix the cause and push, and the release resumes.
@@ -37,8 +38,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # MANTRA itself has no public release, so these are pre-releases. Set to false when it has.
-  PRERELEASE: true
   DRY_RUN: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
 
 jobs:
@@ -215,9 +214,23 @@ jobs:
           fi
           mv dist/changelog.md .
           (cd dist && sha256sum -- *.tar.gz > SHA256SUMS && cat SHA256SUMS)
-          flags=()
-          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-          gh release create "$TAG" dist/* --target "$SHA" --title "$TAG" --notes-file changelog.md "${flags[@]}"
+          gh release create "$TAG" dist/* --target "$SHA" --title "$TAG" --notes-file changelog.md --latest
+
+      # What the repository page, the badge and `releases/latest` show.
+      - name: Confirm the tag and the latest release
+        run: |
+          tagged="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "$tagged" != "$SHA" ]; then
+            echo "::error::${TAG} is at ${tagged}, and the release was built from ${SHA}."
+            exit 1
+          fi
+          for attempt in 1 2 3 4 5; do
+            latest="$(gh api "repos/${GH_REPO}/releases/latest" --jq .tag_name || true)"
+            if [ "$latest" = "$TAG" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::The latest release is '${latest}', not ${TAG}."
+          exit 1
 
       - name: Deploy the site of this release
         run: gh workflow run pkgdown.yaml --ref main

@@ -1,22 +1,22 @@
 # Result tables: a fit's or an uncertainty report's parameters as a data frame, and as a
 # formatted flextable. Nothing is estimated here: every number is one the report holds.
 
-#' Parameter estimates of a MANTRA result, as a data frame
+#' Read parameter estimates into a data frame
 #'
-#' One row per estimated parameter of a fit (`mantra_fit()`, `mantra_fit_pipeline()`), a
-#' parameter-uncertainty report (`mantra_uncertainty()`) or a SIR report (`mantra_sir()`): the
-#' fixed effects, the residual scales and the random-effect variances and covariances, on their
-#' natural scale. Every value is read from the report; nothing is computed.
+#' Returns one row per estimated parameter of a fit (`mantra_fit()`, `mantra_fit_pipeline()`), a
+#' parameter-uncertainty report (`mantra_uncertainty()`) or a SIR report (`mantra_sir()`). The
+#' rows are the fixed effects, the residual scales and the random-effect variances and
+#' covariances, on their natural scale. Every value is read from the report.
 #'
-#' A fit whose uncertainty step did not run or was not asked for gives its estimates alone, with
-#' `se` and `rse_percent` missing. The relative standard error is given where the report gives
-#' it: MANTRA omits it for a quantity that is not on a ratio scale, such as a covariance.
+#' If the fit omitted the uncertainty calculation, `se` and `rse_percent` are `NA`. MANTRA also
+#' omits relative standard errors for parameters such as covariances because they lack a ratio
+#' scale.
 #'
 #' @param x A `mantra_result`, such as the value of `mantra_fit()` or
 #'   `mantra_read_result()`.
-#' @param model The model of an uncertainty or SIR report, which does not hold it: a
-#'   [mantra_model()], or a model as a list, such as `fit$model`. It gives the units, and the
-#'   symbols of [mantra_table()]. Not used for a fit, which holds its model.
+#' @param model For an uncertainty or SIR report, supply a [mantra_model()] object or a list such
+#'   as `fit$model` to supply parameter units and the information [mantra_table()] uses when
+#'   `symbols = TRUE`. For a fit, `mantra_parameters()` uses the model stored in the result.
 #' @param ... Unused.
 #' @return A data frame of class `mantra_parameters` with columns
 #'   - `parameter`: the parameter's name in the report;
@@ -27,9 +27,9 @@
 #'   - `rse_percent`: the relative standard error the report gives, or `NA`;
 #'   - `lower`, `upper`: the outermost quantiles of the report's draws, when it has draws;
 #'   - `shrinkage_percent`: for a random-effect variance of a fit, the standard-deviation
-#'     shrinkage of its random effect.
+#'     shrinkage of the random effect.
 #'
-#'   The attribute `interval` holds the two quantile probabilities, and `source` what the
+#'   The attribute `interval` is the two quantile probabilities, and `source` names what the
 #'   table was read from.
 #' @examples
 #' fit <- mantra_read_result(
@@ -238,18 +238,17 @@ require_flextable <- function() {
   }
 }
 
-#' A MANTRA result as a formatted table
+#' Format a result as a table
 #'
 #' Formats a result as a [flextable::flextable()], for a report or a slide. For a fit, an
-#' uncertainty report or a SIR report the table is the parameter table of
-#' [mantra_parameters()]: parameters grouped by kind, the estimate, its standard error, the
-#' relative standard error, the interval of the report's draws and, for a fit, shrinkage. A
-#' random effect's variance or covariance is named by its random effects. A
-#' result that is an array of records (such as `mantra_simulate()`'s predictions) and any data
-#' frame are formatted column by column.
+#' uncertainty report or a SIR report, the table lists the parameters of [mantra_parameters()]
+#' grouped by kind, with the estimate, standard error, relative standard error, interval of the
+#' report's draws and, for a fit, shrinkage. A variance or covariance is named by the random
+#' effects. A result that is an array of records (such as `mantra_simulate()`'s predictions) and
+#' any data frame are formatted column by column.
 #'
-#' Formatting only: the numbers are the report's, rounded to `digits` significant digits for
-#' display. Columns with no value are left out.
+#' Numbers are rounded to `digits` significant digits for display. Columns with no value are
+#' left out.
 #'
 #' The flextable package must be installed.
 #'

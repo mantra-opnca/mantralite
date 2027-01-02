@@ -3,13 +3,14 @@
 # plumber2, with the checks before a route and the envelope after it.
 
 app_functions <- c("app_workspace_payload", "app_rescan", "app_project_payload", "app_run_parameters", "app_figure_file",
-  "app_run_uncertainty", "app_run_vpc_requests", "app_revision_model", "app_data_sources", "app_data_upload",
+  "app_run_uncertainty", "app_run_vpc_requests", "app_revision_model", "app_data_sources", "app_data_upload", "app_bind_guide", "app_bind_preview", "app_bind_result",
   "app_bind_start", "app_bind", "app_population_start", "app_population_recorded", "app_uncertainty_sources",
   "app_run_options", "app_run_coordinates", "app_document_catalog", "app_document_view", "app_document_check",
   "app_designs", "app_design_start", "app_project_jobs", "app_project_job_cancel", "app_transform_help",
   "app_transform", "app_set_parent", "app_submit", "app_run_sampling", "app_transfer", "app_compare", "app_decide",
   "app_themes", "app_theme_start", "app_theme_add", "app_figure_settings", "app_figure_status", "app_jobs",
-  "app_job_state", "app_job_cancel", "app_shelf", "app_collect", "app_job_start")
+  "app_job_state", "app_job_cancel", "app_shelf", "app_collect", "app_job_start", "app_fig_list", "app_fig_picture",
+  "app_fig_send", "app_fig_open", "app_fig_edit", "app_fig_draw", "app_fig_row", "app_fig_export", "app_fig_save")
 
 # What each route calls, and which part of the request each argument is. A part named after its
 # argument is written once; a task's arguments are those of the function the worker calls.
@@ -24,8 +25,11 @@ route_calls <- list(
   "get p/<pid>/rev/<revision>/model" = list("app_revision_model", "pid", "revision"),
   "get data" = list("app_data_sources"),
   "post data" = list("app_data_upload", "name", "text"),
-  "post data/start" = list("app_bind_start", "source"),
-  "post p/<pid>/bind" = list("app_bind", "pid", "source", "binding", "name"),
+  "post data/start" = list("app_bind_start", "source", "kind"),
+  "post data/guide" = list("app_bind_guide", "source", "kind", "text", "edit"),
+  "post data/preview" = list("app_bind_preview", "source", "kind", "text"),
+  "get data/result/<id>/<name>" = list("app_bind_result", "id", "name"),
+  "post p/<pid>/bind" = list("app_bind", "pid", "source", "binding", "name", "kind"),
   "get p/<pid>/rev/<revision>/population" = list("app_population_start", "pid", "revision"),
   "get p/<pid>/view/<view>/population" = list("app_population_recorded", "pid", "view"),
   "post p/<pid>/population" = list("app_population", "pid", "revision", "request", "name", "resample"),
@@ -55,6 +59,15 @@ route_calls <- list(
   "post p/<pid>/figure-edit" = list("app_figure_edit", "pid", "figure", "values", "size", "theme", "scope", "options_scope"),
   "post p/<pid>/figure-preview" = list("app_figure_preview", "pid", "figure", "values", "size", "theme", "scope", "options_scope"),
   "post p/<pid>/figure-status" = list("app_figure_status", "pid", "figure", "to", "note"),
+  "get figures" = list("app_fig_list"),
+  "get figures/<id>/picture" = list("app_fig_picture", "id"),
+  "post figures/send" = list("app_fig_send", "name", "text"),
+  "post figures/open" = list("app_fig_open", "source"),
+  "post figures/edit" = list("app_fig_edit", "figure"),
+  "post figures/draw" = list("app_fig_draw", "figure"),
+  "post figures/row" = list("app_fig_row", "figure"),
+  "post figures/export" = list("app_fig_export", "figure"),
+  "post figures/save" = list("app_fig_save", "figure"),
   "get jobs" = list("app_jobs"),
   "get jobs/<id>" = list("app_job_state", "id"),
   "post jobs/<id>/cancel" = list("app_job_cancel", "id"),
