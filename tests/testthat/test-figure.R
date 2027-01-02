@@ -432,3 +432,87 @@ test_that("a figure prints what it holds", {
   expect_identical(spec_of(figure_labels(mantra_figure(built_spec(), title = "Other"), aspect = "equal"))[c("title", "aspect")], list(title = "Other", aspect = "equal"))
   expect_error(figure_labels(book_dots(), title = NULL), "a figure has a title")
 })
+
+test_that("steps, bars, rectangles and segments are layers like the others", {
+  spans <- data.frame(from = c(0, 2), to = c(2, 6), low = c(0, 0), high = c(3, 5), group = c("a", "b"))
+  fig <- mantra_figure(spans, title = "Spans") |>
+    figure_rects(fig_aes(xmin = from, xmax = to, ymin = low, ymax = high), id = "window", role = "reference") |>
+    figure_segments(fig_aes(x = from, y = low, xend = to, yend = high), id = "slope", role = "reference") |>
+    figure_step(fig_aes(from, high), id = "dose", role = "observed", direction = "vh") |>
+    figure_bars(fig_aes(from, high), id = "height", role = "observed", width = 0.5)
+  layers <- spec_of(fig)$layers
+  expect_identical(vapply(layers, function(layer) layer$geom$kind, ""), c("rect", "segment", "step", "bar"))
+  expect_identical(layers[[3]]$geom$direction, "vh")
+  expect_identical(layers[[4]]$geom$width, 0.5)
+  expect_true(figure_check(fig, native = FALSE)$passed)
+  expect_error(figure_step(fig, fig_aes(from, high), direction = "up"), "`direction` is one of")
+  expect_error(figure_bars(fig, fig_aes(from, high), width = "wide"), "`width` is one number")
+  expect_error(figure_layer(fig, "reference", fig_aes(from, high)), "figure_reference\\(\\)")
+})
+
+test_that("each broken rule of a specification is found at its own path", {
+  found <- function(change, spec = spec_of(book_dots())) {
+    problems <- figure_check(change(spec), native = FALSE)$problems
+    stats::setNames(problems$message, problems$path)
+  }
+  layer <- function(...) function(spec) { spec$layers[[1]] <- utils::modifyList(spec$layers[[1]], list(...)); spec }
+  expect_match(found(function(spec) { spec$tables[[2]] <- spec$tables[[1]]; spec })[["tables[1]"]], "duplicate table id `visits`")
+  expect_match(found(function(spec) { spec$tables[[1]]$columns[[2]] <- spec$tables[[1]]$columns[[1]]; spec })[["tables[0].columns[1]"]], "duplicate column `hour`")
+  expect_match(found(function(spec) { spec$layers[[2]] <- spec$layers[[1]]; spec })[["layers[1]"]], "duplicate layer id `individual`")
+  expect_match(found(layer(table = "elsewhere"))[["layers[0]"]], "no table `elsewhere`")
+  expect_match(found(function(spec) { spec$layers[[1]]$table <- NULL; spec })[["layers[0]"]], "a point layer needs a table")
+  expect_match(found(layer(geom = list(kind = "reference")))[["layers[0]"]], "a reference line reads no table")
+  expect_match(found(layer(mapping = list(y = "P99")))[["layers[0].mapping.y"]], "table `visits` has no column `P99`")
+  expect_match(found(layer(attached_to = "gone"))[["layers[0].attached_to"]], "no layer `gone`")
+  expect_match(found(layer(opacity = 0, outline_opacity = 0))[["layers[0]"]], "both fully transparent")
+  facet <- list(kind = "grid", cols = list(column = "site", label = "Site", levels = list("A")), scales = "fixed", empty = "show")
+  expect_match(found(function(spec) { spec$facet <- facet; spec })[["facet"]], "no table carries the facet column `site`")
+
+  groups <- spec_of(mantra_figure(data.frame(group = factor(c("a", "b")), value = 1:2)) |> figure_points(fig_aes(group, value), id = "values", role = "observed"))
+  expect_match(found(function(spec) { spec$tables[[1]]$columns[[1]]$values$codes[[2]] <- 7L; spec }, groups)[["tables[0].columns[0]"]], "a code of `group` has no level")
+  expect_match(found(layer(mapping = list(x_offset = "group")), groups)[["layers[0].mapping.x_offset"]], "an offset is a number")
+  expect_match(found(function(spec) { spec$aspect <- "equal"; spec }, groups)[["aspect"]], "needs continuous scales")
+  uneven <- found(function(spec) { spec$aspect <- "equal"; spec$y$transform <- "log10"; spec })
+  expect_match(uneven[["aspect"]], "one transform on both axes")
+})
+
+test_that("axes, scales and panels refuse what they cannot show", {
+  dots <- book_dots()
+  expect_error(figure_x(figure_x(dots, limits = c(0, 12)), levels = c("a", "b")), "the x axis is numeric")
+  expect_error(figure_x(dots, limits = c(0, 5, 10)), "`limits` is 2 numbers")
+  expect_error(figure_x(dots, breaks = "0"), "`breaks` holds numbers")
+  expect_error(figure_x(dots, reverse = "yes"), "`reverse` is TRUE or FALSE")
+  groups <- data.frame(group = factor(c("a", "b")), site = c("A", "B"), value = 1:2)
+  fig <- figure_points(mantra_figure(groups), fig_aes(group, value), role = "observed")
+  expect_error(figure_x(fig, levels = c("a", "a")), "each once")
+  ordered <- figure_x(fig, levels = factor("b", levels = c("b", "a")))
+  expect_identical(unlist(spec_of(ordered)$x$levels), c("b", "a"))
+  expect_null(figure_x(ordered, levels = NULL)$spec$x$levels)
+  filled <- mantra_figure(groups) |> figure_bars(fig_aes(group, value, fill = site), role = "observed")
+  expect_error(figure_fill(filled, levels = c("A", "B"), limits = c(0, 1)), "a colour scale with `levels` has no `limits`")
+  expect_error(figure_fill(figure_fill(dots, palette = "sequential"), levels = "A"), "the colour scale is numeric")
+  expect_error(figure_facet(fig, cols = c(site, group)), "`cols` takes one column")
+  expect_error(figure_facet(fig, cols = site, labels = c(group = "Group")), "named by the columns `site`")
+  expect_error(figure_facet(fig, wrap = site, columns = 1.5), "`columns` is a whole number")
+  expect_error(figure_labels(dots, notes = 3), "`notes` holds strings")
+  expect_error(figure_labels(dots, annotations = "here"), "figure_annotate\\(\\)")
+  expect_identical(figure_labels(dots), dots)
+  expect_error(figure_annotate(dots, "note", panel = c(site = "A")), "the figure has no panels")
+  expect_error(figure_annotate(figure_facet(fig, cols = site), "note", panel = c(group = "a")), "`panel` names a level of each of `site`")
+})
+
+test_that("arguments of the wrong kind are refused by name", {
+  dots <- book_dots()
+  expect_error(figure_points(dots, list(x = "hour")), "`mapping` is made by `fig_aes\\(\\)`")
+  expect_error(figure_points(dots, fig_aes(x = hour, y = starts_with("p"))), "`y` takes one column; this selects")
+  expect_error(figure_points(dots, fig_aes(x = hour, y = starts_with("z"))), "this selects none")
+  expect_error(fig_interval("An interval", reason = "few draws"), "`reason` goes with")
+  expect_error(fig_stat("smooth", "loess", 30), "every setting has a name")
+  expect_error(fig_stat("smooth", n = NA), "a setting is a number")
+  expect_error(figure_add_table(dots, 1:3, id = "more"), "`data` is a data frame or the path")
+  expect_error(figure_prune(dots, columns = 2), "`columns` holds column names")
+  expect_error(mantra_figure(data.frame()), "has no columns")
+  expect_error(mantra_figure(data.frame(A = 1), units = "h"), "`units` is a named vector")
+  expect_error(mantra_figure(data.frame(A = 1), roles = c(subject = "B")), "`roles`: the table `data` has no column named `B`")
+  expect_error(mantra_figure(data.frame(A = as.raw(1))), "of class `raw`")
+})

@@ -109,6 +109,33 @@ test_that("an old, malformed or missing version is refused", {
   expect_false(file.exists(path))
 })
 
+test_that("a release whose records are not those of the version is refused", {
+  release <- fake_release()
+  path <- destination()
+  manifest <- file.path(release$directory, "manifest.json")
+  held <- jsonlite::fromJSON(manifest, simplifyVector = FALSE)
+  write <- function(version = held$version, assets = held$assets) {
+    writeLines(jsonlite::toJSON(list(schema = 1L, version = version, assets = assets), auto_unbox = TRUE), manifest)
+  }
+  write(version = "9.0.0")
+  expect_error(mantra_download("9.1.0", path = path), "not that of MANTRA 9.1.0", class = "mantra_download_error")
+  write(assets = list(list(platform = "plan9-x64", name = "mantra-plan9-x64", sha256 = strrep("0", 64))))
+  expect_error(mantra_download("9.1.0", path = path), "publishes no usable executable", class = "mantra_download_error")
+  writeLines("not JSON", manifest)
+  expect_error(mantra_download("9.1.0", path = path), "not that of MANTRA", class = "mantra_download_error")
+  writeLines("{}", file.path(dirname(dirname(release$directory)), "latest.json"))
+  expect_error(mantra_download(path = path), "names no version", class = "mantra_download_error")
+  expect_false(file.exists(path))
+})
+
+test_that("the version is read from the program, and the key is a part of the package", {
+  program <- stand_in_executable(withr::local_tempdir(), "cat('mantra 9.1.0\\n')")
+  expect_identical(mantralite:::reported_version(program), "mantra 9.1.0")
+  keys <- mantralite:::release_keys()
+  expect_length(keys, 1L)
+  expect_match(readLines(keys)[1], "BEGIN PUBLIC KEY")
+})
+
 test_that("a transfer that runs out of time says where to get the file", {
   local_mocked_bindings(fetch_file = function(url, destination, timeout) {
     stop(structure(class = c("mantra_download_timeout", "error", "condition"),
